@@ -1,0 +1,130 @@
+{
+  "aprovados": 18,
+  "data": "2026-11-28T06:22:18",
+  "godot": "4.7.2-stable (official)",
+  "resultados": [
+    {
+      "aprovado": true,
+      "detalhes": [
+        "19 salas, 22 portas, 19 janelas, 156 objetos, 39 modelos"
+      ],
+      "ms": 2,
+      "teste": "dados: planta e biblioteca válidas"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "4 cenas"
+      ],
+      "ms": 79,
+      "teste": "cenas: todas as .tscn carregam"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "estatísticas: { \"trechos_parede\": 112, \"malhas\": 207, \"caixas\": 828, \"salas\": 19, \"portas\": 21, \"objetos\": 156, \"nav_poligonos\": 704, \"tempo_ms\": 349 }"
+      ],
+      "ms": 368,
+      "teste": "upa: construção sem avisos"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 0,
+      "teste": "upa: salas obrigatórias da Fase 1"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 1683,
+      "teste": "portas: abrir e fechar"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "parou em z=13.376 (face da parede em 13.075)"
+      ],
+      "ms": 2097,
+      "teste": "física: jogador não atravessa parede"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 4084,
+      "teste": "física: porta fechada bloqueia, aberta permite passar"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 1898,
+      "teste": "física: jogador não atravessa móveis"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 3201,
+      "teste": "movimento: caminhar até a sala vermelha"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 83,
+      "teste": "interação: raio detecta monitor e liga/desliga"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 2505,
+      "teste": "equipamento: máquina de estados do desfibrilador"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 1,
+      "teste": "equipamento: coletar estetoscópio"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 1411,
+      "teste": "computador: sentar, abrir e-PEP e levantar"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "relógio: 08:17 (10h43 restantes)"
+      ],
+      "ms": 1519,
+      "teste": "relógio: avança e pausa"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "caminho com 76 pontos, 47.4 m; polígonos na malha: 704"
+      ],
+      "ms": 68,
+      "teste": "navegação: caminho da entrada até a sala vermelha"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 70,
+      "teste": "configurações: 4 predefinições gráficas"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 96,
+      "teste": "hud: inventário, mapa e celular"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "cena carregada em 1.5 s"
+      ],
+      "ms": 1822,
+      "teste": "fluxo: menu → plantão → menu"
+    }
+  ],
+  "total": 18
+}

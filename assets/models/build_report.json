@@ -1,0 +1,197 @@
+{
+  "maca": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/maca.glb",
+    "faces": 410
+  },
+  "cama_hospitalar": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/cama_hospitalar.glb",
+    "faces": 520
+  },
+  "longarina_3": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/longarina_3.glb",
+    "faces": 612
+  },
+  "cadeira_escritorio": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/cadeira_escritorio.glb",
+    "faces": 240
+  },
+  "cadeira_simples": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/cadeira_simples.glb",
+    "faces": 168
+  },
+  "mesa_computador": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/mesa_computador.glb",
+    "faces": 354
+  },
+  "impressora": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/impressora.glb",
+    "faces": 66
+  },
+  "balcao_recepcao": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/balcao_recepcao.glb",
+    "faces": 414
+  },
+  "armario_aco": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/armario_aco.glb",
+    "faces": 72
+  },
+  "lixeira": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/lixeira.glb",
+    "faces": 50
+  },
+  "lixeira_infectante": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/lixeira_infectante.glb",
+    "faces": 114
+  },
+  "pia": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/pia.glb",
+    "faces": 144
+  },
+  "biombo": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/biombo.glb",
+    "faces": 126
+  },
+  "mesa_exame": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/mesa_exame.glb",
+    "faces": 262
+  },
+  "negatoscopio": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/negatoscopio.glb",
+    "faces": 60
+  },
+  "extintor": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/extintor.glb",
+    "faces": 204
+  },
+  "bebedouro": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/bebedouro.glb",
+    "faces": 154
+  },
+  "ventilador_parede": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/ventilador_parede.glb",
+    "faces": 270
+  },
+  "ar_condicionado": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/ar_condicionado.glb",
+    "faces": 60
+  },
+  "painel_senha": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/painel_senha.glb",
+    "faces": 60
+  },
+  "monitor_multiparametrico": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/monitor_multiparametrico.glb",
+    "faces": 220
+  },
+  "desfibrilador": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/desfibrilador.glb",
+    "faces": 250
+  },
+  "carro_emergencia": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/carro_emergencia.glb",
+    "faces": 508
+  },
+  "suporte_soro": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/suporte_soro.glb",
+    "faces": 224
+  },
+  "cilindro_oxigenio": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/cilindro_oxigenio.glb",
+    "faces": 346
+  },
+  "aspirador": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/aspirador.glb",
+    "faces": 180
+  },
+  "bomba_infusao": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/bomba_infusao.glb",
+    "faces": 66
+  },
+  "ventilador_mecanico": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/ventilador_mecanico.glb",
+    "faces": 318
+  },
+  "cadeira_rodas": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/cadeira_rodas.glb",
+    "faces": 884
+  },
+  "estetoscopio": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/estetoscopio.glb",
+    "faces": 214
+  },
+  "oximetro": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/oximetro.glb",
+    "faces": 60
+  },
+  "termometro": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/termometro.glb",
+    "faces": 60
+  },
+  "glicosimetro": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/glicosimetro.glb",
+    "faces": 114
+  },
+  "esfigmomanometro": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/esfigmomanometro.glb",
+    "faces": 220
+  },
+  "bandeja_intubacao": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/bandeja_intubacao.glb",
+    "faces": 206
+  },
+  "ambulancia": {
+    "categoria": "vehicles",
+    "arquivo": "assets/models/vehicles/ambulancia.glb",
+    "faces": 446
+  },
+  "carro_popular": {
+    "categoria": "vehicles",
+    "arquivo": "assets/models/vehicles/carro_popular.glb",
+    "faces": 262
+  },
+  "arvore": {
+    "categoria": "props",
+    "arquivo": "assets/models/props/arvore.glb",
+    "faces": 268
+  },
+  "aparelho_raiox": {
+    "categoria": "equipment",
+    "arquivo": "assets/models/equipment/aparelho_raiox.glb",
+    "faces": 324
+  }
+}
