@@ -27,8 +27,8 @@
 | `scripts/equipment` | Comportamentos de equipamentos (`Interactable` → subclasses). |
 | `scripts/player` | Controle FPS, foco/interação, sentar no computador. |
 | `scripts/ui` | Tema, HUD, menus, e-PEP, configurações. |
-| `scripts/medical` (Fase 2–3) | `PhysiologyEngine`, casos, exames, avaliação. Puro GDScript, testável sem cena. |
-| `scripts/npc` (Fase 2) | Agentes de paciente/equipe, filas, animação. |
+| `scripts/medical` | `MedicalData` (dados + validação), `DialogueResolver` (offline), `LLMTopicClassifier` (opcional), `PatientPhysiology`, `Encounter`, `CaseEvaluator`. Puro GDScript, testável sem cena. |
+| `scripts/npc` | `Humanoid` (corpo/animação procedurais), `NPCAgent` (navegação, assentos), `PatientNPC`, `CompanionNPC`, `StaffNPC`, `PatientDirector` (fluxo da UPA). |
 | `scripts/economy` (Fase 4) | Carteira virtual, reputação, salvamento. |
 
 ## Decisões técnicas (registro)
@@ -47,8 +47,27 @@
 | D11 | Encerramento limpo (`GameState.quit_game`) liberando cena e caches estáticos | Build release travava ao sair com objetos vivos. |
 | D12 | Fisiologia determinística independente da IA (Fase 3) | Requisito de segurança/consistência; testes reprodutíveis. |
 
-## IA conversacional (planejada, Fase 2)
-`DialogueProvider` (interface) com implementações: `OfflineKeywordProvider` (padrão, sem rede), `LocalLLMProvider` (ex.: servidor local compatível com API OpenAI/Ollama), `RemoteProvider` (chave do usuário, opcional). O provedor recebe **apenas** os tópicos do caso e devolve qual tópico responder + texto reformulado; o texto final é validado contra o caso. Chaves nunca ficam no repositório.
+## Fluxo de atendimento (Fase 2)
+
+```
+PatientDirector ── spawn ─► PatientNPC (Encounter + PatientPhysiology)
+   recepção (cadastro) → classificação (Encounter.record_triage, sinais vitais) → espera por prioridade
+   e-PEP "Chamar" → call_patient → consultório → HUD.open_consult → ConsultPanel
+   ConsultPanel: ask (DialogueResolver/LLM) · examine · request_lab · prescribe (fisiologia) · hipóteses
+   finish(dest) → Encounter.finalize → CaseEvaluator → FeedbackPanel → alta/observação/transferência
+```
+
+Decisões adicionais:
+| # | Decisão | Motivo |
+|---|---|---|
+| D13 | Personagens provisórios procedurais (primitivas + animação por script) com API estável (`set_pose`, `set_posture`, `talk`, `set_expression`) | Sem modelos licenciados/rigados disponíveis; troca futura por GLB riggado sem mudar a lógica |
+| D14 | Interpretador de perguntas offline por dicionário de tópicos; IA só classifica o tópico | Sem dependência de API paga; a IA nunca cria conteúdo clínico |
+| D15 | Avaliação por critérios declarados no caso (essenciais/aceitáveis/risco/desnecessárias) | Requisito: não depender de julgamento por IA e não penalizar alternativas justificáveis |
+| D16 | Tempo do atendimento corre em tempo real (relógio não pausa na tela de atendimento) | Gestão do tempo faz parte do jogo; exames têm tempos simulados |
+| D17 | Medicações executadas "pela enfermagem" no local | Simplificação da Fase 2; deslocamento à sala de medicação fica para depois |
+
+## IA conversacional (Fase 2 — implementada como opcional)
+Padrão: `DialogueResolver` offline. Opcional: `LLMTopicClassifier`, configurado em `user://ia.cfg` (Ollama ou API compatível com OpenAI, local ou remota; chave lida de variável de ambiente, nunca do repositório). A IA recebe apenas a lista de tópicos e devolve o id do tópico; o texto exibido é sempre o do caso. Em erro ou tempo esgotado, volta ao offline.
 
 ## Persistência (planejada, Fase 4)
 `user://saves/<slot>.json` com `versao_esquema` e migrações; SQLite (addon godot-sqlite, MIT) apenas se consultas relacionais forem necessárias (histórico de plantões/estatísticas).

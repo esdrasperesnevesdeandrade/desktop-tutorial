@@ -8,6 +8,7 @@ extends Node3D
 var builder: UPABuilder
 var player: Player
 var hud: HUD
+var director: PatientDirector
 var env: WorldEnvironment
 var sun: DirectionalLight3D
 var _amb_in: AudioStreamPlayer
@@ -31,6 +32,10 @@ func _ready() -> void:
 	player.rotation.y = deg_to_rad(float(sp.get("r", 0)))
 	add_child(player)
 
+	director = PatientDirector.new()
+	director.name = "Pacientes"
+	add_child(director)
+
 	hud = HUD.new()
 	hud.name = "HUD"
 	hud.builder = builder
@@ -43,7 +48,7 @@ func _ready() -> void:
 	var msg := "Bem-vindo(a) à %s. Seu plantão %s começou às %s." % [builder.layout.get("nome_jogo", "UPA"),
 		GameState.shift_kind, GameState.clock_text()]
 	hud.toast(msg, "ok")
-	hud.toast("Explore a unidade: recepção, consultórios, sala de medicação e sala vermelha.", "info")
+	hud.toast("Os pacientes chegam à recepção e passam pela classificação de risco. Chame-os pelo e-PEP de um consultório.", "info")
 
 
 func _build_environment(night: bool) -> void:

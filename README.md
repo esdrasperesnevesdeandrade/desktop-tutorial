@@ -4,7 +4,7 @@ Simulador educativo em primeira pessoa ambientado em Unidades de Pronto Atendime
 
 > **Aviso.** Jogo **fictício** e educativo. Não é produto oficial do SUS, do Ministério da Saúde nem do Governo de Pernambuco. Plantas, personagens, pacientes, documentos e valores são fictícios ou representações plausíveis. O conteúdo clínico é demonstrativo e **pendente de validação profissional**. Não use para decisões reais.
 
-## Estado atual: versão 0.1.0 (Fases 0 e 1)
+## Estado atual: versão 0.2.0 (Fases 0, 1 e 2)
 
 | Funcionalidade | Estado |
 |---|---|
@@ -19,17 +19,30 @@ Simulador educativo em primeira pessoa ambientado em Unidades de Pronto Atendime
 | Sentar ao computador e usar o e-PEP (prontuário fictício, estrutura completa) | ✅ |
 | Relógio do plantão, local atual, inventário (TAB), mapa (M), celular (P), pausa (ESC) | ✅ |
 | Configurações gráficas Baixa/Média/Alta/Ultra, FOV, sensibilidade, volume | ✅ |
-| Malha de navegação para NPCs (assada em tempo de execução) | ✅ (NPCs na Fase 2) |
-| Pacientes, anamnese, casos clínicos, motor fisiológico | ⏳ Fases 2–3 |
+| Malha de navegação e NPCs com navegação, portas automáticas e desvio | ✅ |
+| Pacientes NPC com fluxo completo: recepção → classificação de risco → espera por prioridade → consultório → alta/observação/transferência | ✅ |
+| Equipe fictícia (recepção, enfermagem, vigilante, limpeza) e acompanhante | ✅ |
+| Anamnese por perguntas livres (interpretador offline; IA opcional plugável) | ✅ |
+| Exame físico, sinais vitais, exames com tempo simulado, hipóteses, prescrição, desfecho | ✅ |
+| e-PEP integrado (fila com chamada, prontuário, exames, documentos exportáveis) | ✅ |
+| 3 casos demonstrativos (asma, hipoglicemia, gastroenterite) — **PENDENTES de validação** | ✅ |
+| Avaliação educacional ao final de cada atendimento | ✅ |
+| Sala vermelha funcional, monitor ligado à fisiologia, mais casos | ⏳ Fase 3 |
 | Carreira, economia, salvamento, mapa de PE | ⏳ Fases 4–5 |
 
 Detalhes em [ROADMAP.md](ROADMAP.md) e [TEST_REPORT.md](TEST_REPORT.md).
 
 ## Como jogar (Windows)
 
-1. Baixe `builds/PlantaoPE_v0.1.0_windows.zip` e extraia.
+1. Baixe `builds/PlantaoPE_v0.2.0_windows.zip` e extraia.
 2. Execute `PlantaoPE.exe` (requer placa de vídeo com Vulkan ou Direct3D 12; em hardware antigo o Godot cai automaticamente para OpenGL).
 3. Autoteste opcional (abre um plantão e fecha sozinho, código 0 = OK): `PlantaoPE.console.exe -- --autoteste`
+
+### Como atender (Fase 2)
+1. Novo Plantão → os pacientes chegam à recepção a partir de ~2 min de jogo e passam pela classificação de risco.
+2. Vá a um consultório, sente ao computador (E) e, na aba **Fila de atendimento** do e-PEP, clique em **Chamar**. O painel da espera chama a senha.
+3. Levante (ESC), higienize as mãos na pia (F) e pressione E no paciente para abrir o **atendimento**: converse digitando perguntas, examine, solicite exames, registre hipóteses, prescreva, reavalie e escolha o desfecho.
+4. Ao finalizar, veja a **avaliação** do atendimento. Pegue estetoscópio, oxímetro, termômetro, glicosímetro e esfigmomanômetro nos consultórios e na classificação; sem eles, a enfermagem afere por você.
 
 ### Controles
 

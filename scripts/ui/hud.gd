@@ -24,6 +24,10 @@ var _pause: Control
 var _pause_box: VBoxContainer
 var _settings: SettingsPanel
 var _pep: Control
+var _consult: ConsultPanel
+var _feedback: FeedbackPanel
+var _classifier: LLMTopicClassifier
+var _active: Label
 var _fps: Label
 var _open_panel: Control = null
 
@@ -99,6 +103,13 @@ func _ready() -> void:
 	_toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_toasts)
 
+	_active = UITheme.label("", 16, UITheme.AMARELO)
+	_active.position = Vector2(24, 82)
+	_active.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_active.add_theme_constant_override("outline_size", 5)
+	root.add_child(_active)
+	_classifier = LLMTopicClassifier.new()
+	add_child(_classifier)
 	_build_info(root)
 	_build_inventory(root)
 	_build_map(root)
@@ -120,6 +131,7 @@ func bind_player(p: Player) -> void:
 
 
 func _process(_delta: float) -> void:
+	_update_active()
 	if _fps.visible:
 		_fps.text = "%d FPS" % Engine.get_frames_per_second()
 	if _map.visible:
@@ -145,8 +157,12 @@ func toast(text: String, kind: String = "info") -> void:
 	_toasts.add_child(p)
 	if kind in ["item", "aviso"]:
 		Audio.play_ui("notificacao", -10.0)
+	# Limita a 4 avisos visíveis. remove_child é imediato; queue_free sozinho
+	# só remove no fim do quadro e deixaria este laço infinito.
 	while _toasts.get_child_count() > 4:
-		_toasts.get_child(0).queue_free()
+		var old := _toasts.get_child(0)
+		_toasts.remove_child(old)
+		old.queue_free()
 	var tw := p.create_tween()
 	tw.tween_interval(4.5)
 	tw.tween_property(p, "modulate:a", 0.0, 0.6)
@@ -361,7 +377,7 @@ func is_paused() -> bool:
 
 
 func toggle_pause() -> void:
-	if _pep and _pep.visible:
+	if (_pep and _pep.visible) or is_consult_open():
 		return
 	_close_panels()
 	_pause.visible = not _pause.visible
@@ -415,7 +431,7 @@ func _set_mouse(visible_cursor: bool) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _pep and _pep.visible:
+	if (_pep and _pep.visible) or (_consult and _consult.visible) or (_feedback and _feedback.visible):
 		return
 	if event.is_action_pressed("menu"):
 		if _open_panel:
@@ -462,3 +478,52 @@ func close_pep() -> void:
 		_pep.visible = false
 	_crosshair.visible = true
 	_prompt.visible = true
+
+
+# --------------------------------------------------------------- atendimento
+func is_consult_open() -> bool:
+	return (_consult != null and _consult.visible) or (_feedback != null and _feedback.visible)
+
+
+func open_consult(p: PatientNPC) -> void:
+	if _consult == null:
+		_consult = ConsultPanel.new()
+		_consult.classifier = _classifier
+		get_child(0).add_child(_consult)
+		_consult.closed.connect(func():
+			_consult.visible = false
+			_end_modal())
+		_consult.finalized.connect(func(res):
+			if _feedback == null:
+				_feedback = FeedbackPanel.new()
+				get_child(0).add_child(_feedback)
+				_feedback.closed.connect(_end_modal)
+			_feedback.show_result(res, _consult.enc))
+	_close_panels()
+	_consult.open(p)
+	GameState.player_busy = true
+	_crosshair.visible = false
+	_prompt.visible = false
+	_set_mouse(true)
+
+
+func _end_modal() -> void:
+	GameState.player_busy = false
+	_crosshair.visible = true
+	_prompt.visible = true
+	_set_mouse(false)
+
+
+func _update_active() -> void:
+	var dir := get_tree().get_first_node_in_group("patient_director") as PatientDirector
+	if dir == null:
+		_active.text = ""
+		return
+	var waiting := dir.medical_queue().size()
+	var t := ""
+	for p in dir.all_active():
+		if p.state in ["em_consultorio", "chamado"]:
+			t += "Em atendimento: %s (%s) · " % [p.display_name, p.encounter.id]
+	if waiting > 0:
+		t += "%d aguardando atendimento médico" % waiting
+	_active.text = t

@@ -1,4 +1,6 @@
-# Esquema de caso clínico (rascunho para a Fase 2)
+# Esquema de caso clínico
+
+Referência viva: os 3 casos em `respiratorio/`, `metabolico/` e `gastrointestinal/` e o validador `MedicalData.validate_case()` (executado pelos testes). O exemplo abaixo resume os campos.
 
 Um arquivo JSON por caso/variante de gravidade: `data/clinical_cases/<categoria>/<id>.json`. Todo caso nasce com `validacao.status = "PENDENTE"` (CLINICAL_VALIDATION.md).
 

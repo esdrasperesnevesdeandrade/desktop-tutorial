@@ -23,6 +23,9 @@ var _leaves: Array[Node3D] = []
 var _tween: Tween
 var _sensor: Area3D
 var _inside := 0
+var _npc_sensor: Area3D
+var _npcs_inside := 0
+var _npc_opened := false
 
 
 func setup(id: String, k: String, w: float, lbl: String, swing: float) -> void:
@@ -45,6 +48,39 @@ func _ready() -> void:
 	else:
 		_build_leaf(-width * 0.5, width, 1.0)
 	_build_frame()
+	if kind != "automatica":
+		_build_npc_sensor()
+
+
+## Sensor para NPCs: a porta abre sozinha quando um personagem se aproxima
+## e volta a fechar depois que ele passa (se tiver sido aberta por ele).
+func _build_npc_sensor() -> void:
+	_npc_sensor = Area3D.new()
+	_npc_sensor.collision_layer = 0
+	_npc_sensor.collision_mask = 32
+	var cs := CollisionShape3D.new()
+	var bs := BoxShape3D.new()
+	bs.size = Vector3(width + 0.6, 2.0, 3.4)
+	cs.shape = bs
+	cs.position = Vector3(0, 1.0, 0)
+	_npc_sensor.add_child(cs)
+	add_child(_npc_sensor)
+	_npc_sensor.body_entered.connect(func(b):
+		if not b.is_in_group("npc"):
+			return
+		_npcs_inside += 1
+		if not is_open:
+			_npc_opened = true
+			set_open(true))
+	_npc_sensor.body_exited.connect(func(b):
+		if not b.is_in_group("npc"):
+			return
+		_npcs_inside = maxi(0, _npcs_inside - 1)
+		if _npcs_inside == 0 and _npc_opened:
+			get_tree().create_timer(1.2).timeout.connect(func():
+				if _npcs_inside == 0 and _npc_opened and is_inside_tree():
+					_npc_opened = false
+					set_open(false)))
 
 
 # ------------------------------------------------------------------ construção
@@ -155,6 +191,7 @@ func interact(_player: Node) -> void:
 	if locked:
 		GameState.notify.emit("A porta está trancada.", "aviso")
 		return
+	_npc_opened = false
 	set_open(not is_open)
 
 

@@ -38,6 +38,7 @@ var library: Dictionary = {}
 var rooms: Dictionary = {}          ## id -> {nome, rect: Rect2, tipo, ...}
 var doors: Dictionary = {}          ## id -> Door
 var props: Array[Node3D] = []
+var seats: Array[Dictionary] = []   ## {pos, yaw, altura, tipo, sala, ocupante}
 var warnings: PackedStringArray = []
 var wall_height := 3.0
 var parapet := 4.2
@@ -544,7 +545,50 @@ func _spawn_prop(e: Dictionary, parent: Node3D) -> Node3D:
 		(body as Interactable).configure(mid, lib, e, model)
 	parent.add_child(body)
 	props.append(body)
+	_register_seats(mid, body)
 	return body
+
+
+## Registra assentos e leitos usados pelos NPCs (sentar/deitar).
+func _register_seats(mid: String, b: Node3D) -> void:
+	var offsets: Array = []
+	var tipo := ""
+	var h := 0.46
+	match mid:
+		"longarina_3":
+			offsets = [-0.53, 0.0, 0.53]
+			tipo = "longarina"
+		"cadeira_simples":
+			offsets = [0.0]
+			tipo = "cadeira"
+			h = 0.47
+		"cadeira_escritorio":
+			offsets = [0.0]
+			tipo = "escritorio"
+			h = 0.48
+		"cama_hospitalar":
+			offsets = [0.0]
+			tipo = "leito"
+			h = 0.62
+	for ox in offsets:
+		var p: Vector3 = b.transform * Vector3(ox, 0, 0)
+		var yaw := b.rotation.y + (PI * 0.5 if tipo == "leito" else 0.0)
+		seats.append({"pos": Vector3(p.x, 0, p.z), "yaw": yaw, "altura": h, "tipo": tipo,
+			"sala": room_at(p).get("id", ""), "ocupante": null, "id": "%s_%d" % [b.name, seats.size()]})
+
+
+## Assento livre mais próximo de `near` numa sala, de um tipo.
+func free_seat(room_id: String, tipo: String, near := Vector3.INF) -> Dictionary:
+	var best: Dictionary = {}
+	var best_d := INF
+	for s in seats:
+		if s["sala"] != room_id or s["tipo"] != tipo or s["ocupante"] != null or s.has("reservado"):
+			continue
+		var d := 0.0 if near == Vector3.INF else near.distance_to(s["pos"])
+		if d < best_d:
+			best_d = d
+			best = s
+	return best
 
 
 ## Faixa de visibilidade por tamanho (HLOD simples): itens pequenos somem a
@@ -741,7 +785,7 @@ func _bake_navigation() -> void:
 	var nm := NavigationMesh.new()
 	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
 	nm.geometry_collision_mask = 1
-	nm.agent_radius = 0.4
+	nm.agent_radius = 0.3
 	nm.agent_height = 1.8
 	nm.agent_max_climb = 0.2
 	nm.cell_size = 0.1

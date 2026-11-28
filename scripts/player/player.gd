@@ -61,7 +61,7 @@ func _ready() -> void:
 	head.add_child(camera)
 	ray = RayCast3D.new()
 	ray.target_position = Vector3(0, 0, -interact_distance)
-	ray.collision_mask = 1 | 4
+	ray.collision_mask = 1 | 4 | 32
 	ray.add_exception(self)
 	camera.add_child(ray)
 	flashlight = SpotLight3D.new()
@@ -93,6 +93,8 @@ func _on_settings() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled or get_tree().paused:
 		return
+	if GameState.player_busy and sitting_at == null:
+		return   # tela de atendimento, inventário, mapa ou celular aberto
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		_yaw -= event.relative.x * Settings.mouse_sensitivity
 		_pitch = clampf(_pitch - event.relative.y * Settings.mouse_sensitivity, deg_to_rad(-85), deg_to_rad(85))

@@ -16,8 +16,23 @@
 | Conteúdo das gavetas do carro de emergência | `scripts/equipment/carro_emergencia.gd` | lista ilustrativa | PENDENTE |
 | Cores de classificação de risco no e-PEP | `scripts/ui/pep_screen.gd` | legenda genérica; protocolo a definir | PENDENTE |
 | Mensagem sobre higiene das mãos | `scripts/equipment/pia.gd` | educativa genérica | PENDENTE |
-| Casos clínicos | `data/clinical_cases/` | ainda não criados (Fase 2) | — |
-| Medicamentos | `data/medications/` | ainda não criados | — |
+| Caso "Crise de asma em adulta jovem" | `data/clinical_cases/respiratorio/asma_moderada_adulto_01.json` | caso fictício v1 | PENDENTE |
+| Caso "Confusão e sudorese em idoso diabético" | `data/clinical_cases/metabolico/hipoglicemia_idoso_01.json` | caso fictício v1 | PENDENTE |
+| Caso "Diarreia e vômitos em adulto" | `data/clinical_cases/gastrointestinal/gastroenterite_desidratacao_leve_01.json` | caso fictício v1 | PENDENTE |
+| Catálogo de intervenções (sem posologias) | `data/medications/catalogo.json` | demonstrativo | PENDENTE |
+| Hipóteses diagnósticas | `data/clinical_cases/_hipoteses.json` | lista demonstrativa | PENDENTE |
+| Exames e tempos simulados | `data/clinical_cases/_exames.json` | demonstrativo | PENDENTE |
+| Motor fisiológico v0 (regras por caso) | `scripts/medical/patient_physiology.gd` | modelo simplificado, não validado | PENDENTE |
+| Critérios e pesos de avaliação | `scripts/medical/case_evaluator.gd` + bloco `avaliacao` de cada caso | educacional | PENDENTE |
+| Tempos-alvo de espera por cor | `scripts/medical/medical_data.gd` (`WAIT_TARGET`) | referência do jogo, não protocolo oficial | PENDENTE |
+
+## Pontos que o revisor deve conferir primeiro
+- Coerência sinais vitais × achados × evolução × resposta às intervenções em cada caso.
+- Condutas essenciais, aceitáveis, de risco e desnecessárias (blocos `avaliacao`), e as explicações educacionais.
+- Hipoglicemia: via de correção conforme nível de consciência e necessidade de observação com insulina NPH.
+- Asma: critérios de gravidade, reavaliação e alta.
+- Gastroenterite: grau de desidratação, indicação (ou não) de antibiótico e antidiarreico.
+- Referências: os casos citam diretrizes com "versão vigente a confirmar pelo revisor" — confirmar versão e ano.
 
 ## Processo de revisão
 1. Autor cria/edita conteúdo seguindo a skill `clinical-case-designer`.

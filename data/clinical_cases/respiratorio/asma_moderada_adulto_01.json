@@ -1,0 +1,374 @@
+{
+  "id": "asma_moderada_adulto_01",
+  "versao": 1,
+  "titulo": "Crise de asma em adulta jovem",
+  "categoria": "respiratorio",
+  "gravidade": "moderada",
+  "ficticio": true,
+  "objetivo_educacional": "Reconhecer exacerbação de asma, avaliar gravidade (fala, uso de musculatura acessória, SpO2, FR), iniciar tratamento broncodilatador e corticoide, reavaliar a resposta e orientar a alta com plano de ação.",
+  "classificacao_risco": "amarelo",
+  "paciente_ficticio": {
+    "nome": "Juliana Ferreira da Silva",
+    "idade": 24,
+    "sexo": "F",
+    "ocupacao": "atendente de loja",
+    "municipio": "Caruaru",
+    "aparencia": {
+      "altura": 1.62,
+      "biotipo": "magro",
+      "pele": 2,
+      "camisa": [
+        0.85,
+        0.35,
+        0.45
+      ],
+      "calca": [
+        0.15,
+        0.2,
+        0.35
+      ],
+      "cabelo": "longo"
+    }
+  },
+  "informante": {
+    "tipo": "paciente"
+  },
+  "postura": "dispneia",
+  "chegada": "caminhando",
+  "queixa_principal": "Doutor(a)... tô com falta de ar... e esse chiado no peito... desde ontem de noite.",
+  "queixa_resumo": "Falta de ar e chiado no peito há cerca de 12 horas.",
+  "hda": "Dispneia e sibilância iniciadas na noite anterior após faxina em depósito com muita poeira. Usou o próprio broncodilatador de resgate 3 vezes sem melhora sustentada. Tosse seca. Nega febre.",
+  "antecedentes_pessoais": [
+    "Asma desde a infância",
+    "Rinite alérgica",
+    "Uma internação por asma aos 9 anos; nunca intubada"
+  ],
+  "antecedentes_familiares": [
+    "Mãe com asma"
+  ],
+  "alergias": [],
+  "medicamentos": [
+    "Broncodilatador de resgate (\"bombinha\") quando necessário; não usa medicação de controle regularmente"
+  ],
+  "habitos": [
+    "Não fuma",
+    "Bebe socialmente aos fins de semana"
+  ],
+  "sintomas": [
+    "dispneia",
+    "sibilancia",
+    "tosse seca"
+  ],
+  "respostas": {
+    "queixa_principal": "Falta de ar... e chiado no peito. Começou ontem de noite e não passa.",
+    "identificacao": "Juliana... vinte e quatro anos. Trabalho de atendente numa loja no centro.",
+    "inicio": "Ontem de noite, umas dez horas... depois que eu fiz faxina no depósito da loja.",
+    "evolucao_sintomas": "Foi piorando... de madrugada quase não dormi. Agora tá pior pra falar.",
+    "desencadeante": "Fiz faxina no depósito... muita poeira, caixa velha. Aí começou.",
+    "febre": "Não... febre não.",
+    "dor": "Dor não... só o peito apertado... uns dois de dez.",
+    "falta_ar": "Muita... não consigo falar uma frase inteira... o peito chia todo.",
+    "tosse": "Tosse seca... sem catarro.",
+    "nausea_vomito": "Não.",
+    "diarreia": "Não, normal.",
+    "urina": "Normal.",
+    "alimentacao": "Jantei ontem normal... hoje só bebi água.",
+    "consciencia": "Não... tô cansada... mas tô bem acordada.",
+    "sudorese_tremor": "Fico com a mão tremendo depois da bombinha.",
+    "medicamentos": "Só a bombinha... quando preciso. O remédio de todo dia eu parei faz tempo.",
+    "ultima_dose": "Usei três vezes... a última faz uma hora... e quase não fez efeito.",
+    "alergias": "Alergia a remédio não. Só rinite... poeira.",
+    "antecedentes": "Asma desde pequena. Rinite. Fiquei internada uma vez, com nove anos.",
+    "crises_anteriores": "Tive crise ano passado, mas melhorou só com a bombinha. Nunca precisei ser intubada.",
+    "familia": "Minha mãe também tem asma.",
+    "habitos": "Não fumo. Bebo uma cerveja no fim de semana, só.",
+    "contatos": "Ninguém doente em casa não.",
+    "gestacao": "Não tô grávida não... menstruei semana passada.",
+    "outros_sintomas": "Só isso mesmo... a falta de ar."
+  },
+  "resposta_desconhecida": "Hum... isso eu não sei dizer não, doutor(a).",
+  "sinais_vitais_iniciais": {
+    "fc": 112,
+    "pas": 128,
+    "pad": 78,
+    "fr": 26,
+    "spo2": 92,
+    "temp": 36.8,
+    "glicemia": 98,
+    "glasgow": 15,
+    "dor": 2,
+    "tec": 2.0,
+    "ritmo": "sinusal"
+  },
+  "evolucao_sem_tratamento": {
+    "spo2": {
+      "taxa": -0.04,
+      "limite": 89
+    },
+    "fr": {
+      "taxa": 0.03,
+      "limite": 30
+    },
+    "fc": {
+      "taxa": 0.05,
+      "limite": 120
+    }
+  },
+  "acoplamentos": [],
+  "intervencoes": {
+    "oxigenio": {
+      "flags": [
+        "oxigenio"
+      ],
+      "efeitos": [
+        {
+          "var": "spo2",
+          "alvo": 95,
+          "taxa": 0.5,
+          "inicio": 1,
+          "duracao": 0
+        }
+      ],
+      "mensagem": "Oxigênio instalado pela enfermagem."
+    },
+    "broncodilatador_inalatorio": {
+      "flags": [
+        "broncodilatador"
+      ],
+      "efeitos": [
+        {
+          "var": "spo2",
+          "alvo": 97,
+          "taxa": 0.4,
+          "inicio": 3,
+          "duracao": 0
+        },
+        {
+          "var": "fr",
+          "alvo": 19,
+          "taxa": 0.5,
+          "inicio": 3,
+          "duracao": 0
+        },
+        {
+          "var": "fc",
+          "alvo": 104,
+          "taxa": 0.6,
+          "inicio": 3,
+          "duracao": 0
+        }
+      ],
+      "mensagem": "Inalação com broncodilatador realizada."
+    },
+    "anticolinergico_inalatorio": {
+      "flags": [
+        "anticolinergico"
+      ],
+      "efeitos": [
+        {
+          "var": "fr",
+          "alvo": 18,
+          "taxa": 0.2,
+          "inicio": 5,
+          "duracao": 0
+        }
+      ],
+      "mensagem": "Anticolinérgico associado à inalação."
+    },
+    "corticoide_sistemico": {
+      "flags": [
+        "corticoide"
+      ],
+      "efeitos": [],
+      "mensagem": "Corticoide sistêmico administrado (efeito anti-inflamatório não imediato)."
+    },
+    "benzodiazepinico": {
+      "flags": [
+        "sedacao"
+      ],
+      "efeitos": [
+        {
+          "var": "fr",
+          "alvo": 14,
+          "taxa": 0.8,
+          "inicio": 5,
+          "duracao": 0
+        },
+        {
+          "var": "spo2",
+          "alvo": 87,
+          "taxa": 0.3,
+          "inicio": 5,
+          "duracao": 0
+        },
+        {
+          "var": "glasgow",
+          "alvo": 13,
+          "taxa": 0.2,
+          "inicio": 8,
+          "duracao": 0
+        }
+      ],
+      "mensagem": "Sedativo administrado."
+    },
+    "betabloqueador": {
+      "flags": [
+        "betabloqueio"
+      ],
+      "efeitos": [
+        {
+          "var": "spo2",
+          "alvo": 88,
+          "taxa": 0.3,
+          "inicio": 4,
+          "duracao": 0
+        },
+        {
+          "var": "fr",
+          "alvo": 30,
+          "taxa": 0.4,
+          "inicio": 4,
+          "duracao": 0
+        }
+      ],
+      "mensagem": "Betabloqueador administrado."
+    }
+  },
+  "melhora_quando": {
+    "flags": [
+      "broncodilatador"
+    ],
+    "apos_min": 10
+  },
+  "exame_fisico": {
+    "inspecao": {
+      "inicial": "Sentada inclinada para frente, apoiando as mãos nos joelhos. Fala frases curtas, entrecortadas. Uso discreto de musculatura acessória (tiragem de fúrcula). Sem cianose.",
+      "melhora": "Mais confortável, recostada. Fala frases completas. Sem uso de musculatura acessória."
+    },
+    "ausculta_pulmonar": {
+      "inicial": "Murmúrio vesicular diminuído difusamente, sibilos expiratórios difusos, tempo expiratório prolongado.",
+      "melhora": "Murmúrio vesicular presente bilateralmente, sibilos esparsos e discretos."
+    },
+    "ausculta_cardiaca": {
+      "inicial": "Ritmo regular em 2 tempos, taquicárdico, bulhas normofonéticas, sem sopros.",
+      "melhora": "Ritmo regular, bulhas normofonéticas, sem sopros."
+    },
+    "palpacao_abdominal": {
+      "inicial": "Abdome flácido, indolor, sem visceromegalias."
+    },
+    "pupilas": {
+      "inicial": "Isocóricas e fotorreagentes."
+    },
+    "consciencia": {
+      "inicial": "Alerta, orientada, ansiosa pela falta de ar."
+    },
+    "perfusao": {
+      "inicial": "Extremidades quentes, enchimento capilar < 3 s."
+    }
+  },
+  "exames": {
+    "gasometria": {
+      "resultado": "pH 7,44 · pCO2 34 mmHg · pO2 64 mmHg (ar ambiente) · HCO3 23 · SatO2 92%. Hipoxemia leve com hipocapnia.",
+      "resultado_melhora": "pH 7,41 · pCO2 38 · pO2 88 (com O2) · HCO3 24."
+    },
+    "raio_x_torax": {
+      "resultado": "Hiperinsuflação pulmonar discreta. Sem consolidações, sem pneumotórax."
+    },
+    "hemograma": {
+      "resultado": "Hb 13,2 · leucócitos 9.800 (eosinófilos 6%) · plaquetas 245.000."
+    }
+  },
+  "resultado_padrao_exames": "Sem alterações relevantes (resultado demonstrativo).",
+  "hipoteses_corretas": [
+    "asma_exacerbacao"
+  ],
+  "hipoteses_aceitaveis": [],
+  "diagnostico_referencia": "Exacerbação de asma de gravidade moderada desencadeada por exposição a poeira.",
+  "avaliacao": {
+    "anamnese_essencial": [
+      "queixa_principal",
+      "inicio",
+      "desencadeante",
+      "ultima_dose",
+      "alergias",
+      "crises_anteriores"
+    ],
+    "exame_essencial": [
+      "ausculta_pulmonar",
+      "saturacao",
+      "frequencia_respiratoria",
+      "inspecao"
+    ],
+    "exames_essenciais": [],
+    "exames_neutros": [
+      "gasometria",
+      "raio_x_torax"
+    ],
+    "condutas_essenciais": [
+      "oxigenio",
+      "broncodilatador_inalatorio",
+      "corticoide_sistemico"
+    ],
+    "condutas_aceitaveis": [
+      "anticolinergico_inalatorio",
+      "monitorizacao",
+      "acesso_venoso"
+    ],
+    "condutas_risco": {
+      "benzodiazepinico": "Sedativos deprimem o drive respiratório e podem precipitar insuficiência respiratória na crise de asma.",
+      "betabloqueador": "Betabloqueadores podem causar broncoespasmo grave em pacientes asmáticos."
+    },
+    "condutas_desnecessarias": {
+      "antibiotico": "Não há sinais de infecção bacteriana (sem febre, sem escarro purulento, radiografia sem consolidação)."
+    },
+    "reavaliacao": {
+      "apos": [
+        "broncodilatador_inalatorio"
+      ],
+      "min_apos": 8,
+      "acoes": [
+        "ausculta_pulmonar",
+        "saturacao",
+        "frequencia_respiratoria",
+        "sinais_vitais_enfermagem"
+      ]
+    },
+    "desfechos_adequados": [
+      "alta"
+    ],
+    "desfechos_aceitaveis": [
+      "observacao"
+    ],
+    "desfechos_inadequados": {
+      "transferencia": "Exacerbação moderada com boa resposta ao tratamento não exige transferência."
+    },
+    "alta_exige_melhora": true
+  },
+  "orientacoes_alta": [
+    "Plano de ação escrito para crises",
+    "Uso correto do dispositivo inalatório",
+    "Retomar tratamento de controle com seguimento na atenção básica",
+    "Evitar exposição a poeira",
+    "Sinais de alarme para retorno imediato"
+  ],
+  "explicacao_educacional": "A gravidade da crise é avaliada pela fala, uso de musculatura acessória, FR, FC e SpO2. O tratamento inicial combina broncodilatador de curta ação repetido, oxigênio para manter saturação adequada e corticoide sistêmico precoce. A reavaliação após as primeiras inalações define alta, observação ou escalonamento. Sedativos e betabloqueadores são perigosos nesse contexto. Antibiótico não é rotina sem sinais de infecção.",
+  "referencias": [
+    {
+      "titulo": "Global Initiative for Asthma (GINA) — Global Strategy for Asthma Management and Prevention",
+      "ano": "versão vigente a confirmar pelo revisor",
+      "url": "https://ginasthma.org"
+    },
+    {
+      "titulo": "Sociedade Brasileira de Pneumologia e Tisiologia — Recomendações para o manejo da asma",
+      "ano": "versão vigente a confirmar pelo revisor",
+      "url": ""
+    }
+  ],
+  "validacao": {
+    "status": "PENDENTE",
+    "revisor": null,
+    "registro": null,
+    "data": null,
+    "parecer": null
+  }
+}

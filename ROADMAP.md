@@ -14,12 +14,13 @@ Legenda: ✅ concluído e testado · 🟡 parcial · ⏳ planejado · ⛔ bloque
 - ✅ Exportação Windows
 - ⏳ Teste manual em PC Windows real com GPU (não realizado — sem hardware no ambiente)
 
-## Fase 2 — Atendimento ⏳
-- Pacientes NPC (NavigationAgent3D já suportado pela malha assada), chegada a pé/cadeira/maca
-- Recepção → classificação de risco → fila dinâmica por prioridade
-- Diálogo: perguntas livres por teclado → resolvedor offline por tópicos do caso; IA opcional plugável
-- Anamnese, sinais vitais, exame físico interativo, e-PEP preenchível
-- 3 casos demonstrativos completos (marcados PENDENTE de validação) + feedback ao final
+## Fase 2 — Atendimento ✅ (v0.2.0)
+- ✅ Pacientes NPC com navegação; ⏳ chegada em cadeira de rodas/maca
+- ✅ Recepção → classificação de risco → fila dinâmica por prioridade → chamada pelo e-PEP → consultório → desfecho
+- ✅ Perguntas livres por teclado → interpretador offline por tópicos do caso; ✅ IA opcional plugável (não testada com servidor real)
+- ✅ Anamnese, sinais vitais, exame físico (painel), exames com tempo simulado, e-PEP preenchível, documentos exportáveis
+- ✅ 3 casos demonstrativos completos (PENDENTES de validação) + feedback ao final de cada atendimento
+- ⏳ Exame físico por pontos de interação no corpo 3D e sons clínicos licenciados; editor interno de casos; paciente indo à sala de medicação
 
 ## Fase 3 — Emergências ⏳
 - PhysiologyEngine determinístico + testes de transição; monitor ligado ao engine

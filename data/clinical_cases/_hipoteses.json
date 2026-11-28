@@ -1,0 +1,30 @@
+{
+  "_comentario": "Lista de hipóteses diagnósticas disponíveis no jogo (fictícia/demonstrativa). Conteúdo PENDENTE de validação clínica.",
+  "versao": 1,
+  "hipoteses": {
+    "asma_exacerbacao": "Exacerbação (crise) de asma",
+    "dpoc_exacerbacao": "Exacerbação de DPOC",
+    "pneumonia": "Pneumonia adquirida na comunidade",
+    "pneumotorax": "Pneumotórax",
+    "anafilaxia": "Anafilaxia",
+    "crise_ansiedade": "Crise de ansiedade / ataque de pânico",
+    "insuficiencia_cardiaca": "Insuficiência cardíaca descompensada",
+    "sindrome_coronariana": "Síndrome coronariana aguda",
+    "tep": "Tromboembolismo pulmonar",
+    "hipoglicemia": "Hipoglicemia",
+    "cetoacidose": "Cetoacidose diabética",
+    "estado_hiperosmolar": "Estado hiperglicêmico hiperosmolar",
+    "avc": "Acidente vascular cerebral",
+    "sepse": "Sepse",
+    "intoxicacao": "Intoxicação exógena",
+    "crise_convulsiva": "Crise convulsiva / estado pós-ictal",
+    "gastroenterite": "Gastroenterite aguda",
+    "desidratacao_leve_moderada": "Desidratação leve a moderada",
+    "desidratacao_grave": "Desidratação grave / choque hipovolêmico",
+    "apendicite": "Apendicite aguda",
+    "intoxicacao_alimentar": "Intoxicação alimentar",
+    "dengue": "Dengue",
+    "infeccao_urinaria": "Infecção do trato urinário",
+    "colecistite": "Colecistite aguda"
+  }
+}

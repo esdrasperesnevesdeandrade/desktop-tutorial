@@ -22,6 +22,16 @@ func _ready() -> void:
 
 func _run() -> void:
 	print("\n===== Plantão PE — testes automatizados =====")
+	var mt = preload("res://tests/medical_tests.gd").new(self)
+	await _t("médico: casos clínicos válidos e PENDENTES", mt.test_cases_valid)
+	await _t("médico: interpretador offline de perguntas", mt.test_dialogue)
+	await _t("médico: provedor de IA opcional (formato e desligado por padrão)", mt.test_llm_parse)
+	await _t("médico: fisiologia — asma", mt.test_physiology_asthma)
+	await _t("médico: fisiologia — hipoglicemia", mt.test_physiology_hypoglycemia)
+	await _t("médico: avaliação de atendimento ideal", mt.test_evaluation_ideal)
+	await _t("médico: avaliação de atendimento inadequado", mt.test_evaluation_poor)
+	await _t("médico: alternativas justificáveis e exames neutros", mt.test_evaluation_alternatives)
+	await _t("médico: tempos e resultados de exames", mt.test_labs_timing)
 	await _t("dados: planta e biblioteca válidas", _test_data)
 	await _t("cenas: todas as .tscn carregam", _test_scenes_load)
 	await _t("upa: construção sem avisos", _test_build)
@@ -40,12 +50,29 @@ func _run() -> void:
 	await _t("navegação: caminho da entrada até a sala vermelha", _test_navigation)
 	await _t("configurações: 4 predefinições gráficas", _test_presets)
 	await _t("hud: inventário, mapa e celular", _test_hud_panels)
+	await _t("hud: rajada de avisos não trava (regressão)", _test_toast_burst)
+	await _t("npc: fluxo do paciente até o consultório", _test_patient_flow)
+	await _t("npc: fila médica por prioridade", _test_priority_queue)
+	await _t("npc: agenda automática com 3 pacientes simultâneos", _test_auto_schedule)
+	await _t("atendimento: ponta a ponta pela interface (asma)", _test_consult_e2e)
+	await _t("e-PEP: fila, chamada e documento exportado", _test_pep_docs)
 	await _t("fluxo: menu → plantão → menu", _test_scene_flow)
 	_finish()
 
 
 # ------------------------------------------------------------------ infra
 func _t(name: String, fn: Callable) -> void:
+	var filt := ""
+	for a in OS.get_cmdline_user_args():
+		if String(a).begins_with("so="):
+			filt = String(a).substr(3)
+	if filt != "":
+		var hit := false
+		for f in filt.split(","):
+			if name.contains(f):
+				hit = true
+		if not hit:
+			return
 	_current = name
 	_fails_in_test = 0
 	var t0 := Time.get_ticks_msec()
@@ -97,6 +124,7 @@ func _ensure_level() -> void:
 	GameState.shift_running = true
 	level = load(LEVEL).instantiate()
 	get_tree().root.add_child(level)
+	level.director.auto_schedule = false   # testes controlam as chegadas
 	await frames(3)
 	builder = level.builder
 	player = level.player
@@ -385,6 +413,240 @@ func _test_hud_panels() -> void:
 	check(get_tree().paused and hud.is_paused(), "ESC não pausou")
 	hud._unhandled_input(esc)
 	check(not get_tree().paused, "ESC não despausou")
+
+
+func _wait_state(p: Node, states: Array, timeout_s: float) -> bool:
+	var t := 0.0
+	while t < timeout_s:
+		if is_instance_valid(p) and p.state in states:
+			return true
+		await seconds(0.25)
+		t += 0.25
+	return false
+
+
+func _test_patient_flow() -> void:
+	await _ensure_level()
+	for d in builder.doors.values():
+		d.set_open(false, true)
+	var dir: PatientDirector = level.director
+	Engine.time_scale = 3.0
+	var t0 := Time.get_ticks_msec()
+	var p := dir.spawn_patient("gastroenterite_desidratacao_leve_01")
+	check(p != null, "paciente não criado")
+	if p == null:
+		Engine.time_scale = 1.0
+		return
+	var ok := await _wait_state(p, ["aguardando_classificacao", "indo_classificacao", "classificacao", "aguardando_medico"], 40.0)
+	check(ok, "não concluiu o cadastro na recepção (estado=%s, pos=%s)" % [p.state, p.global_position])
+	ok = await _wait_state(p, ["aguardando_medico"], 60.0)
+	check(ok, "não foi classificado (estado=%s, pos=%s)" % [p.state, p.global_position])
+	check(p.encounter.vitals_log.size() >= 1, "classificação sem sinais vitais registrados")
+	var pc := builder.find_prop("pc_consultorio_1")
+	var msg := dir.call_patient(p, pc)
+	check(msg == "", "chamada recusada: %s" % msg)
+	ok = await _wait_state(p, ["em_consultorio"], 60.0)
+	check(ok, "não chegou ao consultório (estado=%s, pos=%s)" % [p.state, p.global_position])
+	var room: String = builder.room_at(p.global_position).get("id", "")
+	check(room == "consultorio_1", "sentou fora do consultório (%s)" % room)
+	note("fluxo completo em %.1f s reais (escala 3×)" % ((Time.get_ticks_msec() - t0) / 1000.0))
+	# Desfecho: alta → sai da unidade
+	var res := dir.finish(p, "alta")
+	check(res.has("pontuacao"), "avaliação não gerada")
+	ok = await _wait_state(p, ["__nunca__"], 1.0)
+	var gone := false
+	var t := 0.0
+	while t < 60.0:
+		if not is_instance_valid(p):
+			gone = true
+			break
+		await seconds(0.5)
+		t += 0.5
+	check(gone, "paciente de alta não saiu da unidade")
+	Engine.time_scale = 1.0
+
+
+func _test_priority_queue() -> void:
+	await _ensure_level()
+	var dir: PatientDirector = level.director
+	var a := dir.spawn_patient("gastroenterite_desidratacao_leve_01")
+	var b := dir.spawn_patient("hipoglicemia_idoso_01")
+	await frames(2)
+	for p in [a, b]:
+		p.encounter.record_triage(GameState.elapsed_minutes)
+		p.state = "aguardando_medico"
+	var q := dir.medical_queue()
+	check(q.size() >= 2 and q[0] == b, "paciente LARANJA deveria ser o primeiro da fila")
+	check(b.companion != null, "caso com acompanhante sem acompanhante")
+	for p in [a, b]:
+		dir._despawn(p)
+	await frames(2)
+
+
+func _bring_to_consult(case_id: String) -> PatientNPC:
+	var dir: PatientDirector = level.director
+	Engine.time_scale = 3.0
+	var p := dir.spawn_patient(case_id)
+	await _wait_state(p, ["aguardando_medico"], 90.0)
+	var msg := dir.call_patient(p, builder.find_prop("pc_consultorio_1"))
+	check(msg == "", "chamada: %s" % msg)
+	await _wait_state(p, ["em_consultorio"], 60.0)
+	Engine.time_scale = 1.0
+	return p
+
+
+func _test_consult_e2e() -> void:
+	await _ensure_level()
+	for d in builder.doors.values():
+		d.set_open(false, true)
+	var p := await _bring_to_consult("asma_moderada_adulto_01")
+	check(p.state == "em_consultorio", "paciente não está no consultório (%s)" % p.state)
+	await _place(Vector3(21.5, 0.05, 20.6), 180)
+	# higiene das mãos e itens
+	for prop in builder.props:
+		if prop is Interactable and prop.item_id in ["estetoscopio", "oximetro"] and prop.visible:
+			prop.interact(player)
+	var hud: HUD = level.hud
+	p.interact(player)
+	await frames(2)
+	var cp: ConsultPanel = hud._consult
+	check(cp != null and cp.visible, "tela de atendimento não abriu")
+	if cp == null:
+		return
+	check(GameState.player_busy, "jogador deveria ficar ocupado durante o atendimento")
+	GameState.set_meta("ultima_higiene_maos", GameState.elapsed_minutes)
+	for q in ["O que aconteceu?", "Quando começou?", "Teve alguma coisa que desencadeou?", "Quando usou a bombinha pela última vez?",
+			"Tem alergia a algum remédio?", "Já teve crise assim antes?"]:
+		cp._input.text = q
+		await cp._ask()
+	check(cp.enc.questions.size() == 6, "perguntas não registradas (%d)" % cp.enc.questions.size())
+	check(cp._chat.get_parsed_text().contains("poeira"), "resposta do caso não apareceu na conversa")
+	for a in ["inspecao", "ausculta_pulmonar", "saturacao", "frequencia_respiratoria"]:
+		cp._examine(a)
+	check(cp._exam_log.get_parsed_text().contains("sibilos"), "achado de ausculta não exibido")
+	var hidx := cp._hyp_ids.find("asma_exacerbacao")
+	cp._hyp_list.select(hidx)
+	cp._save_hypotheses()
+	for item in ["oxigenio", "broncodilatador_inalatorio", "corticoide_sistemico"]:
+		cp._rx_list.select(cp._rx_ids.find(item))
+		cp._prescribe()
+	check(cp.enc.prescriptions.size() == 3, "prescrições não registradas")
+	GameState.elapsed_minutes += 20.0      # aguarda a resposta ao tratamento
+	await frames(3)
+	cp._examine("ausculta_pulmonar")
+	cp._examine("saturacao")
+	check(cp.enc.physio.improved(), "paciente deveria ter melhorado")
+	cp._dest_buttons["alta"].button_pressed = true
+	cp._finalize()
+	await frames(3)
+	var fb: FeedbackPanel = hud._feedback
+	check(fb != null and fb.visible, "feedback não exibido")
+	var res: Dictionary = cp.enc.evaluation
+	check(res.get("pontuacao", 0) >= 85, "atendimento correto deveria pontuar ≥ 85 (%s; revisar: %s)" % [res.get("pontuacao"), "; ".join(res.get("revisar", []))])
+	note("pontuação: %s (%s) · revisar: %s" % [res.get("pontuacao"), res.get("conceito"), "; ".join(res.get("revisar", []))])
+	check(GameState.shift_results.size() >= 1, "resultado não registrado no plantão")
+	fb.closed.emit()
+	fb.visible = false
+	await frames(2)
+	check(not GameState.player_busy, "jogador continuou ocupado após o feedback")
+	check(await _wait_state(p, ["saindo"], 2.0), "paciente de alta deveria estar saindo")
+
+
+func _test_pep_docs() -> void:
+	await _ensure_level()
+	var dir: PatientDirector = level.director
+	var p := dir.spawn_patient("gastroenterite_desidratacao_leve_01")
+	p.encounter.record_triage(GameState.elapsed_minutes)
+	p.state = "aguardando_medico"
+	var pc := builder.find_prop("pc_consultorio_2")
+	if pc == null:
+		for prop in builder.props:
+			if prop is Interactable and prop.item_id == "mesa_computador" and builder.room_at(prop.global_position).get("id") == "consultorio_2":
+				pc = prop
+	await _place(pc.global_position + Vector3(0, 0, 1.0), 0)
+	pc.interact(player)
+	await seconds(0.8)
+	var pep = level.hud._pep
+	check(pep != null and pep.visible, "e-PEP não abriu")
+	pep._refresh_all()
+	await frames(2)
+	var found_call := false
+	for row in pep._queue_box.get_children():
+		for c in row.get_children():
+			if c is Button and c.text == "Chamar" and not c.disabled:
+				found_call = true
+	check(found_call, "botão Chamar ausente/desabilitado na fila")
+	var txt: String = pep.doc_text("Receituário", p.encounter)
+	check(txt.contains("SIMULAÇÃO — SEM VALIDADE CLÍNICA") and txt.contains("SIM-0000/PE"), "documento sem marca de simulação/CRM fictício")
+	check(txt.contains(p.encounter.patient_name), "documento sem paciente")
+	var before := DirAccess.get_files_at("user://documentos").size() if DirAccess.dir_exists_absolute("user://documentos") else 0
+	pep._export_doc()
+	var after := DirAccess.get_files_at("user://documentos").size()
+	check(after == before + 1, "documento não exportado")
+	player.stand_up()
+	await seconds(0.6)
+	dir._despawn(p)
+	await frames(2)
+
+
+func _test_toast_burst() -> void:
+	await _ensure_level()
+	var hud: HUD = level.hud
+	for i in 12:
+		hud.toast("aviso %d" % i, "info")
+	check(hud._toasts.get_child_count() <= 4, "mais de 4 avisos visíveis")
+	await frames(2)
+
+
+func _test_auto_schedule() -> void:
+	await _ensure_level()
+	var dir: PatientDirector = level.director
+	for p in dir.patients.duplicate():
+		if is_instance_valid(p):
+			dir._despawn(p)
+	await frames(2)
+	dir.schedule = [{"caso": "gastroenterite_desidratacao_leve_01", "min": GameState.elapsed_minutes + 0.5},
+		{"caso": "asma_moderada_adulto_01", "min": GameState.elapsed_minutes + 1.0},
+		{"caso": "hipoglicemia_idoso_01", "min": GameState.elapsed_minutes + 1.5}]
+	dir.auto_schedule = true
+	Engine.time_scale = 3.0
+	var t := 0.0
+	var done := false
+	while t < 150.0:
+		await seconds(1.0)
+		t += 1.0
+		var n := 0
+		for p in dir.patients:
+			if is_instance_valid(p) and p.state == "aguardando_medico":
+				n += 1
+		if n == 3 and dir.patients.size() == 3:
+			done = true
+			break
+	var t2 := 0.0
+	while t2 < 40.0:
+		var seated := 0
+		for p in dir.patients:
+			if is_instance_valid(p) and not p.seat.is_empty():
+				seated += 1
+		if seated == dir.patients.size():
+			break
+		await seconds(1.0)
+		t2 += 1.0
+	Engine.time_scale = 1.0
+	dir.auto_schedule = false
+	var states := PackedStringArray()
+	for p in dir.patients:
+		states.append("%s=%s" % [p.encounter.id, p.state])
+	check(done, "nem todos chegaram à espera médica: %s" % ", ".join(states))
+	for p in dir.patients:
+		check(p.encounter.t_triage >= 0, "%s sem classificação" % p.encounter.id)
+		check(builder.room_at(p.global_position).get("id", "") == "espera", "%s fora da sala de espera" % p.encounter.id)
+	var q := dir.medical_queue()
+	check(q.size() == 3 and q[0].encounter.risk == "laranja", "ordem da fila incorreta")
+	note("3 pacientes acolhidos e classificados em %.0f s reais (escala 3×)" % t)
+	for p in dir.patients.duplicate():
+		dir._despawn(p)
+	await frames(2)
 
 
 func _test_scene_flow() -> void:

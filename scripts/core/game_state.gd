@@ -32,6 +32,8 @@ var current_room_name: String = "Área externa"
 var pending_scene: String = ""
 
 var inventory: Array[Dictionary] = []      ## {id, nome, descricao}
+var shift_results: Array[Dictionary] = []  ## avaliações dos atendimentos do plantão
+var reputation := 0                        ## reputação acumulada (carreira: Fase 4)
 var player_busy: bool = false              ## sentado no computador, menus abertos…
 
 
@@ -54,9 +56,12 @@ func _smoke_test() -> void:
 		if cs and cs.scene_file_path == DEFAULT_UPA:
 			await get_tree().create_timer(2.0).timeout
 			var b = cs.get("builder")
-			var ok: bool = b != null and b.rooms.size() > 0 and b.doors.size() > 0 and b.warnings.is_empty()
-			print("AUTOTESTE: UPA carregada em %.1f s — salas=%d portas=%d objetos=%d avisos=%d → %s" % [t,
-				b.rooms.size(), b.doors.size(), b.props.size(), b.warnings.size(), "OK" if ok else "FALHA"])
+			var d = cs.get("director")
+			var cases := MedicalData.all_cases().size()
+			var ok: bool = b != null and b.rooms.size() > 0 and b.doors.size() > 0 and b.warnings.is_empty() \
+				and d != null and d.staff.size() >= 5 and cases >= 3
+			print("AUTOTESTE: UPA carregada em %.1f s — salas=%d portas=%d objetos=%d avisos=%d equipe=%d casos=%d → %s" % [t,
+				b.rooms.size(), b.doors.size(), b.props.size(), b.warnings.size(), d.staff.size() if d else 0, cases, "OK" if ok else "FALHA"])
 			quit_game(0 if ok else 1)
 			return
 	print("AUTOTESTE: FALHA — a UPA não carregou em 60 s")
@@ -90,6 +95,9 @@ func start_new_shift(kind: String = "diurno", m: Mode = Mode.ESTUDANTE, upa_scen
 	elapsed_minutes = 0.0
 	_last_whole_minute = -1
 	inventory.clear()
+	shift_results.clear()
+	if has_meta("ultima_higiene_maos"):
+		remove_meta("ultima_higiene_maos")
 	current_room_id = ""
 	current_room_name = "Área externa"
 	shift_running = true
@@ -134,6 +142,11 @@ func set_room(room_id: String, room_name: String) -> void:
 	current_room_id = room_id
 	current_room_name = room_name
 	room_changed.emit(room_id, room_name)
+
+
+func register_encounter_result(res: Dictionary) -> void:
+	shift_results.append(res)
+	reputation += int(res.get("reputacao", 0))
 
 
 func add_item(id: String, nome: String, descricao: String) -> bool:

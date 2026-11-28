@@ -48,6 +48,11 @@ func _run() -> void:
 	Settings.apply_global()
 	var player: Player = level.player
 	player.input_enabled = false
+	level.director.auto_schedule = false
+	if "fase2" in _args:
+		await _shoot_phase2(level)
+		get_tree().quit()
+		return
 	if not night and "menu" in _args:
 		# Fundo do menu principal: fachada sem HUD
 		level.hud.visible = false
@@ -147,3 +152,110 @@ func _shoot_ui(level: Node) -> void:
 	player.set_look(0.0, deg_to_rad(-14))
 	await _frames(30)
 	_save("17_monitor_multiparametrico")
+
+
+
+## Capturas da Fase 2: pacientes, equipe, atendimento e avaliação.
+func _shoot_phase2(level: Node) -> void:
+	var b: UPABuilder = level.builder
+	var dir: PatientDirector = level.director
+	var player: Player = level.player
+	var hud: HUD = level.hud
+	await _frames(20)   # equipe posicionada
+	var asma := dir.spawn_patient("asma_moderada_adulto_01")
+	var hipo := dir.spawn_patient("hipoglicemia_idoso_01")
+	var ge := dir.spawn_patient("gastroenterite_desidratacao_leve_01")
+	await _frames(2)
+	for p in [asma, hipo, ge]:
+		p.stop()
+	# Espera: asma e hipoglicemia sentados na longarina, já classificados
+	for p in [asma, hipo]:
+		p.encounter.record_triage(GameState.elapsed_minutes)
+		p.show_risk_band()
+		p.state = "aguardando_medico"
+		p.sit_on(b.free_seat("espera", "longarina", Vector3(10, 0, 21)))
+	hipo.companion.stop()
+	hipo.companion.global_position = hipo.global_position + Vector3(0.6, 0, -0.5)
+	hipo.companion.rotation.y = PI
+	# GE no consultório 1
+	ge.encounter.record_triage(GameState.elapsed_minutes)
+	ge.show_risk_band()
+	ge.state = "em_consultorio"
+	ge.encounter.room_id = "consultorio_1"
+	ge.sit_on(b.free_seat("consultorio_1", "cadeira", Vector3(21.5, 0, 20)))
+	for d in b.doors.values():
+		d.set_open(true, true)
+	player.global_position = Vector3(14.8, 0.02, 25.2)
+	player.set_look(deg_to_rad(40), deg_to_rad(-8))
+	await _frames(40)
+	_save("18_espera_pacientes_equipe")
+	player.global_position = Vector3(12.5, 0.02, 21.0)
+	player.set_look(deg_to_rad(-20), deg_to_rad(-12))
+	await _frames(30)
+	_save("19_recepcao_equipe")
+	player.global_position = Vector3(19.3, 0.02, 16.9)
+	player.set_look(deg_to_rad(160), deg_to_rad(-15))
+	await _frames(30)
+	_save("20_classificacao_enfermeira")
+	# Médico no consultório, de frente para o paciente
+	player.global_position = Vector3(21.5, 0.02, 21.05)
+	player.set_look(0.0, deg_to_rad(-14))
+	await _frames(30)
+	player._refresh_focus(true)
+	await _frames(5)
+	_save("21_consultorio_paciente")
+	# Atendimento: conversa, exame, prescrição
+	GameState.set_meta("ultima_higiene_maos", GameState.elapsed_minutes)
+	ge.interact(player)
+	var cp: ConsultPanel = hud._consult
+	for q in ["O que trouxe você aqui hoje?", "Quando começou?", "Tem sangue nas fezes?", "Teve febre?",
+			"Está urinando normal?", "Tem alergia a algum remédio?"]:
+		cp._input.text = q
+		await cp._ask()
+	await _frames(15)
+	_save("22_atendimento_conversa")
+	cp._tabs.current_tab = 1
+	for a in ["inspecao", "pressao_arterial", "palpacao_abdominal", "perfusao"]:
+		cp._examine(a)
+	await _frames(15)
+	_save("23_atendimento_exame_fisico")
+	cp._hyp_list.select(cp._hyp_ids.find("gastroenterite"))
+	cp._save_hypotheses()
+	cp._rx_list.select(cp._rx_ids.find("hidratacao_oral"))
+	cp._prescribe()
+	cp._rx_list.select(cp._rx_ids.find("antiemetico"))
+	cp._prescribe()
+	cp._tabs.current_tab = 4
+	await _frames(15)
+	_save("24_atendimento_prescricao")
+	GameState.elapsed_minutes += 25.0
+	await _frames(3)
+	cp._examine("pressao_arterial")
+	cp._examine("perfusao")
+	cp._dest_buttons["alta"].button_pressed = true
+	cp._finalize()
+	await _frames(20)
+	_save("25_avaliacao_atendimento")
+	hud._feedback.visible = false
+	hud._end_modal()
+	# e-PEP com fila
+	var pc: Node3D = b.find_prop("pc_consultorio_1")
+	player.global_position = Vector3(21.5, 0.02, 21.0)
+	pc.interact(player)
+	await get_tree().create_timer(0.8).timeout
+	await _frames(15)
+	_save("26_epep_fila")
+	player.stand_up()
+	await get_tree().create_timer(0.6).timeout
+	# Observação na sala amarela
+	hipo.release_seat()
+	hipo.state = "observacao"
+	hipo.sit_on(b.free_seat("amarela", "leito", Vector3(25, 0, 6)))
+	hipo.companion.leader = null
+	hipo.companion.stop()
+	hipo.companion.global_position = hipo.global_position + Vector3(0.9, 0, 0.8)
+	hipo.companion.rotation.y = PI
+	player.global_position = Vector3(27.5, 0.02, 11.0)
+	player.set_look(deg_to_rad(25), deg_to_rad(-16))
+	await _frames(40)
+	_save("27_sala_amarela_observacao")
