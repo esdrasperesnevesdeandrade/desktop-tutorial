@@ -35,6 +35,54 @@ var inventory: Array[Dictionary] = []      ## {id, nome, descricao}
 var player_busy: bool = false              ## sentado no computador, menus abertos…
 
 
+func _ready() -> void:
+	# Autoteste de fumaça para builds exportadas:
+	#   PlantaoPE.exe -- --autoteste
+	# Inicia um plantão, aguarda a UPA carregar e encerra com código 0 (ou 1).
+	if "--autoteste" in OS.get_cmdline_user_args():
+		_smoke_test.call_deferred()
+
+
+func _smoke_test() -> void:
+	print("AUTOTESTE: iniciando plantão…")
+	start_new_shift("diurno", Mode.ESTUDANTE)
+	var t := 0.0
+	while t < 60.0:
+		await get_tree().create_timer(0.5).timeout
+		t += 0.5
+		var cs := get_tree().current_scene
+		if cs and cs.scene_file_path == DEFAULT_UPA:
+			await get_tree().create_timer(2.0).timeout
+			var b = cs.get("builder")
+			var ok: bool = b != null and b.rooms.size() > 0 and b.doors.size() > 0 and b.warnings.is_empty()
+			print("AUTOTESTE: UPA carregada em %.1f s — salas=%d portas=%d objetos=%d avisos=%d → %s" % [t,
+				b.rooms.size(), b.doors.size(), b.props.size(), b.warnings.size(), "OK" if ok else "FALHA"])
+			quit_game(0 if ok else 1)
+			return
+	print("AUTOTESTE: FALHA — a UPA não carregou em 60 s")
+	quit_game(1)
+
+
+## Encerra o jogo liberando a cena atual e os caches estáticos antes de sair
+## (evita objetos vivos no encerramento, que podem derrubar a build release).
+func quit_game(code: int = 0) -> void:
+	shift_running = false
+	get_tree().paused = false
+	var cs := get_tree().current_scene
+	if cs:
+		cs.queue_free()
+	for c in get_tree().root.get_children():
+		if c != self and c.get_parent() == get_tree().root and not c in [Settings, Audio] and c != cs:
+			c.queue_free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	UPAMaterials.clear_cache()
+	UITheme.clear_cache()
+	Audio.clear_cache()
+	await get_tree().process_frame
+	get_tree().quit(code)
+
+
 func start_new_shift(kind: String = "diurno", m: Mode = Mode.ESTUDANTE, upa_scene: String = DEFAULT_UPA) -> void:
 	shift_kind = kind
 	mode = m

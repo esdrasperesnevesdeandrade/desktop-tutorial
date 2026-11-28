@@ -25,6 +25,7 @@ func _run() -> void:
 	await _t("dados: planta e biblioteca válidas", _test_data)
 	await _t("cenas: todas as .tscn carregam", _test_scenes_load)
 	await _t("upa: construção sem avisos", _test_build)
+	await _t("upa: nenhum nó órfão após a construção", _test_orphans)
 	await _t("upa: salas obrigatórias da Fase 1", _test_rooms)
 	await _t("portas: abrir e fechar", _test_door_toggle)
 	await _t("física: jogador não atravessa parede", _test_wall_collision)
@@ -86,7 +87,7 @@ func _finish() -> void:
 	if f:
 		f.store_string(JSON.stringify({"data": Time.get_datetime_string_from_system(), "godot": Engine.get_version_info().string,
 			"aprovados": passed, "total": results.size(), "resultados": results}, "  "))
-	get_tree().quit(0 if passed == results.size() else 1)
+	GameState.quit_game(0 if passed == results.size() else 1)
 
 
 func _ensure_level() -> void:
@@ -175,6 +176,13 @@ func _test_build() -> void:
 	check(builder.doors.size() == 21, "esperado 21 portas, obtido %d" % builder.doors.size())
 	check(builder.props.size() >= 140, "poucos objetos: %d" % builder.props.size())
 	note("estatísticas: %s" % str(builder.stats))
+
+
+func _test_orphans() -> void:
+	await _ensure_level()
+	await frames(2)
+	var orphans := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	check(orphans == 0, "%d nós órfãos (criados e nunca adicionados à árvore)" % orphans)
 
 
 func _test_rooms() -> void:

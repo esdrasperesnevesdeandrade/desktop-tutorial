@@ -104,6 +104,7 @@ func apply_scene() -> void:
 		var sun := n as DirectionalLight3D
 		sun.shadow_enabled = true
 		sun.directional_shadow_max_distance = [40.0, 60.0, 80.0, 120.0][p]
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if p <= 1 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	for n in tree.get_nodes_in_group("room_light"):
 		var l := n as OmniLight3D
 		# No modo Baixa apenas a luz "principal" de cada sala fica ativa.

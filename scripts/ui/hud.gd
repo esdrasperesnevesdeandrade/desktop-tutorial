@@ -343,7 +343,7 @@ func _build_pause(root: Control) -> void:
 	_pause_box.add_child(UITheme.button("Continuar plantão", toggle_pause))
 	_pause_box.add_child(UITheme.button("Configurações", _show_settings))
 	_pause_box.add_child(UITheme.button("Voltar ao menu principal", func(): GameState.return_to_main_menu()))
-	_pause_box.add_child(UITheme.button("Sair do jogo", func(): get_tree().quit()))
+	_pause_box.add_child(UITheme.button("Sair do jogo", func(): GameState.quit_game()))
 	_settings = SettingsPanel.new()
 	_settings.visible = false
 	center.add_child(_settings)

@@ -53,8 +53,8 @@ func _ready() -> void:
 	_main.add_child(cont)
 	_main.add_child(UITheme.button("Configurações", _open_settings, 340))
 	_main.add_child(UITheme.button("Sobre e créditos", _open_about, 340))
-	_main.add_child(UITheme.button("Sair", func(): get_tree().quit(), 340))
-	b_new.grab_focus.call_deferred()
+	_main.add_child(UITheme.button("Sair", func(): GameState.quit_game(), 340))
+	_focus_later(b_new)
 
 	var foot := UITheme.label("Jogo FICTÍCIO e educativo. Não é produto oficial do SUS, do Ministério da Saúde nem do Governo de Pernambuco.\nConteúdo clínico demonstrativo, pendente de validação profissional — não utilize para decisões reais.   v%s" % ProjectSettings.get_setting("application/config/version"), 14, UITheme.TEXTO_SUAVE)
 	foot.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -68,6 +68,12 @@ func _ready() -> void:
 	_settings.set_anchors_preset(Control.PRESET_CENTER)
 	add_child(_settings)
 	_settings.closed.connect(_back)
+
+
+func _focus_later(c: Control) -> void:
+	await get_tree().process_frame
+	if is_instance_valid(c) and c.is_inside_tree() and c.is_visible_in_tree():
+		c.grab_focus()
 
 
 func _panel(title: String) -> Array:

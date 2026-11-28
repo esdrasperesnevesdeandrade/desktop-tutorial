@@ -16,6 +16,10 @@ const SFX := {
 var _cache: Dictionary = {}
 
 
+func clear_cache() -> void:
+	_cache.clear()
+
+
 func stream(id: String) -> AudioStream:
 	if not _cache.has(id):
 		var path: String = SFX.get(id, id)

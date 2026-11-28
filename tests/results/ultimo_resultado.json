@@ -1,6 +1,6 @@
 {
-  "aprovados": 18,
-  "data": "2026-11-28T06:22:18",
+  "aprovados": 19,
+  "data": "2026-11-28T06:40:24",
   "godot": "4.7.2-stable (official)",
   "resultados": [
     {
@@ -16,16 +16,22 @@
       "detalhes": [
         "4 cenas"
       ],
-      "ms": 79,
+      "ms": 71,
       "teste": "cenas: todas as .tscn carregam"
     },
     {
       "aprovado": true,
       "detalhes": [
-        "estatísticas: { \"trechos_parede\": 112, \"malhas\": 207, \"caixas\": 828, \"salas\": 19, \"portas\": 21, \"objetos\": 156, \"nav_poligonos\": 704, \"tempo_ms\": 349 }"
+        "estatísticas: { \"trechos_parede\": 112, \"malhas\": 207, \"caixas\": 828, \"salas\": 19, \"portas\": 21, \"objetos\": 156, \"nav_poligonos\": 704, \"tempo_ms\": 350 }"
       ],
-      "ms": 368,
+      "ms": 367,
       "teste": "upa: construção sem avisos"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 1,
+      "teste": "upa: nenhum nó órfão após a construção"
     },
     {
       "aprovado": true,
@@ -36,7 +42,7 @@
     {
       "aprovado": true,
       "detalhes": [],
-      "ms": 1683,
+      "ms": 1704,
       "teste": "portas: abrir e fechar"
     },
     {
@@ -50,19 +56,19 @@
     {
       "aprovado": true,
       "detalhes": [],
-      "ms": 4084,
+      "ms": 4085,
       "teste": "física: porta fechada bloqueia, aberta permite passar"
     },
     {
       "aprovado": true,
       "detalhes": [],
-      "ms": 1898,
+      "ms": 1904,
       "teste": "física: jogador não atravessa móveis"
     },
     {
       "aprovado": true,
       "detalhes": [],
-      "ms": 3201,
+      "ms": 3202,
       "teste": "movimento: caminhar até a sala vermelha"
     },
     {
@@ -74,7 +80,7 @@
     {
       "aprovado": true,
       "detalhes": [],
-      "ms": 2505,
+      "ms": 2499,
       "teste": "equipamento: máquina de estados do desfibrilador"
     },
     {
@@ -86,7 +92,7 @@
     {
       "aprovado": true,
       "detalhes": [],
-      "ms": 1411,
+      "ms": 1417,
       "teste": "computador: sentar, abrir e-PEP e levantar"
     },
     {
@@ -94,7 +100,7 @@
       "detalhes": [
         "relógio: 08:17 (10h43 restantes)"
       ],
-      "ms": 1519,
+      "ms": 1518,
       "teste": "relógio: avança e pausa"
     },
     {
@@ -102,19 +108,19 @@
       "detalhes": [
         "caminho com 76 pontos, 47.4 m; polígonos na malha: 704"
       ],
-      "ms": 68,
+      "ms": 62,
       "teste": "navegação: caminho da entrada até a sala vermelha"
     },
     {
       "aprovado": true,
       "detalhes": [],
-      "ms": 70,
+      "ms": 69,
       "teste": "configurações: 4 predefinições gráficas"
     },
     {
       "aprovado": true,
       "detalhes": [],
-      "ms": 96,
+      "ms": 97,
       "teste": "hud: inventário, mapa e celular"
     },
     {
@@ -122,9 +128,9 @@
       "detalhes": [
         "cena carregada em 1.5 s"
       ],
-      "ms": 1822,
+      "ms": 1834,
       "teste": "fluxo: menu → plantão → menu"
     }
   ],
-  "total": 18
+  "total": 19
 }

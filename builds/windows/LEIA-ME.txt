@@ -1,0 +1,12 @@
+Plantão PE — Simulador Médico 3D  v0.1.0
+
+Jogo FICTÍCIO e educativo. Não é produto oficial do SUS, do Ministério da Saúde
+nem do Governo de Pernambuco. Conteúdo clínico demonstrativo, pendente de
+validação profissional — não utilize para decisões reais.
+
+Executar: PlantaoPE.exe
+Autoteste (abre um plantão e fecha; código 0 = OK):
+  PlantaoPE.console.exe -- --autoteste
+
+Controles: WASD mover · mouse olhar · E interagir · F usar · TAB inventário
+M mapa · P celular · L lanterna · ESC pausa · F12 captura de tela

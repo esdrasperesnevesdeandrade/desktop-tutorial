@@ -30,6 +30,10 @@ const DEFS := {
 static var _cache: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	_cache.clear()
+
+
 static func get_mat(id: String) -> Material:
 	if _cache.has(id):
 		return _cache[id]

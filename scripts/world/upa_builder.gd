@@ -447,6 +447,9 @@ func _make_sign(parent: Node3D, pos: Vector3, facing: Vector3, text: String) -> 
 	l.modulate = Color(0.06, 0.2, 0.26)
 	l.outline_size = 0
 	l.line_spacing = -6
+	l.visibility_range_end = 25.0
+	plate.visibility_range_end = 40.0
+	band.visibility_range_end = 40.0
 	l.position = Vector3(0.035, 0, 0.0085)
 	l.double_sided = false
 	s.add_child(l)
@@ -479,6 +482,9 @@ func _build_lights() -> void:
 				l.omni_range = maxf(sx, sz) * 1.25 + 1.4
 				l.omni_attenuation = 0.9
 				l.light_specular = 0.35
+				l.distance_fade_enabled = true
+				l.distance_fade_begin = 28.0
+				l.distance_fade_length = 6.0
 				l.add_to_group("room_light")
 				root.add_child(l)
 				var dd := Vector2(x, z).distance_to(c)
@@ -520,9 +526,10 @@ func _spawn_prop(e: Dictionary, parent: Node3D) -> Node3D:
 	body.position = Vector3(e["p"][0], float(e.get("y", 0.0)), e["p"][1])
 	body.rotation.y = deg_to_rad(float(e.get("r", 0.0)))
 	body.add_child(model)
+	var aabb := _model_aabb(model)
+	_apply_visibility_range(model, aabb, parent.name == "Exterior")
 	var colisao: String = lib.get("colisao", "caixa")
 	if colisao != "nenhuma":
-		var aabb := _model_aabb(model)
 		var cs := CollisionShape3D.new()
 		var bs := BoxShape3D.new()
 		if colisao == "tronco":
@@ -538,6 +545,28 @@ func _spawn_prop(e: Dictionary, parent: Node3D) -> Node3D:
 	parent.add_child(body)
 	props.append(body)
 	return body
+
+
+## Faixa de visibilidade por tamanho (HLOD simples): itens pequenos somem a
+## curta distância; mobiliário médio a média distância; veículos/árvores nunca.
+func _apply_visibility_range(model: Node3D, aabb: AABB, exterior: bool) -> void:
+	if exterior:
+		return
+	var dim := aabb.size[aabb.get_longest_axis_index()]
+	var end := 0.0
+	if dim < 0.6:
+		end = 14.0
+	elif dim < 1.5:
+		end = 32.0
+	else:
+		end = 55.0
+	for gi in model.find_children("*", "GeometryInstance3D", true, false):
+		var g := gi as GeometryInstance3D
+		g.visibility_range_end = end
+		g.visibility_range_end_margin = 2.0
+		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		if dim < 0.6:
+			g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 func _model_aabb(n: Node3D) -> AABB:
@@ -651,6 +680,7 @@ func _build_exterior(_geo: Node3D) -> void:
 				front_z = float(mr[3]) - 0.3
 				base_y = float(mq["altura"]) + 0.36 + 0.5
 		root.position = Vector3(lp[0], base_y, front_z)
+		add_child(root)
 		var plate := MeshInstance3D.new()
 		var bm := BoxMesh.new()
 		bm.size = Vector3(5.6, 1.0, 0.08)
