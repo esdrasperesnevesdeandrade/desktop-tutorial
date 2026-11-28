@@ -1,0 +1,89 @@
+{
+  "Alta_corredor": {
+    "draw_calls": 1608,
+    "ms_por_quadro_render_software": 488.1,
+    "objetos": 2379,
+    "primitivas": 183914
+  },
+  "Alta_fachada": {
+    "draw_calls": 1753,
+    "ms_por_quadro_render_software": 411.0,
+    "objetos": 2782,
+    "primitivas": 211118
+  },
+  "Alta_recepcao": {
+    "draw_calls": 770,
+    "ms_por_quadro_render_software": 445.0,
+    "objetos": 1211,
+    "primitivas": 99478
+  },
+  "Alta_sala_vermelha": {
+    "draw_calls": 913,
+    "ms_por_quadro_render_software": 434.5,
+    "objetos": 1426,
+    "primitivas": 87044
+  },
+  "Baixa_corredor": {
+    "draw_calls": 1445,
+    "ms_por_quadro_render_software": 187.3,
+    "objetos": 2192,
+    "primitivas": 164662
+  },
+  "Baixa_fachada": {
+    "draw_calls": 1569,
+    "ms_por_quadro_render_software": 161.6,
+    "objetos": 2495,
+    "primitivas": 198090
+  },
+  "Baixa_recepcao": {
+    "draw_calls": 797,
+    "ms_por_quadro_render_software": 175.1,
+    "objetos": 1249,
+    "primitivas": 105406
+  },
+  "Baixa_sala_vermelha": {
+    "draw_calls": 940,
+    "ms_por_quadro_render_software": 164.0,
+    "objetos": 1431,
+    "primitivas": 87580
+  },
+  "Ultra_corredor": {
+    "draw_calls": 1928,
+    "ms_por_quadro_render_software": 1208.5,
+    "objetos": 2687,
+    "primitivas": 226010
+  },
+  "Ultra_fachada": {
+    "draw_calls": 3288,
+    "ms_por_quadro_render_software": 863.8,
+    "objetos": 4279,
+    "primitivas": 370496
+  },
+  "Ultra_recepcao": {
+    "draw_calls": 1237,
+    "ms_por_quadro_render_software": 1024.4,
+    "objetos": 1704,
+    "primitivas": 152338
+  },
+  "Ultra_sala_vermelha": {
+    "draw_calls": 1112,
+    "ms_por_quadro_render_software": 936.6,
+    "objetos": 1663,
+    "primitivas": 106224
+  },
+  "aviso": "Tempos medidos com renderização por software (CPU). Não representam desempenho em GPU.",
+  "carregamento_nivel_ms": 636,
+  "construtor": {
+    "caixas": 828,
+    "malhas": 207,
+    "nav_poligonos": 704,
+    "objetos": 156,
+    "portas": 21,
+    "salas": 19,
+    "tempo_ms": 561,
+    "trechos_parede": 112
+  },
+  "memoria_estatica_mb": 125.2,
+  "memoria_video_mb": 834.8,
+  "renderizador": "llvmpipe (LLVM 20.1.2, 256 bits) / 1.4.318"
+}

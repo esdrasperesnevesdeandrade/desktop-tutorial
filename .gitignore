@@ -1,0 +1,14 @@
+# Godot
+.godot/
+*.import.tmp
+/android/
+# Builds (o executável é distribuído compactado em builds/*.zip)
+builds/**/*.exe
+builds/**/*.pck
+builds/**/*.console.exe
+# Python
+__pycache__/
+*.pyc
+# Sistema
+.DS_Store
+Thumbs.db

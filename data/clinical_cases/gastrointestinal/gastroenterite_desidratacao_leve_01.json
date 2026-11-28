@@ -1,0 +1,365 @@
+{
+  "id": "gastroenterite_desidratacao_leve_01",
+  "versao": 1,
+  "titulo": "Diarreia e vômitos em adulto",
+  "categoria": "gastrointestinal",
+  "gravidade": "leve",
+  "ficticio": true,
+  "objetivo_educacional": "Avaliar o grau de desidratação na gastroenterite aguda, investigar sinais de alarme (sangue nas fezes, febre alta, dor localizada), priorizar a reidratação e evitar antibiótico sem indicação.",
+  "classificacao_risco": "verde",
+  "paciente_ficticio": {
+    "nome": "Josué Barbosa de Lima",
+    "idade": 38,
+    "sexo": "M",
+    "ocupacao": "pedreiro",
+    "municipio": "Caruaru",
+    "aparencia": {
+      "altura": 1.75,
+      "biotipo": "medio",
+      "pele": 4,
+      "camisa": [
+        0.2,
+        0.45,
+        0.75
+      ],
+      "calca": [
+        0.25,
+        0.3,
+        0.45
+      ],
+      "cabelo": "curto"
+    }
+  },
+  "informante": {
+    "tipo": "paciente"
+  },
+  "postura": "dor_abdominal",
+  "chegada": "caminhando",
+  "queixa_principal": "Ô doutor(a), desde ontem que eu tô com diarreia e vomitando, tô fraco que só.",
+  "queixa_resumo": "Diarreia e vômitos há 1 dia, com fraqueza.",
+  "hda": "Diarreia aquosa iniciada há cerca de 24 horas (8 episódios, sem sangue ou muco), 3 episódios de vômito, cólica abdominal difusa leve, febre baixa ontem. Comeu em festa no fim de semana; esposa e filho com sintomas leves. Urinando menos, com sede.",
+  "antecedentes_pessoais": [
+    "Sem doenças crônicas conhecidas"
+  ],
+  "antecedentes_familiares": [
+    "Pai hipertenso"
+  ],
+  "alergias": [
+    "Dipirona (relata manchas na pele)"
+  ],
+  "medicamentos": [],
+  "habitos": [
+    "Fuma 10 cigarros/dia",
+    "Bebe cerveja aos fins de semana"
+  ],
+  "sintomas": [
+    "diarreia",
+    "vomitos",
+    "colica",
+    "sede"
+  ],
+  "respostas": {
+    "queixa_principal": "Diarreia e vômito, doutor(a). Tô fraco, com a boca seca.",
+    "identificacao": "Josué, trinta e oito anos. Sou pedreiro.",
+    "inicio": "Começou ontem de manhã cedo.",
+    "evolucao_sintomas": "O vômito melhorou um pouco hoje, mas a diarreia continua.",
+    "desencadeante": "Domingo teve um aniversário lá na rua, comi de tudo... salgado, maionese...",
+    "febre": "Ontem de noite fiquei meio quente, mas não medi. Hoje não.",
+    "dor": "Uma cólica na barriga toda, vai e volta. Uns quatro de dez.",
+    "falta_ar": "Não, respirando de boa.",
+    "tosse": "Não.",
+    "nausea_vomito": "Vomitei três vezes ontem. Hoje só enjoo, mas qualquer coisa que tomo volta um pouco.",
+    "diarreia": "Umas oito vezes desde ontem, bem aguada. Sangue não vi não, nem catarro.",
+    "urina": "Tô urinando pouco, e mais escura.",
+    "alimentacao": "Quase não comi. Tô com muita sede, bebo água mas às vezes enjoa.",
+    "consciencia": "Não, tô lúcido. Só fraco.",
+    "sudorese_tremor": "Não.",
+    "medicamentos": "Não tomo remédio nenhum não.",
+    "ultima_dose": "Não tomei nada pra isso.",
+    "alergias": "Tenho alergia a dipirona, me dá umas manchas no corpo.",
+    "antecedentes": "Nunca tive doença nenhuma. Nunca fui internado.",
+    "crises_anteriores": "Já tive diarreia antes, mas passou em casa.",
+    "familia": "Meu pai tem pressão alta.",
+    "habitos": "Fumo uns dez cigarros por dia. Cerveja só no fim de semana.",
+    "contatos": "Minha mulher e meu menino também tão com diarreia, mas mais fraquinho.",
+    "gestacao": "Eita, doutor(a), aí não tem como não.",
+    "outros_sintomas": "Só fraqueza e a boca seca."
+  },
+  "resposta_desconhecida": "Sei dizer não, doutor(a).",
+  "sinais_vitais_iniciais": {
+    "fc": 102,
+    "pas": 112,
+    "pad": 72,
+    "fr": 18,
+    "spo2": 98,
+    "temp": 37.6,
+    "glicemia": 92,
+    "glasgow": 15,
+    "dor": 4,
+    "tec": 2.5,
+    "ritmo": "sinusal"
+  },
+  "evolucao_sem_tratamento": {
+    "fc": {
+      "taxa": 0.04,
+      "limite": 110
+    },
+    "pas": {
+      "taxa": -0.03,
+      "limite": 104
+    }
+  },
+  "acoplamentos": [],
+  "intervencoes": {
+    "hidratacao_venosa": {
+      "flags": [
+        "hidratacao"
+      ],
+      "efeitos": [
+        {
+          "var": "fc",
+          "alvo": 86,
+          "taxa": 0.6,
+          "inicio": 3,
+          "duracao": 0
+        },
+        {
+          "var": "pas",
+          "alvo": 122,
+          "taxa": 0.4,
+          "inicio": 3,
+          "duracao": 0
+        },
+        {
+          "var": "tec",
+          "alvo": 1.8,
+          "taxa": 0.03,
+          "inicio": 3,
+          "duracao": 0
+        }
+      ],
+      "mensagem": "Hidratação venosa em curso."
+    },
+    "hidratacao_oral": {
+      "flags": [
+        "hidratacao",
+        "tro"
+      ],
+      "efeitos": [
+        {
+          "var": "fc",
+          "alvo": 90,
+          "taxa": 0.3,
+          "inicio": 5,
+          "duracao": 0
+        },
+        {
+          "var": "pas",
+          "alvo": 118,
+          "taxa": 0.2,
+          "inicio": 5,
+          "duracao": 0
+        },
+        {
+          "var": "tec",
+          "alvo": 2.0,
+          "taxa": 0.02,
+          "inicio": 5,
+          "duracao": 0
+        }
+      ],
+      "mensagem": "Soro de reidratação oral oferecido em pequenos volumes frequentes."
+    },
+    "antiemetico": {
+      "flags": [
+        "antiemetico"
+      ],
+      "efeitos": [],
+      "mensagem": "Antiemético administrado; náusea melhora."
+    },
+    "analgesico_antitermico": {
+      "flags": [
+        "analgesia"
+      ],
+      "efeitos": [
+        {
+          "var": "dor",
+          "alvo": 1,
+          "taxa": 0.3,
+          "inicio": 5,
+          "duracao": 0
+        },
+        {
+          "var": "temp",
+          "alvo": 36.9,
+          "taxa": 0.05,
+          "inicio": 10,
+          "duracao": 0
+        }
+      ],
+      "mensagem": "Analgésico/antitérmico administrado."
+    },
+    "antiespasmodico": {
+      "flags": [
+        "analgesia"
+      ],
+      "efeitos": [
+        {
+          "var": "dor",
+          "alvo": 1,
+          "taxa": 0.3,
+          "inicio": 5,
+          "duracao": 0
+        }
+      ],
+      "mensagem": "Antiespasmódico administrado; cólica melhora."
+    }
+  },
+  "melhora_quando": {
+    "flags": [
+      "hidratacao"
+    ],
+    "apos_min": 20
+  },
+  "exame_fisico": {
+    "inspecao": {
+      "inicial": "Regular estado geral, hipocorado +/4+, mucosas secas, olhos discretamente encovados. Lúcido.",
+      "melhora": "Bom estado geral, mucosas úmidas, mais disposto."
+    },
+    "ausculta_pulmonar": {
+      "inicial": "Murmúrio vesicular presente bilateralmente, sem ruídos adventícios."
+    },
+    "ausculta_cardiaca": {
+      "inicial": "Ritmo regular, discretamente taquicárdico, bulhas normofonéticas.",
+      "melhora": "Ritmo regular, bulhas normofonéticas."
+    },
+    "palpacao_abdominal": {
+      "inicial": "Abdome plano, flácido, ruídos hidroaéreos aumentados, dor leve difusa à palpação profunda, sem defesa, descompressão brusca indolor, sem massas.",
+      "melhora": "Abdome flácido, ruídos hidroaéreos presentes, praticamente indolor."
+    },
+    "pupilas": {
+      "inicial": "Isocóricas, fotorreagentes."
+    },
+    "consciencia": {
+      "inicial": "Lúcido e orientado."
+    },
+    "perfusao": {
+      "inicial": "Turgor cutâneo levemente diminuído, enchimento capilar ~2,5 s, pulsos periféricos cheios.",
+      "melhora": "Turgor preservado, enchimento capilar < 2 s."
+    }
+  },
+  "exames": {
+    "hemograma": {
+      "resultado": "Hb 15,8 (hemoconcentração discreta) · leucócitos 10.900 sem desvio · plaquetas 260.000."
+    },
+    "eletrolitos": {
+      "resultado": "Na 136 · K 3,6 mEq/L."
+    },
+    "funcao_renal": {
+      "resultado": "Ureia 48 · creatinina 1,2 mg/dL (discreta elevação pré-renal).",
+      "resultado_melhora": "Ureia 40 · creatinina 1,0 mg/dL."
+    },
+    "raio_x_abdome": {
+      "resultado": "Distribuição gasosa inespecífica, sem sinais de obstrução ou pneumoperitônio."
+    }
+  },
+  "resultado_padrao_exames": "Sem alterações relevantes (resultado demonstrativo).",
+  "hipoteses_corretas": [
+    "gastroenterite"
+  ],
+  "hipoteses_aceitaveis": [
+    "desidratacao_leve_moderada",
+    "intoxicacao_alimentar"
+  ],
+  "diagnostico_referencia": "Gastroenterite aguda provavelmente de origem alimentar, com desidratação leve.",
+  "avaliacao": {
+    "anamnese_essencial": [
+      "queixa_principal",
+      "inicio",
+      "diarreia",
+      "nausea_vomito",
+      "febre",
+      "urina",
+      "alergias"
+    ],
+    "exame_essencial": [
+      "palpacao_abdominal",
+      "perfusao",
+      "inspecao",
+      "pressao_arterial"
+    ],
+    "exames_essenciais": [],
+    "exames_neutros": [
+      "eletrolitos",
+      "funcao_renal",
+      "hemograma"
+    ],
+    "condutas_essenciais": [
+      "hidratacao_oral|hidratacao_venosa"
+    ],
+    "condutas_aceitaveis": [
+      "antiemetico",
+      "analgesico_antitermico",
+      "antiespasmodico",
+      "acesso_venoso"
+    ],
+    "condutas_risco": {},
+    "condutas_desnecessarias": {
+      "antibiotico": "Diarreia aquosa sem sangue, sem febre alta e sem sinais de gravidade: antibiótico não é indicado e favorece resistência e efeitos adversos.",
+      "antidiarreico": "Inibidores da motilidade não são necessários neste caso; a prioridade é a reidratação."
+    },
+    "reavaliacao": {
+      "apos": [
+        "hidratacao_oral|hidratacao_venosa"
+      ],
+      "min_apos": 15,
+      "acoes": [
+        "pressao_arterial",
+        "pulso",
+        "perfusao",
+        "inspecao",
+        "sinais_vitais_enfermagem"
+      ]
+    },
+    "desfechos_adequados": [
+      "alta"
+    ],
+    "desfechos_aceitaveis": [
+      "observacao"
+    ],
+    "desfechos_inadequados": {
+      "transferencia": "Gastroenterite com desidratação leve é manejada na UPA/atenção básica."
+    },
+    "alta_exige_melhora": true,
+    "alergia_relevante": [
+      "analgesico_antitermico"
+    ],
+    "alergia_texto": "Paciente relata alergia a dipirona: prescrever analgésico sem perguntar sobre alergias expõe o paciente a reação."
+  },
+  "orientacoes_alta": [
+    "Soro de reidratação oral em pequenos volumes frequentes",
+    "Manter alimentação leve",
+    "Higiene das mãos e dos alimentos (família com sintomas)",
+    "Retornar se sangue nas fezes, febre alta, vômitos incoercíveis, sonolência ou urina muito reduzida"
+  ],
+  "explicacao_educacional": "Na gastroenterite aguda o centro do tratamento é a avaliação e correção da desidratação (mucosas, turgor, enchimento capilar, FC, PA, diurese). Sem sinais de alarme, o antibiótico não está indicado. Antiemético pode facilitar a reidratação oral. Confirmar alergias antes de prescrever analgésicos é parte da segurança do paciente.",
+  "referencias": [
+    {
+      "titulo": "Ministério da Saúde — Manejo do paciente com diarreia (cartaz/guia)",
+      "ano": "versão vigente a confirmar pelo revisor",
+      "url": ""
+    },
+    {
+      "titulo": "World Gastroenterology Organisation — Acute diarrhea in adults and children: a global perspective",
+      "ano": "versão vigente a confirmar pelo revisor",
+      "url": ""
+    }
+  ],
+  "validacao": {
+    "status": "PENDENTE",
+    "revisor": null,
+    "registro": null,
+    "data": null,
+    "parecer": null
+  }
+}

@@ -1,0 +1,605 @@
+{
+  "_comentario": "Dicionário de tópicos da anamnese usado pelo interpretador OFFLINE de perguntas. Palavras sem acento e em minúsculas. 'palavras' casam com palavras inteiras; 'frases' casam como trecho (valem 2 pontos). 'sugestoes' aparecem como perguntas prontas na interface. A resposta de cada tópico vem SEMPRE do caso clínico.",
+  "versao": 1,
+  "topicos": {
+    "queixa_principal": {
+      "rotulo": "Queixa principal",
+      "grupo": "Geral",
+      "palavras": [
+        "aconteceu",
+        "houve",
+        "sentindo",
+        "sente",
+        "queixa",
+        "trouxe",
+        "problema",
+        "ajudar",
+        "veio"
+      ],
+      "frases": [
+        "o que aconteceu",
+        "o que houve",
+        "o que sente",
+        "o que esta sentindo",
+        "o que trouxe",
+        "posso ajudar",
+        "qual o problema",
+        "por que veio"
+      ],
+      "sugestoes": [
+        "O que trouxe você aqui hoje?"
+      ]
+    },
+    "identificacao": {
+      "rotulo": "Identificação",
+      "grupo": "Geral",
+      "palavras": [
+        "nome",
+        "chama",
+        "idade",
+        "anos",
+        "trabalha",
+        "profissao",
+        "ocupacao",
+        "emprego",
+        "mora",
+        "reside"
+      ],
+      "frases": [
+        "como se chama",
+        "qual seu nome",
+        "quantos anos",
+        "onde mora",
+        "com o que trabalha"
+      ],
+      "sugestoes": [
+        "Qual o seu nome, idade e com o que trabalha?"
+      ]
+    },
+    "inicio": {
+      "rotulo": "Início e duração",
+      "grupo": "História atual",
+      "palavras": [
+        "quando",
+        "comecou",
+        "inicio",
+        "desde",
+        "horas",
+        "dias"
+      ],
+      "frases": [
+        "quando comecou",
+        "desde quando",
+        "ha quanto tempo",
+        "quanto tempo",
+        "faz quanto tempo"
+      ],
+      "sugestoes": [
+        "Quando isso começou?"
+      ]
+    },
+    "evolucao_sintomas": {
+      "rotulo": "Evolução",
+      "grupo": "História atual",
+      "palavras": [
+        "piorou",
+        "melhorou",
+        "piorando",
+        "melhorando",
+        "evoluiu",
+        "continua",
+        "agravou"
+      ],
+      "frases": [
+        "como evoluiu",
+        "esta piorando",
+        "foi piorando",
+        "ficou pior",
+        "melhora ou piora"
+      ],
+      "sugestoes": [
+        "Desde que começou, está melhorando ou piorando?"
+      ]
+    },
+    "desencadeante": {
+      "rotulo": "Fator desencadeante",
+      "grupo": "História atual",
+      "palavras": [
+        "desencadeou",
+        "causou",
+        "gatilho",
+        "provocou",
+        "poeira",
+        "mofo",
+        "esforco"
+      ],
+      "frases": [
+        "o que desencadeou",
+        "o que provocou",
+        "fez alguma coisa diferente",
+        "o que causou",
+        "antes de comecar"
+      ],
+      "sugestoes": [
+        "Aconteceu alguma coisa antes de começar? Algo que possa ter desencadeado?"
+      ]
+    },
+    "febre": {
+      "rotulo": "Febre",
+      "grupo": "Sintomas",
+      "palavras": [
+        "febre",
+        "febril",
+        "temperatura",
+        "calafrio",
+        "calafrios",
+        "quentura"
+      ],
+      "frases": [
+        "teve febre",
+        "mediu a temperatura"
+      ],
+      "sugestoes": [
+        "Teve febre?"
+      ]
+    },
+    "dor": {
+      "rotulo": "Dor",
+      "grupo": "Sintomas",
+      "palavras": [
+        "dor",
+        "dores",
+        "doendo",
+        "doi",
+        "dolorido",
+        "colica",
+        "colicas",
+        "pontada"
+      ],
+      "frases": [
+        "onde doi",
+        "sente dor",
+        "de zero a dez",
+        "de 0 a 10",
+        "intensidade da dor"
+      ],
+      "sugestoes": [
+        "Está sentindo alguma dor? Onde e de 0 a 10?"
+      ]
+    },
+    "falta_ar": {
+      "rotulo": "Falta de ar",
+      "grupo": "Sintomas",
+      "palavras": [
+        "ar",
+        "respirar",
+        "respiracao",
+        "dispneia",
+        "folego",
+        "chiado",
+        "chiadeira",
+        "sufoco",
+        "cansaco",
+        "chiando",
+        "puxado"
+      ],
+      "frases": [
+        "falta de ar",
+        "dificuldade para respirar",
+        "cansaco para respirar",
+        "peito chiando"
+      ],
+      "sugestoes": [
+        "Está com falta de ar ou chiado no peito?"
+      ]
+    },
+    "tosse": {
+      "rotulo": "Tosse",
+      "grupo": "Sintomas",
+      "palavras": [
+        "tosse",
+        "tossindo",
+        "catarro",
+        "escarro",
+        "secrecao",
+        "pigarro"
+      ],
+      "frases": [
+        "tem tosse",
+        "esta tossindo"
+      ],
+      "sugestoes": [
+        "Está com tosse? Tem catarro?"
+      ]
+    },
+    "nausea_vomito": {
+      "rotulo": "Náusea e vômitos",
+      "grupo": "Sintomas",
+      "palavras": [
+        "vomito",
+        "vomitos",
+        "vomitou",
+        "vomitando",
+        "enjoo",
+        "nausea",
+        "enjoado",
+        "enjoada",
+        "nauseas"
+      ],
+      "frases": [
+        "botou para fora",
+        "teve vomito"
+      ],
+      "sugestoes": [
+        "Teve enjoo ou vômitos? Quantas vezes?"
+      ]
+    },
+    "diarreia": {
+      "rotulo": "Diarreia e fezes",
+      "grupo": "Sintomas",
+      "palavras": [
+        "diarreia",
+        "fezes",
+        "evacua",
+        "evacuacao",
+        "evacuacoes",
+        "intestino",
+        "evacuou",
+        "dejecoes",
+        "caganeira"
+      ],
+      "frases": [
+        "sangue nas fezes",
+        "como estao as fezes",
+        "foi ao banheiro"
+      ],
+      "sugestoes": [
+        "Está com diarreia? Quantas vezes, e tem sangue ou muco?"
+      ]
+    },
+    "urina": {
+      "rotulo": "Urina",
+      "grupo": "Sintomas",
+      "palavras": [
+        "urina",
+        "xixi",
+        "urinando",
+        "urinar",
+        "urinou",
+        "diurese",
+        "mijando"
+      ],
+      "frases": [
+        "fez xixi",
+        "esta urinando"
+      ],
+      "sugestoes": [
+        "Está urinando normalmente?"
+      ]
+    },
+    "alimentacao": {
+      "rotulo": "Alimentação e hidratação",
+      "grupo": "Sintomas",
+      "palavras": [
+        "comeu",
+        "comer",
+        "comida",
+        "alimentacao",
+        "alimentou",
+        "refeicao",
+        "cafe",
+        "almoco",
+        "jantar",
+        "jejum",
+        "apetite",
+        "fome",
+        "liquidos",
+        "agua",
+        "sede",
+        "bebendo"
+      ],
+      "frases": [
+        "o que comeu",
+        "conseguiu comer",
+        "esta bebendo agua",
+        "boca seca"
+      ],
+      "sugestoes": [
+        "Conseguiu comer e beber líquidos? O que comeu por último?"
+      ]
+    },
+    "consciencia": {
+      "rotulo": "Consciência e comportamento",
+      "grupo": "Sintomas",
+      "palavras": [
+        "confuso",
+        "confusa",
+        "confusao",
+        "desmaiou",
+        "desmaio",
+        "sonolento",
+        "sonolenta",
+        "consciencia",
+        "estranho",
+        "estranha",
+        "desorientado",
+        "desorientada",
+        "apagou"
+      ],
+      "frases": [
+        "ficou confuso",
+        "perdeu a consciencia",
+        "falando coisa com coisa",
+        "comportamento diferente"
+      ],
+      "sugestoes": [
+        "Ficou confuso, sonolento ou desmaiou?"
+      ]
+    },
+    "sudorese_tremor": {
+      "rotulo": "Suor, tremor, palpitação",
+      "grupo": "Sintomas",
+      "palavras": [
+        "suor",
+        "suando",
+        "sudorese",
+        "tremor",
+        "tremendo",
+        "tremedeira",
+        "palpitacao",
+        "coracao",
+        "batedeira"
+      ],
+      "frases": [
+        "suando frio",
+        "coracao acelerado"
+      ],
+      "sugestoes": [
+        "Teve suor frio, tremores ou palpitação?"
+      ]
+    },
+    "medicamentos": {
+      "rotulo": "Medicamentos em uso",
+      "grupo": "Antecedentes",
+      "palavras": [
+        "remedio",
+        "remedios",
+        "medicamento",
+        "medicamentos",
+        "medicacao",
+        "medicacoes",
+        "bombinha",
+        "insulina",
+        "tratamento",
+        "comprimido",
+        "comprimidos"
+      ],
+      "frases": [
+        "toma algum remedio",
+        "usa algum remedio",
+        "faz algum tratamento",
+        "que remedio"
+      ],
+      "sugestoes": [
+        "Usa algum remédio todos os dias? Usou algum hoje?"
+      ]
+    },
+    "ultima_dose": {
+      "rotulo": "Última dose / uso recente",
+      "grupo": "Antecedentes",
+      "palavras": [
+        "aplicou",
+        "aplicacao",
+        "dose",
+        "doses",
+        "usou",
+        "tomou"
+      ],
+      "frases": [
+        "ultima dose",
+        "tomou hoje",
+        "aplicou hoje",
+        "quantas vezes usou",
+        "usou hoje",
+        "ultima vez",
+        "pela ultima vez",
+        "usou a bombinha",
+        "usou o remedio",
+        "tomou o remedio",
+        "aplicou a insulina"
+      ],
+      "sugestoes": [
+        "Quando foi a última dose / última vez que usou?"
+      ]
+    },
+    "alergias": {
+      "rotulo": "Alergias",
+      "grupo": "Antecedentes",
+      "palavras": [
+        "alergia",
+        "alergias",
+        "alergico",
+        "alergica",
+        "reacao"
+      ],
+      "frases": [
+        "tem alergia",
+        "alergia a remedio",
+        "alergia a algum"
+      ],
+      "sugestoes": [
+        "Tem alergia a algum remédio?"
+      ]
+    },
+    "antecedentes": {
+      "rotulo": "Doenças prévias",
+      "grupo": "Antecedentes",
+      "palavras": [
+        "doenca",
+        "doencas",
+        "diabetes",
+        "diabetico",
+        "hipertensao",
+        "asma",
+        "asmatico",
+        "comorbidade",
+        "comorbidades",
+        "cirurgia",
+        "operado",
+        "operada",
+        "internado",
+        "internada",
+        "internacao",
+        "historico"
+      ],
+      "frases": [
+        "problema de saude",
+        "pressao alta",
+        "tem alguma doenca",
+        "ja foi internado",
+        "ja foi operado"
+      ],
+      "sugestoes": [
+        "Tem alguma doença, como pressão alta, diabetes ou asma? Já foi internado(a)?"
+      ]
+    },
+    "crises_anteriores": {
+      "rotulo": "Episódios anteriores",
+      "grupo": "Antecedentes",
+      "palavras": [
+        "antes",
+        "anterior",
+        "anteriores",
+        "outras",
+        "vezes",
+        "primeira",
+        "parecido",
+        "parecida"
+      ],
+      "frases": [
+        "ja teve isso",
+        "ja aconteceu antes",
+        "outras vezes",
+        "primeira vez",
+        "ultima crise",
+        "crise anterior",
+        "ja precisou ser intubado",
+        "ja foi intubado"
+      ],
+      "sugestoes": [
+        "Já aconteceu algo parecido antes? Como foi a última vez?"
+      ]
+    },
+    "familia": {
+      "rotulo": "Antecedentes familiares",
+      "grupo": "Antecedentes",
+      "palavras": [
+        "familia",
+        "pai",
+        "mae",
+        "irmao",
+        "irma",
+        "parentes",
+        "familiar",
+        "familiares",
+        "hereditario"
+      ],
+      "frases": [
+        "alguem na familia",
+        "doenca na familia"
+      ],
+      "sugestoes": [
+        "Alguém na família tem alguma doença?"
+      ]
+    },
+    "habitos": {
+      "rotulo": "Hábitos (fumo, álcool, drogas)",
+      "grupo": "Antecedentes",
+      "palavras": [
+        "fuma",
+        "fumante",
+        "cigarro",
+        "tabaco",
+        "bebe",
+        "bebida",
+        "alcool",
+        "cerveja",
+        "cachaca",
+        "drogas",
+        "droga",
+        "maconha",
+        "cocaina",
+        "vape"
+      ],
+      "frases": [
+        "bebida alcoolica",
+        "usa drogas"
+      ],
+      "sugestoes": [
+        "Fuma, bebe bebida alcoólica ou usa alguma droga?"
+      ]
+    },
+    "contatos": {
+      "rotulo": "Contatos e exposição",
+      "grupo": "Contexto",
+      "palavras": [
+        "contato",
+        "contatos",
+        "viajou",
+        "viagem",
+        "surto"
+      ],
+      "frases": [
+        "alguem doente",
+        "mais alguem",
+        "outras pessoas",
+        "alguem em casa",
+        "alguem com os mesmos sintomas",
+        "mesma coisa"
+      ],
+      "sugestoes": [
+        "Tem mais alguém em casa ou no trabalho com os mesmos sintomas?"
+      ]
+    },
+    "gestacao": {
+      "rotulo": "Gestação e menstruação",
+      "grupo": "Contexto",
+      "palavras": [
+        "gravida",
+        "gestante",
+        "gravidez",
+        "menstruacao",
+        "menstruou",
+        "dum",
+        "gestacao"
+      ],
+      "frases": [
+        "pode estar gravida",
+        "ultima menstruacao"
+      ],
+      "sugestoes": [
+        "Existe possibilidade de gravidez? Quando foi a última menstruação?"
+      ]
+    },
+    "outros_sintomas": {
+      "rotulo": "Outros sintomas",
+      "grupo": "Geral",
+      "palavras": [
+        "mais",
+        "outro",
+        "outros",
+        "algo"
+      ],
+      "frases": [
+        "mais algum sintoma",
+        "outro sintoma",
+        "algo mais",
+        "mais alguma coisa",
+        "sente mais alguma coisa"
+      ],
+      "sugestoes": [
+        "Está sentindo mais alguma coisa?"
+      ]
+    }
+  }
+}

@@ -1,0 +1,242 @@
+{
+  "aprovados": 34,
+  "data": "2026-11-28T14:57:23",
+  "godot": "4.7.2-stable (official)",
+  "resultados": [
+    {
+      "aprovado": true,
+      "detalhes": [
+        "casos: gastroenterite_desidratacao_leve_01, hipoglicemia_idoso_01, asma_moderada_adulto_01"
+      ],
+      "ms": 1,
+      "teste": "médico: casos clínicos válidos e PENDENTES"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "acurácia do interpretador offline: 38/38 (100%)"
+      ],
+      "ms": 3,
+      "teste": "médico: interpretador offline de perguntas"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 0,
+      "teste": "médico: provedor de IA opcional (formato e desligado por padrão)"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 1,
+      "teste": "médico: fisiologia — asma"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 2,
+      "teste": "médico: fisiologia — hipoglicemia"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "asma_moderada_adulto_01 ideal → 100 (Excelente)",
+        "hipoglicemia_idoso_01 ideal → 100 (Excelente)",
+        "gastroenterite_desidratacao_leve_01 ideal → 100 (Excelente)"
+      ],
+      "ms": 2,
+      "teste": "médico: avaliação de atendimento ideal"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "atendimento inadequado → 3 (Precisa revisar)"
+      ],
+      "ms": 1,
+      "teste": "médico: avaliação de atendimento inadequado"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 2,
+      "teste": "médico: alternativas justificáveis e exames neutros"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 0,
+      "teste": "médico: tempos e resultados de exames"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "19 salas, 22 portas, 19 janelas, 156 objetos, 39 modelos"
+      ],
+      "ms": 2,
+      "teste": "dados: planta e biblioteca válidas"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "4 cenas"
+      ],
+      "ms": 82,
+      "teste": "cenas: todas as .tscn carregam"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "estatísticas: { \"trechos_parede\": 112, \"malhas\": 207, \"caixas\": 828, \"salas\": 19, \"portas\": 21, \"objetos\": 156, \"nav_poligonos\": 788, \"tempo_ms\": 409 }"
+      ],
+      "ms": 432,
+      "teste": "upa: construção sem avisos"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 1,
+      "teste": "upa: nenhum nó órfão após a construção"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 0,
+      "teste": "upa: salas obrigatórias da Fase 1"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 1663,
+      "teste": "portas: abrir e fechar"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "parou em z=13.376 (face da parede em 13.075)"
+      ],
+      "ms": 2104,
+      "teste": "física: jogador não atravessa parede"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 4085,
+      "teste": "física: porta fechada bloqueia, aberta permite passar"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 1898,
+      "teste": "física: jogador não atravessa móveis"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 3201,
+      "teste": "movimento: caminhar até a sala vermelha"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 83,
+      "teste": "interação: raio detecta monitor e liga/desliga"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 2507,
+      "teste": "equipamento: máquina de estados do desfibrilador"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 2,
+      "teste": "equipamento: coletar estetoscópio"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 1402,
+      "teste": "computador: sentar, abrir e-PEP e levantar"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "relógio: 08:17 (10h43 restantes)"
+      ],
+      "ms": 1519,
+      "teste": "relógio: avança e pausa"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "caminho com 79 pontos, 42.3 m; polígonos na malha: 788"
+      ],
+      "ms": 68,
+      "teste": "navegação: caminho da entrada até a sala vermelha"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 63,
+      "teste": "configurações: 4 predefinições gráficas"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 103,
+      "teste": "hud: inventário, mapa e celular"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 33,
+      "teste": "hud: rajada de avisos não trava (regressão)"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "fluxo completo em 14.4 s reais (escala 3×)"
+      ],
+      "ms": 24505,
+      "teste": "npc: fluxo do paciente até o consultório"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 69,
+      "teste": "npc: fila médica por prioridade"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "3 pacientes acolhidos e classificados em 64 s reais (escala 3×)"
+      ],
+      "ms": 25061,
+      "teste": "npc: agenda automática com 3 pacientes simultâneos"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "pontuação: 100.0 (Excelente) · revisar: "
+      ],
+      "ms": 14568,
+      "teste": "atendimento: ponta a ponta pela interface (asma)"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [],
+      "ms": 1477,
+      "teste": "e-PEP: fila, chamada e documento exportado"
+    },
+    {
+      "aprovado": true,
+      "detalhes": [
+        "cena carregada em 1.5 s"
+      ],
+      "ms": 1849,
+      "teste": "fluxo: menu → plantão → menu"
+    }
+  ],
+  "total": 34
+}

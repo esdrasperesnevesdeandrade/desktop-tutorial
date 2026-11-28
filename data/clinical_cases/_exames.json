@@ -1,0 +1,16 @@
+{
+  "_comentario": "Exames complementares disponíveis na UPA (tempos SIMULADOS em minutos de jogo). Resultados vêm de cada caso clínico; se o caso não definir um exame, usa o 'resultado_padrao_exames' do próprio caso.",
+  "versao": 1,
+  "exames": {
+    "hemograma": {"nome": "Hemograma completo", "tempo_min": 40},
+    "eletrolitos": {"nome": "Eletrólitos (Na, K)", "tempo_min": 40},
+    "funcao_renal": {"nome": "Função renal (ureia, creatinina)", "tempo_min": 40},
+    "glicemia_lab": {"nome": "Glicemia plasmática (laboratório)", "tempo_min": 30},
+    "marcadores_cardiacos": {"nome": "Marcadores de necrose miocárdica", "tempo_min": 60},
+    "gasometria": {"nome": "Gasometria arterial", "tempo_min": 15},
+    "urina": {"nome": "Exame de urina (EAS)", "tempo_min": 30},
+    "ecg": {"nome": "Eletrocardiograma", "tempo_min": 10},
+    "raio_x_torax": {"nome": "Radiografia de tórax", "tempo_min": 25},
+    "raio_x_abdome": {"nome": "Radiografia de abdome", "tempo_min": 25}
+  }
+}

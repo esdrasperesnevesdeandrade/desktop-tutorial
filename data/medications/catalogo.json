@@ -1,0 +1,27 @@
+{
+  "_comentario": "Catálogo DEMONSTRATIVO de intervenções simuladas. Posologias propositalmente OMITIDAS até validação profissional (CLINICAL_VALIDATION.md). O efeito fisiológico de cada item é definido em cada caso clínico; itens sem efeito definido no caso não alteram a fisiologia.",
+  "versao": 1,
+  "validacao": {"status": "PENDENTE"},
+  "itens": {
+    "oxigenio": {"nome": "Oxigenoterapia (cateter nasal / máscara)", "classe": "Suporte", "via": "inalatória", "medicamento": false},
+    "monitorizacao": {"nome": "Monitorização cardíaca e oximetria contínua", "classe": "Suporte", "via": "—", "medicamento": false},
+    "acesso_venoso": {"nome": "Acesso venoso periférico", "classe": "Procedimento", "via": "—", "medicamento": false},
+    "broncodilatador_inalatorio": {"nome": "Broncodilatador beta-2 de curta ação inalatório", "classe": "Broncodilatador", "via": "inalatória", "medicamento": true},
+    "anticolinergico_inalatorio": {"nome": "Anticolinérgico inalatório (associado ao beta-2)", "classe": "Broncodilatador", "via": "inalatória", "medicamento": true},
+    "corticoide_sistemico": {"nome": "Corticoide sistêmico", "classe": "Anti-inflamatório esteroide", "via": "oral/IV", "medicamento": true},
+    "glicose_iv": {"nome": "Glicose hipertônica intravenosa", "classe": "Correção de glicemia", "via": "IV", "medicamento": true},
+    "carboidrato_oral": {"nome": "Carboidrato de absorção rápida via oral", "classe": "Correção de glicemia", "via": "oral", "medicamento": false},
+    "dieta_oral": {"nome": "Liberar dieta / refeição", "classe": "Suporte", "via": "oral", "medicamento": false},
+    "hidratacao_oral": {"nome": "Terapia de reidratação oral (TRO)", "classe": "Hidratação", "via": "oral", "medicamento": false},
+    "hidratacao_venosa": {"nome": "Hidratação venosa com cristaloide", "classe": "Hidratação", "via": "IV", "medicamento": true},
+    "antiemetico": {"nome": "Antiemético", "classe": "Sintomático", "via": "IV/oral", "medicamento": true},
+    "analgesico_antitermico": {"nome": "Analgésico/antitérmico simples", "classe": "Sintomático", "via": "IV/oral", "medicamento": true},
+    "antiespasmodico": {"nome": "Antiespasmódico", "classe": "Sintomático", "via": "IV/oral", "medicamento": true},
+    "antidiarreico": {"nome": "Antidiarreico (inibidor da motilidade)", "classe": "Sintomático", "via": "oral", "medicamento": true},
+    "antibiotico": {"nome": "Antibiótico empírico", "classe": "Antimicrobiano", "via": "oral/IV", "medicamento": true},
+    "benzodiazepinico": {"nome": "Benzodiazepínico (sedativo/ansiolítico)", "classe": "Sedativo", "via": "oral/IV", "medicamento": true},
+    "betabloqueador": {"nome": "Betabloqueador", "classe": "Cardiovascular", "via": "oral/IV", "medicamento": true},
+    "insulina_regular": {"nome": "Insulina regular", "classe": "Hipoglicemiante", "via": "SC/IV", "medicamento": true},
+    "tiamina": {"nome": "Tiamina", "classe": "Vitamina", "via": "IV/IM", "medicamento": true}
+  }
+}

@@ -1,0 +1,381 @@
+{
+  "id": "hipoglicemia_idoso_01",
+  "versao": 1,
+  "titulo": "Confusão e sudorese em idoso diabético",
+  "categoria": "metabolico",
+  "gravidade": "moderada",
+  "ficticio": true,
+  "objetivo_educacional": "Pensar em hipoglicemia diante de alteração aguda de consciência em diabético, medir glicemia capilar precocemente, corrigir pela via adequada ao nível de consciência, reavaliar com glicemias seriadas e reconhecer o risco de recorrência com insulina de ação intermediária.",
+  "classificacao_risco": "laranja",
+  "paciente_ficticio": {
+    "nome": "Severino José dos Santos",
+    "idade": 67,
+    "sexo": "M",
+    "ocupacao": "agricultor aposentado",
+    "municipio": "Caruaru",
+    "aparencia": {
+      "altura": 1.68,
+      "biotipo": "robusto",
+      "pele": 3,
+      "camisa": [
+        0.85,
+        0.85,
+        0.8
+      ],
+      "calca": [
+        0.35,
+        0.3,
+        0.25
+      ],
+      "cabelo": "grisalho"
+    }
+  },
+  "informante": {
+    "tipo": "acompanhante",
+    "relacao": "filha",
+    "nome": "Dona Cícera",
+    "sexo": "F",
+    "idade": 40,
+    "aparencia": {
+      "altura": 1.6,
+      "biotipo": "medio",
+      "pele": 3,
+      "camisa": [
+        0.3,
+        0.55,
+        0.4
+      ],
+      "calca": [
+        0.2,
+        0.2,
+        0.25
+      ],
+      "cabelo": "preso"
+    }
+  },
+  "postura": "prostrado",
+  "chegada": "caminhando",
+  "queixa_principal": "(filha) Doutor(a), meu pai ficou todo esquisito, falando coisa sem sentido e suando frio!",
+  "queixa_resumo": "Confusão mental e sudorese fria há cerca de 2 horas (relato da filha).",
+  "hda": "Diabético em uso de insulina NPH e metformina. Aplicou a insulina pela manhã como de costume, mas não tomou café nem almoçou por falta de apetite. Há cerca de 2 horas ficou sudoreico, trêmulo e confuso. Sem febre, sem trauma, sem perda de força.",
+  "antecedentes_pessoais": [
+    "Diabetes tipo 2 há 15 anos",
+    "Hipertensão arterial"
+  ],
+  "antecedentes_familiares": [
+    "Irmã com diabetes"
+  ],
+  "alergias": [],
+  "medicamentos": [
+    "Insulina NPH pela manhã e à noite",
+    "Metformina",
+    "Anti-hipertensivo"
+  ],
+  "habitos": [
+    "Ex-tabagista há 20 anos",
+    "Não bebe"
+  ],
+  "sintomas": [
+    "confusao",
+    "sudorese",
+    "tremor"
+  ],
+  "respostas": {
+    "queixa_principal": "(filha) Ele ficou confuso, suando frio, tremendo... não tava falando coisa com coisa.",
+    "identificacao": "(filha) É seu Severino, tem 67 anos. Trabalhou a vida toda na roça, hoje é aposentado.",
+    "inicio": "(filha) Faz umas duas horas. Depois do meio-dia eu vi que ele tava diferente.",
+    "evolucao_sintomas": "(filha) Foi piorando... no caminho pra cá ele ficou mais molinho.",
+    "desencadeante": "(filha) Ele não comeu nada hoje, doutor(a). Disse que tava sem fome.",
+    "febre": "(filha) Não teve febre não.",
+    "dor": "(paciente, arrastado) Dor... não... tô... fraco...",
+    "falta_ar": "(filha) Não, respirando normal.",
+    "tosse": "(filha) Não tá com tosse.",
+    "nausea_vomito": "(filha) Não vomitou.",
+    "diarreia": "(filha) Não, normal.",
+    "urina": "(filha) Normal, que eu saiba.",
+    "alimentacao": "(filha) Não tomou café nem almoçou. Só bebeu um pouco d'água. Disse que tava sem apetite.",
+    "consciencia": "(filha) Tá confuso, não sabe direito onde tá. Não desmaiou, mas tá lento.",
+    "sudorese_tremor": "(filha) Suando frio, molhou a camisa toda, e as mãos tremendo.",
+    "medicamentos": "(filha) Ele usa insulina NPH de manhã e de noite, metformina e o remédio da pressão.",
+    "ultima_dose": "(filha) Aplicou a insulina de manhã cedo, a dose de sempre, umas sete horas.",
+    "alergias": "(filha) Que eu saiba, nenhuma alergia.",
+    "antecedentes": "(filha) Diabetes faz uns quinze anos e pressão alta. Nunca foi internado.",
+    "crises_anteriores": "(filha) Uma vez ele ficou meio tonto quando comeu pouco, mas melhorou com um suco. Assim nunca.",
+    "familia": "(filha) A irmã dele também é diabética.",
+    "habitos": "(filha) Fumou quando era novo, parou faz vinte anos. Não bebe.",
+    "contatos": "(filha) Ninguém doente em casa.",
+    "gestacao": "(filha) Doutor(a)... ele é homem, né?",
+    "outros_sintomas": "(filha) Não reclamou de mais nada. Não perdeu força em nenhum lado."
+  },
+  "resposta_desconhecida": "(filha) Isso eu não sei informar, doutor(a).",
+  "sinais_vitais_iniciais": {
+    "fc": 104,
+    "pas": 142,
+    "pad": 86,
+    "fr": 18,
+    "spo2": 97,
+    "temp": 36.2,
+    "glicemia": 48,
+    "glasgow": 13,
+    "dor": 0,
+    "tec": 2.5,
+    "ritmo": "sinusal"
+  },
+  "evolucao_sem_tratamento": {
+    "glicemia": {
+      "taxa": -0.15,
+      "limite": 30
+    },
+    "fc": {
+      "taxa": 0.03,
+      "limite": 112
+    }
+  },
+  "acoplamentos": [
+    {
+      "var": "glasgow",
+      "fonte": "glicemia",
+      "faixas": [
+        [
+          0,
+          35,
+          9
+        ],
+        [
+          35,
+          45,
+          12
+        ],
+        [
+          45,
+          55,
+          13
+        ],
+        [
+          55,
+          70,
+          14
+        ],
+        [
+          70,
+          1000,
+          15
+        ]
+      ]
+    }
+  ],
+  "intervencoes": {
+    "glicose_iv": {
+      "flags": [
+        "glicose"
+      ],
+      "efeitos": [
+        {
+          "var": "glicemia",
+          "alvo": 135,
+          "taxa": 30,
+          "inicio": 1,
+          "duracao": 5
+        },
+        {
+          "var": "fc",
+          "alvo": 86,
+          "taxa": 1.0,
+          "inicio": 3,
+          "duracao": 0
+        }
+      ],
+      "mensagem": "Glicose hipertônica administrada por via venosa."
+    },
+    "carboidrato_oral": {
+      "flags": [
+        "glicose_oral"
+      ],
+      "efeitos": [
+        {
+          "var": "glicemia",
+          "alvo": 95,
+          "taxa": 3,
+          "inicio": 8,
+          "duracao": 15
+        }
+      ],
+      "mensagem": "Oferecido carboidrato via oral (paciente confuso, com dificuldade para engolir)."
+    },
+    "dieta_oral": {
+      "flags": [
+        "dieta"
+      ],
+      "efeitos": [
+        {
+          "var": "glicemia",
+          "alvo": 130,
+          "taxa": 1.5,
+          "inicio": 10,
+          "duracao": 40
+        }
+      ],
+      "mensagem": "Refeição liberada."
+    },
+    "insulina_regular": {
+      "flags": [
+        "insulina"
+      ],
+      "efeitos": [
+        {
+          "var": "glicemia",
+          "alvo": 25,
+          "taxa": 1.2,
+          "inicio": 10,
+          "duracao": 0
+        }
+      ],
+      "mensagem": "Insulina administrada."
+    },
+    "acesso_venoso": {
+      "flags": [
+        "acesso"
+      ],
+      "efeitos": [],
+      "mensagem": "Acesso venoso periférico puncionado."
+    }
+  },
+  "melhora_quando": {
+    "var": "glicemia",
+    "min": 70,
+    "apos_min": 3
+  },
+  "exame_fisico": {
+    "inspecao": {
+      "inicial": "Idoso sonolento, sudorese profusa, pele fria e úmida, tremor fino de extremidades. Sem sinais de trauma.",
+      "melhora": "Desperto, conversando, sudorese cessando, pede comida."
+    },
+    "ausculta_pulmonar": {
+      "inicial": "Murmúrio vesicular presente bilateralmente, sem ruídos adventícios."
+    },
+    "ausculta_cardiaca": {
+      "inicial": "Ritmo regular, taquicárdico, bulhas normofonéticas, sem sopros.",
+      "melhora": "Ritmo regular, bulhas normofonéticas, sem sopros."
+    },
+    "palpacao_abdominal": {
+      "inicial": "Abdome flácido, indolor, sem massas."
+    },
+    "pupilas": {
+      "inicial": "Isocóricas, fotorreagentes."
+    },
+    "consciencia": {
+      "inicial": "Confuso, desorientado no tempo e espaço, abre os olhos ao chamado, obedece comandos simples devagar. Sem déficit motor focal.",
+      "melhora": "Alerta, orientado, sem déficit focal. Lembra pouco do ocorrido."
+    },
+    "perfusao": {
+      "inicial": "Extremidades frias e úmidas, enchimento capilar ~2,5 s.",
+      "melhora": "Extremidades mornas, enchimento capilar < 2 s."
+    }
+  },
+  "exames": {
+    "glicemia_lab": {
+      "resultado": "Glicemia plasmática 46 mg/dL (coletada antes da correção).",
+      "resultado_melhora": "Glicemia plasmática 118 mg/dL."
+    },
+    "eletrolitos": {
+      "resultado": "Na 138 · K 4,1 mEq/L."
+    },
+    "funcao_renal": {
+      "resultado": "Ureia 42 · creatinina 1,1 mg/dL."
+    },
+    "ecg": {
+      "resultado": "Taquicardia sinusal, sem alterações isquêmicas agudas."
+    }
+  },
+  "resultado_padrao_exames": "Sem alterações relevantes (resultado demonstrativo).",
+  "hipoteses_corretas": [
+    "hipoglicemia"
+  ],
+  "hipoteses_aceitaveis": [],
+  "diagnostico_referencia": "Hipoglicemia por insulina NPH associada a jejum prolongado em idoso diabético.",
+  "avaliacao": {
+    "anamnese_essencial": [
+      "queixa_principal",
+      "inicio",
+      "medicamentos",
+      "ultima_dose",
+      "alimentacao",
+      "alergias"
+    ],
+    "exame_essencial": [
+      "glicemia_capilar",
+      "consciencia",
+      "pupilas"
+    ],
+    "exames_essenciais": [],
+    "exames_neutros": [
+      "glicemia_lab",
+      "eletrolitos",
+      "funcao_renal",
+      "ecg",
+      "hemograma"
+    ],
+    "condutas_essenciais": [
+      "glicose_iv"
+    ],
+    "condutas_aceitaveis": [
+      "acesso_venoso",
+      "monitorizacao",
+      "dieta_oral",
+      "tiamina"
+    ],
+    "condutas_risco": {
+      "insulina_regular": "Administrar insulina em paciente hipoglicêmico agrava a hipoglicemia e pode ser fatal.",
+      "carboidrato_oral": "Com rebaixamento do nível de consciência, a via oral aumenta o risco de broncoaspiração; prefere-se a via venosa."
+    },
+    "condutas_desnecessarias": {
+      "antibiotico": "Não há foco infeccioso.",
+      "benzodiazepinico": "A confusão é metabólica; sedação mascara a avaliação neurológica."
+    },
+    "reavaliacao": {
+      "apos": [
+        "glicose_iv"
+      ],
+      "min_apos": 5,
+      "acoes": [
+        "glicemia_capilar",
+        "consciencia"
+      ]
+    },
+    "desfechos_adequados": [
+      "observacao"
+    ],
+    "desfechos_aceitaveis": [],
+    "desfechos_inadequados": {
+      "alta": "Hipoglicemia por insulina NPH pode recorrer por horas; exige observação com glicemias seriadas e alimentação antes da alta.",
+      "transferencia": "Com resposta completa à correção, o caso pode ser conduzido em observação na UPA."
+    },
+    "alta_exige_melhora": true
+  },
+  "orientacoes_alta": [
+    "Não aplicar insulina sem se alimentar",
+    "Ter sempre carboidrato de rápida absorção em casa",
+    "Reconhecer sintomas de hipoglicemia",
+    "Revisão do esquema de insulina na atenção básica"
+  ],
+  "explicacao_educacional": "Toda alteração aguda de consciência exige glicemia capilar imediata. Com rebaixamento do nível de consciência, a correção deve ser venosa; a via oral fica para pacientes despertos e capazes de deglutir. Após a correção, repetir a glicemia em poucos minutos. Insulinas de ação intermediária e longa causam hipoglicemia prolongada: observar com glicemias seriadas e alimentação antes de liberar.",
+  "referencias": [
+    {
+      "titulo": "Diretriz da Sociedade Brasileira de Diabetes — Hipoglicemia",
+      "ano": "versão vigente a confirmar pelo revisor",
+      "url": "https://diretriz.diabetes.org.br"
+    },
+    {
+      "titulo": "American Diabetes Association — Standards of Care in Diabetes (Hypoglycemia)",
+      "ano": "versão vigente a confirmar pelo revisor",
+      "url": ""
+    }
+  ],
+  "validacao": {
+    "status": "PENDENTE",
+    "revisor": null,
+    "registro": null,
+    "data": null,
+    "parecer": null
+  }
+}
