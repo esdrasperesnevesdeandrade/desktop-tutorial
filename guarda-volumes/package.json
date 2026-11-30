@@ -1,0 +1,17 @@
+{
+  "name": "guarda-volumes-hmp",
+  "version": "1.0.0",
+  "description": "Controle de armários de guarda-volumes (1 a 104) para rodar localmente",
+  "main": "server.js",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "usuario": "node usuario.js",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
