@@ -212,7 +212,10 @@ rota('POST', '/api/lockers/:numero/ocupar', async (req, res, { params }) => {
   const colaborador = texto(b.colaborador, 120);
   const setor = texto(b.setor, 120);
   const telefone = texto(b.telefone, 40);
-  if (!colaborador || !setor) return erro(res, 400, 'Por favor, preencha nome e setor');
+  if (!colaborador || !setor || !telefone) return erro(res, 400, 'Por favor, preencha nome, setor e telefone');
+  const digitos = telefone.replace(/\D/g, '');
+  if (digitos.length < 10 || digitos.length > 11)
+    return erro(res, 400, 'Telefone inválido. Informe DDD + número, por exemplo (81) 99999-9999.');
   const numero = Number(params.numero);
   const l = db.prepare('SELECT * FROM lockers WHERE numero = ?').get(numero);
   if (!l) return erro(res, 404, 'Armário não encontrado.');

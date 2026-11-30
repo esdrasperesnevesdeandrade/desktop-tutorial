@@ -259,3 +259,4 @@ tbody tr:hover { background: var(--gray-50); }
 .pill-bloq { background: #fee2e2; color: var(--red-700); }
 .pill-pend { background: #fef3c7; color: #92400e; }
 .pill-rec { background: var(--gray-100); color: var(--gray-600); }
+.campo-erro { color: var(--red-600); font-size: .8125rem; margin-top: .375rem; }

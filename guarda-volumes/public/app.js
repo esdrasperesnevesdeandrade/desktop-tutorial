@@ -331,19 +331,21 @@ async function modalOcupar(l) {
     <div class="modal-body">
       ${combo('c-col', 'Nome do Colaborador *', 'user', 'Selecione ou digite um nome...', 'Buscar ou adicionar colaborador...', 'Colaboradores Cadastrados', 'Digite o nome do colaborador')}
       ${combo('c-set', 'Setor *', 'building', 'Selecione ou digite um setor...', 'Buscar ou adicionar setor...', 'Setores Cadastrados', 'Digite o nome do setor')}
-      <div><label class="lbl" for="tel">Telefone (Opcional)</label><input class="input" id="tel" placeholder="(81) 99999-9999" inputmode="tel" autocomplete="off"></div>
+      <div><label class="lbl" for="tel">${ic('phone', 'ic-sm')}Telefone *</label><input class="input" id="tel" placeholder="(81) 99999-9999" inputmode="tel" autocomplete="off" required><p class="campo-erro hidden" id="tel-erro">Informe DDD + número, por exemplo (81) 99999-9999.</p></div>
     </div>
     <div class="modal-foot"><button class="btn btn-outline" data-fechar>Cancelar</button><button class="btn btn-primary" id="confirmar" disabled>Confirmar</button></div>`);
   m.querySelectorAll('[data-fechar]').forEach((b) => (b.onclick = fecharModal));
   const btn = m.querySelector('#confirmar');
-  const atualizar = () => { btn.disabled = !(col.valor && set.valor); };
+  const telOk = () => { const d = m.querySelector('#tel').value.replace(/\D/g, ''); return d.length >= 10 && d.length <= 11; };
+  const atualizar = () => { btn.disabled = !(col.valor && set.valor && telOk()); };
   const col = ligarCombo(m.querySelector('#c-col'), sug.colaboradores, 'user', 'Selecione ou digite um nome...', atualizar);
   const set = ligarCombo(m.querySelector('#c-set'), sug.setores, 'building', 'Selecione ou digite um setor...', atualizar);
   const tel = m.querySelector('#tel');
-  tel.addEventListener('input', () => { tel.value = mascaraTelefone(tel.value); });
+  tel.addEventListener('input', () => { tel.value = mascaraTelefone(tel.value); m.querySelector('#tel-erro').classList.add('hidden'); atualizar(); });
+  tel.addEventListener('blur', () => { if (tel.value && !telOk()) m.querySelector('#tel-erro').classList.remove('hidden'); });
 
   btn.onclick = async () => {
-    if (!col.valor || !set.valor) return alert('Por favor, preencha nome e setor');
+    if (!col.valor || !set.valor || !telOk()) return alert('Por favor, preencha nome, setor e telefone');
     btn.disabled = true; btn.textContent = 'Salvando...';
     try {
       await api(`/api/lockers/${l.numero}/ocupar`, { method: 'POST', body: { colaborador: col.valor, setor: set.valor, telefone: tel.value } });

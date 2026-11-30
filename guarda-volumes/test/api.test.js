@@ -94,7 +94,10 @@ test('ocupar, liberar e histórico', async () => {
   const oc = await admin('POST', '/api/lockers/5/ocupar', { colaborador: ' Maria Silva ', setor: 'UTI', telefone: '(81) 99999-0000' });
   assert.equal(oc.status, 200);
   assert.equal(oc.body.colaborador_atual, 'Maria Silva');
-  assert.equal((await bruno('POST', '/api/lockers/5/ocupar', { colaborador: 'Outro', setor: 'UTI' })).status, 409);
+  assert.equal((await bruno('POST', '/api/lockers/5/ocupar', { colaborador: 'Outro', setor: 'UTI', telefone: '81988887777' })).status, 409);
+  // telefone obrigatório e válido
+  assert.equal((await admin('POST', '/api/lockers/6/ocupar', { colaborador: 'Sem Fone', setor: 'UTI' })).status, 400);
+  assert.equal((await admin('POST', '/api/lockers/6/ocupar', { colaborador: 'Sem Fone', setor: 'UTI', telefone: '9999' })).status, 400);
 
   const lib = await bruno('POST', '/api/lockers/5/liberar');
   assert.equal(lib.status, 200);
