@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex" />
+  <title>Painel do Proprietário · GuardaVolumes HMP</title>
+  <link rel="icon" type="image/png" href="/logo.png" />
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .dono-top { background: var(--slate-900); color: #fff; }
+    .dono-top .container { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 2rem; }
+    .dono-top h1 { font-size: 1.125rem; font-weight: 700; display: flex; align-items: center; gap: .625rem; }
+    .dono-top p { font-size: .8125rem; color: #94a3b8; }
+    .dono-top .btn { background: transparent; color: #e2e8f0; border-color: #334155; }
+    .dono-top .btn:hover { background: #1e293b; }
+    .grid2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+    .linha { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .75rem 0; border-bottom: 1px solid var(--gray-100); }
+    .linha:last-child { border-bottom: 0; }
+    .linha small { color: var(--gray-500); display: block; font-size: .8125rem; }
+    .form-row { display: flex; gap: .5rem; align-items: flex-end; flex-wrap: wrap; }
+    .form-row > div { flex: 1; min-width: 10rem; }
+    .form-row label, .campo label { display: block; font-size: .875rem; font-weight: 500; margin-bottom: .375rem; }
+    textarea.input { height: auto; min-height: 4.5rem; padding: .5rem .75rem; resize: vertical; line-height: 1.4; }
+    .campo { margin-bottom: 1rem; }
+    .big-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .5rem; }
+    .pend { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .875rem 1rem; border: 1px solid #fde68a; background: #fffbeb; border-radius: .5rem; margin-bottom: .625rem; flex-wrap: wrap; }
+    .pend-info p:first-child { font-weight: 600; }
+    .pend-info p:last-child { font-size: .8125rem; color: var(--gray-500); }
+    .mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+    .mini div { background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: .5rem; padding: .75rem 1rem; }
+    .mini b { display: block; font-size: 1.5rem; }
+    .mini span { font-size: .8125rem; color: var(--gray-500); }
+    td select.input { height: 2rem; width: auto; padding: 0 .5rem; }
+    .acoes { display: flex; gap: .375rem; justify-content: flex-end; flex-wrap: wrap; }
+    @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } .dono-top .container { padding: 1rem; } }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+  <script src="/icons.js"></script>
+  <script src="/proprietario.js"></script>
+</body>
+</html>

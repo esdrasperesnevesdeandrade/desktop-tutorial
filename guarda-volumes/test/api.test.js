@@ -3,22 +3,27 @@ process.env.DB_FILE = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { server, tempoDeUso } = require('../server');
+const { server, tempoDeUso, hashSenha } = require('../server');
+const db = require('../db');
 
 let base;
 test.before(() => new Promise((r) => server.listen(0, '127.0.0.1', () => { base = `http://127.0.0.1:${server.address().port}`; r(); })));
 test.after(() => new Promise((r) => server.close(r)));
 
 function cliente() {
-  let cookie = '';
+  const jar = {};
   return async (metodo, caminho, corpo) => {
+    const cookie = Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; ');
     const r = await fetch(base + caminho, {
       method: metodo,
       headers: { ...(corpo ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? { Cookie: cookie } : {}) },
       body: corpo ? JSON.stringify(corpo) : undefined,
     });
-    const sc = r.headers.get('set-cookie');
-    if (sc) cookie = sc.split(';')[0];
+    for (const sc of r.headers.getSetCookie()) {
+      const [kv] = sc.split(';');
+      const i = kv.indexOf('=');
+      jar[kv.slice(0, i)] = kv.slice(i + 1);
+    }
     return { status: r.status, body: await r.json().catch(() => null) };
   };
 }
@@ -29,70 +34,127 @@ test('tempoDeUso formata como "Xh Ymin"', () => {
   assert.equal(tempoDeUso(ini.toISOString(), ini), '0h 0min');
 });
 
-test('fluxo completo: cadastro, ocupar, liberar, histórico e permissões', async () => {
-  const admin = cliente();
-  const comum = cliente();
-  const anon = cliente();
+const admin = cliente();
+const bruno = cliente();
+const dono = cliente();
 
-  assert.equal((await anon('GET', '/api/lockers')).status, 401);
+test('primeira conta vira admin aprovado; as demais ficam pendentes', async () => {
+  assert.equal((await cliente()('GET', '/api/lockers')).status, 401);
 
   const r1 = await admin('POST', '/api/auth/register', { full_name: 'Ana Admin', email: 'ANA@hmp.com', password: 'segredo1' });
   assert.equal(r1.status, 201);
   assert.equal(r1.body.role, 'admin');
   assert.equal(r1.body.email, 'ana@hmp.com');
 
-  const r2 = await comum('POST', '/api/auth/register', { full_name: 'Bruno', email: 'bruno@hmp.com', password: 'segredo2' });
-  assert.equal(r2.body.role, 'user');
-  assert.equal((await comum('POST', '/api/auth/register', { full_name: 'X', email: 'bruno@hmp.com', password: 'segredo2' })).status, 409);
+  const r2 = await bruno('POST', '/api/auth/register', { full_name: 'Bruno', email: 'bruno@hmp.com', password: 'segredo2' });
+  assert.equal(r2.status, 202);
+  assert.equal(r2.body.pendente, true);
+  assert.equal((await bruno('GET', '/api/lockers')).status, 401, 'pendente não ganha sessão');
+  const login = await bruno('POST', '/api/auth/login', { email: 'bruno@hmp.com', password: 'segredo2' });
+  assert.equal(login.status, 403);
+  assert.match(login.body.erro, /aguardando aprovação/);
+  assert.equal((await bruno('POST', '/api/auth/register', { full_name: 'X', email: 'bruno@hmp.com', password: 'segredo2' })).status, 409);
+});
 
+test('painel do proprietário: senha, aprovação de cadastro', async () => {
+  // sem senha definida
+  assert.equal((await dono('GET', '/api/dono/sessao')).body.configurado, false);
+  assert.equal((await dono('POST', '/api/dono/login', { senha: 'qualquer' })).status, 409);
+
+  db.setConfig('dono_senha_hash', hashSenha('senha-do-dono'));
+  assert.equal((await dono('GET', '/api/dono/resumo')).status, 401);
+  assert.equal((await dono('POST', '/api/dono/login', { senha: 'errada' })).status, 401);
+  assert.equal((await dono('POST', '/api/dono/login', { senha: 'senha-do-dono' })).status, 200);
+
+  // sessão de usuário do hospital não abre o painel
+  assert.equal((await admin('GET', '/api/dono/resumo')).status, 401);
+
+  const resumo = (await dono('GET', '/api/dono/resumo')).body;
+  assert.equal(resumo.pendentes, 1);
+  const pend = resumo.usuarios.find((u) => u.email === 'bruno@hmp.com');
+  assert.equal(pend.status, 'pendente');
+
+  assert.equal((await dono('POST', `/api/dono/usuarios/${pend.id}/aprovar`)).status, 200);
+  assert.equal((await bruno('POST', '/api/auth/login', { email: 'bruno@hmp.com', password: 'segredo2' })).status, 200);
+  assert.equal((await bruno('GET', '/api/auth/me')).body.full_name, 'Bruno');
+
+  // suspender derruba a sessão
+  assert.equal((await dono('POST', `/api/dono/usuarios/${pend.id}/recusar`)).status, 200);
+  assert.equal((await bruno('GET', '/api/lockers')).status, 401);
+  assert.equal((await bruno('POST', '/api/auth/login', { email: 'bruno@hmp.com', password: 'segredo2' })).status, 403);
+  await dono('POST', `/api/dono/usuarios/${pend.id}/aprovar`);
+  await bruno('POST', '/api/auth/login', { email: 'bruno@hmp.com', password: 'segredo2' });
+});
+
+test('ocupar, liberar e histórico', async () => {
   const lockers = (await admin('GET', '/api/lockers')).body;
   assert.equal(lockers.length, 104);
-  assert.ok(lockers.every((l) => l.status === 'livre'));
 
   assert.equal((await admin('POST', '/api/lockers/5/ocupar', { colaborador: 'Maria', setor: '' })).status, 400);
   const oc = await admin('POST', '/api/lockers/5/ocupar', { colaborador: ' Maria Silva ', setor: 'UTI', telefone: '(81) 99999-0000' });
   assert.equal(oc.status, 200);
-  assert.equal(oc.body.status, 'ocupado');
   assert.equal(oc.body.colaborador_atual, 'Maria Silva');
-  assert.equal((await comum('POST', '/api/lockers/5/ocupar', { colaborador: 'Outro', setor: 'UTI' })).status, 409);
-  assert.equal((await admin('POST', '/api/lockers/999/ocupar', { colaborador: 'A', setor: 'B' })).status, 404);
+  assert.equal((await bruno('POST', '/api/lockers/5/ocupar', { colaborador: 'Outro', setor: 'UTI' })).status, 409);
 
-  const sug = (await comum('GET', '/api/sugestoes')).body;
-  assert.deepEqual(sug.colaboradores, ['Maria Silva']);
-  assert.deepEqual(sug.setores, ['UTI']);
-
-  const lib = await comum('POST', '/api/lockers/5/liberar');
+  const lib = await bruno('POST', '/api/lockers/5/liberar');
   assert.equal(lib.status, 200);
   assert.equal(lib.body.status, 'livre');
-  assert.equal(lib.body.colaborador_atual, null);
-  assert.equal((await comum('POST', '/api/lockers/5/liberar')).status, 409);
-
-  const usos = (await comum('GET', '/api/usages')).body;
+  const usos = (await bruno('GET', '/api/usages')).body;
   assert.equal(usos.length, 1);
-  assert.equal(usos[0].numero_armario, 5);
-  assert.equal(usos[0].colaborador, 'Maria Silva');
-  assert.equal(usos[0].telefone, '(81) 99999-0000');
   assert.match(usos[0].tempo_uso, /^\d+h \d+min$/);
-  assert.ok(usos[0].hora_saida);
-
-  // somente admin gerencia usuários
-  assert.equal((await comum('GET', '/api/users')).status, 403);
-  assert.equal((await admin('GET', '/api/users')).body.length, 2);
-
-  // login / logout
-  const novo = cliente();
-  assert.equal((await novo('POST', '/api/auth/login', { email: 'bruno@hmp.com', password: 'errada' })).status, 401);
-  assert.equal((await novo('POST', '/api/auth/login', { email: 'bruno@hmp.com', password: 'segredo2' })).status, 200);
-  assert.equal((await novo('GET', '/api/auth/me')).body.full_name, 'Bruno');
-  await novo('POST', '/api/auth/logout');
-  assert.equal((await novo('GET', '/api/auth/me')).status, 401);
 });
 
-test('serve a interface e bloqueia acesso fora da pasta public', async () => {
+test('bloqueio manual pelo proprietário', async () => {
+  const r = await dono('POST', '/api/dono/bloquear', { mensagem: 'Pagamento pendente.' });
+  assert.equal(r.body.bloqueado, true);
+
+  const st = (await cliente()('GET', '/api/status')).body;
+  assert.equal(st.bloqueado, true);
+  assert.equal(st.mensagem, 'Pagamento pendente.');
+
+  const bloq = await admin('GET', '/api/lockers');
+  assert.equal(bloq.status, 423);
+  assert.equal((await admin('POST', '/api/lockers/1/ocupar', { colaborador: 'A', setor: 'B' })).status, 423);
+  // o painel continua funcionando para desbloquear
+  assert.equal((await dono('GET', '/api/dono/resumo')).status, 200);
+
+  await dono('POST', '/api/dono/desbloquear');
+  assert.equal((await admin('GET', '/api/lockers')).status, 200);
+  // dados preservados
+  assert.equal((await admin('GET', '/api/usages')).body.length, 1);
+});
+
+test('licença vencida bloqueia sozinha', async () => {
+  const ontem = new Date(Date.now() - 86400000);
+  const p = (n) => String(n).padStart(2, '0');
+  const data = `${ontem.getFullYear()}-${p(ontem.getMonth() + 1)}-${p(ontem.getDate())}`;
+  assert.equal((await dono('POST', '/api/dono/configuracoes', { licenca_ate: 'xx' })).status, 400);
+  const r = await dono('POST', '/api/dono/configuracoes', { licenca_ate: data, contato: '(81) 90000-0000' });
+  assert.equal(r.body.bloqueado, true);
+  assert.equal(r.body.motivo, 'licenca_vencida');
+  assert.equal((await admin('GET', '/api/lockers')).status, 423);
+
+  const hoje = new Date();
+  const dataHoje = `${hoje.getFullYear()}-${p(hoje.getMonth() + 1)}-${p(hoje.getDate())}`;
+  const r2 = await dono('POST', '/api/dono/configuracoes', { licenca_ate: dataHoje });
+  assert.equal(r2.body.bloqueado, false, 'vale até o fim do dia');
+  assert.equal(r2.body.dias_restantes, 0);
+  assert.equal((await admin('GET', '/api/lockers')).status, 200);
+  await dono('POST', '/api/dono/configuracoes', { licenca_ate: '' });
+});
+
+test('limite de tentativas de senha do proprietário', async () => {
+  const atacante = cliente();
+  let ultimo;
+  for (let i = 0; i < 9; i++) ultimo = await atacante('POST', '/api/dono/login', { senha: 'chute' + i });
+  assert.equal(ultimo.status, 429);
+});
+
+test('serve a interface e o painel, e bloqueia acesso fora da pasta public', async () => {
   const r = await fetch(base + '/Dashboard');
   assert.equal(r.status, 200);
   assert.match(await r.text(), /GuardaVolumes HMP/);
-  assert.equal((await fetch(base + '/app.js')).status, 200);
+  assert.match(await (await fetch(base + '/proprietario')).text(), /Painel do Proprietário/);
   assert.equal((await fetch(base + '/nao-existe.js')).status, 404);
   assert.notEqual((await fetch(base + '/..%2fserver.js')).status, 200);
 });

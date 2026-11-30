@@ -28,6 +28,7 @@ async function api(caminho, opcoes = {}) {
   });
   let dados = null;
   try { dados = await r.json(); } catch { /* sem corpo */ }
+  if (r.status === 423 && !caminho.startsWith('/api/status')) setTimeout(render, 0); // sistema foi bloqueado
   if (!r.ok) {
     const e = new Error((dados && dados.erro) || `Erro ${r.status}`);
     e.status = r.status;
@@ -94,6 +95,11 @@ async function render() {
   const caminho = location.pathname;
   const telasAuth = { '/login': telaLogin, '/register': telaCadastro, '/forgot-password': telaEsqueci };
 
+  try { estado.situacao = await api('/api/status'); } catch { estado.situacao = null; }
+  if (estado.situacao && estado.situacao.bloqueado) {
+    document.title = 'Sistema bloqueado · GuardaVolumes HMP';
+    return telaBloqueado(estado.situacao);
+  }
   if (estado.usuario === null) {
     try { estado.usuario = await api('/api/auth/me'); } catch { estado.usuario = false; }
   }
@@ -117,6 +123,7 @@ async function render() {
     await pagina.render($conteudo);
   } catch (e) {
     if (e.status === 401) { estado.usuario = false; return ir('/login'); }
+    if (e.status === 423) return; // a tela de bloqueio já foi agendada em api()
     $conteudo.innerHTML = `<div class="page"><div class="container"><div class="alert alert-error">${ic('alert', 'ic-sm')}<div>Erro ao carregar: ${esc(e.message)}</div></div></div></div>`;
   }
 }
@@ -146,6 +153,7 @@ function layout(caminho) {
     <div class="overlay" id="overlay"></div>
     <main class="main">
       <header class="topbar"><button id="abrir-menu" aria-label="Abrir menu">${ic('menu')}</button><h1>Guarda Volumes</h1></header>
+      ${avisoLicenca()}
       <div id="conteudo" style="flex:1"></div>
     </main>
   </div>`;
@@ -158,6 +166,27 @@ function layout(caminho) {
     estado.usuario = false;
     ir('/login');
   };
+}
+
+function avisoLicenca() {
+  const s = estado.situacao;
+  if (!s || s.dias_restantes === null || s.dias_restantes > 7 || estado.usuario.role !== 'admin') return '';
+  const quando = s.dias_restantes === 0 ? 'hoje' : s.dias_restantes === 1 ? 'amanhã' : `em ${s.dias_restantes} dias`;
+  return `<div class="aviso-licenca" role="alert">${ic('alert', 'ic-sm')}<span>A licença do sistema vence <strong>${quando}</strong> (${s.licenca_ate.split('-').reverse().join('/')}). Regularize para evitar o bloqueio${s.contato ? ` — contato: ${esc(s.contato)}` : ''}.</span></div>`;
+}
+
+function telaBloqueado(s) {
+  fecharModal();
+  $app.innerHTML = `<div class="auth"><div class="auth-card bloqueado">
+    <div class="auth-logo"><img src="/logo.png" alt="Hospital Memorial de Pernambuco"></div>
+    <div class="cadeado">${ic('lock', 'ic-xl')}</div>
+    <h1>Sistema bloqueado</h1>
+    <p class="sub">${esc(s.mensagem)}</p>
+    ${s.contato ? `<div class="alert" style="justify-content:center"><div><strong>Contato:</strong> ${esc(s.contato)}</div></div>` : ''}
+    <p class="auth-note" style="margin-top:1.5rem">Nenhum dado foi apagado. O acesso volta assim que a situação for regularizada.</p>
+    <button class="btn btn-outline" style="margin-top:1rem" id="tentar">Tentar novamente</button>
+  </div></div>`;
+  document.getElementById('tentar').onclick = render;
 }
 
 function cabecalho(titulo, sub) {
@@ -679,7 +708,7 @@ function telaCadastro() {
       ${campo('email', 'E-mail', 'email', 'mail', 'voce@exemplo.com', 'autocomplete="email"')}
       ${campo('senha', 'Senha', 'password', 'lock', 'Mínimo de 6 caracteres', 'autocomplete="new-password" minlength="6"')}
       <button class="btn btn-dark" type="submit">Criar conta</button>
-      <p class="auth-note">A primeira conta criada neste computador vira administradora.</p>
+      <p class="auth-note">Depois de criada, a conta precisa ser aprovada para poder entrar.</p>
     </form>`,
     `<span></span><span>Já tem conta? <a href="/login" data-link>Entrar</a></span>`);
   document.getElementById('f-cad').onsubmit = async (e) => {
@@ -687,7 +716,14 @@ function telaCadastro() {
     const b = e.target.querySelector('button');
     b.disabled = true; b.textContent = 'Criando...';
     try {
-      depoisDoLogin(await api('/api/auth/register', { method: 'POST', body: { full_name: e.target.nome.value, email: e.target.email.value, password: e.target.senha.value } }));
+      const r = await api('/api/auth/register', { method: 'POST', body: { full_name: e.target.nome.value, email: e.target.email.value, password: e.target.senha.value } });
+      if (r && r.pendente) {
+        e.target.reset();
+        e.target.classList.add('hidden');
+        msgAuth(r.mensagem, 'success');
+        return;
+      }
+      depoisDoLogin(r);
     } catch (err) { msgAuth(err.message); b.disabled = false; b.textContent = 'Criar conta'; }
   };
 }

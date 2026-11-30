@@ -3,6 +3,7 @@
 //   node usuario.js senha  <email> <nova-senha>
 //   node usuario.js admin  <email>
 //   node usuario.js comum  <email>
+//   node usuario.js aprovar <email>
 'use strict';
 
 const crypto = require('node:crypto');
@@ -21,9 +22,9 @@ function achar(e) {
 
 switch (cmd) {
   case 'listar': {
-    const lista = db.prepare('SELECT full_name, email, role FROM usuarios ORDER BY full_name').all();
+    const lista = db.prepare('SELECT full_name, email, role, status FROM usuarios ORDER BY full_name').all();
     if (!lista.length) console.log('Nenhum usuário cadastrado. A primeira conta criada vira administradora.');
-    for (const u of lista) console.log(`${u.role === 'admin' ? '[admin]' : '[comum]'}  ${u.full_name} <${u.email}>`);
+    for (const u of lista) console.log(`${u.role === 'admin' ? '[admin]' : '[comum]'} [${u.status}]  ${u.full_name} <${u.email}>`);
     break;
   }
   case 'senha': {
@@ -46,10 +47,17 @@ switch (cmd) {
     console.log(`${u.email} agora é ${cmd === 'admin' ? 'administrador' : 'usuário comum'}.`);
     break;
   }
+  case 'aprovar': {
+    const u = achar(email);
+    db.prepare("UPDATE usuarios SET status = 'aprovado', revisado_em = ? WHERE id = ?").run(new Date().toISOString(), u.id);
+    console.log(`${u.email} aprovado.`);
+    break;
+  }
   default:
     console.log(`Uso:
   npm run usuario -- listar
   npm run usuario -- senha <email> <nova-senha>
   npm run usuario -- admin <email>
-  npm run usuario -- comum <email>`);
+  npm run usuario -- comum <email>
+  npm run usuario -- aprovar <email>`);
 }

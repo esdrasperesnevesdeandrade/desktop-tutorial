@@ -107,7 +107,8 @@ function usuarioDaSessao(req) {
     db.prepare('DELETE FROM sessoes WHERE token = ?').run(token);
     return null;
   }
-  return db.prepare('SELECT * FROM usuarios WHERE id = ?').get(s.usuario_id) || null;
+  const u = db.prepare('SELECT * FROM usuarios WHERE id = ?').get(s.usuario_id);
+  return u && u.status === 'aprovado' ? u : null;
 }
 
 function criarSessao(res, usuarioId) {
@@ -140,12 +141,12 @@ function rota(metodo, padrao, opcoes, fn) {
 }
 
 // Autenticação
-rota('GET', '/api/auth/me', { publica: true }, (req, res, { usuario }) => {
+rota('GET', '/api/auth/me', { publica: true, livre: true }, (req, res, { usuario }) => {
   if (!usuario) return erro(res, 401, 'Não autenticado');
   send(res, 200, publicUser(usuario));
 });
 
-rota('POST', '/api/auth/register', { publica: true }, async (req, res) => {
+rota('POST', '/api/auth/register', { publica: true, livre: true }, async (req, res) => {
   const b = await lerCorpo(req);
   const full_name = texto(b.full_name, 120);
   const email = texto(b.email, 200).toLowerCase();
@@ -160,30 +161,45 @@ rota('POST', '/api/auth/register', { publica: true }, async (req, res) => {
   const permitir = process.env.ALLOW_SIGNUP !== 'false';
   if (total > 0 && !permitir) return erro(res, 403, 'Cadastro desativado. Peça a um administrador.');
 
-  // A primeira conta criada vira administradora.
-  const role = total === 0 ? 'admin' : 'user';
+  // A primeira conta criada vira administradora e já entra aprovada.
+  // As demais ficam pendentes até o proprietário aprovar no Painel do Proprietário.
+  const primeira = total === 0;
   const r = db
-    .prepare('INSERT INTO usuarios (full_name, email, senha_hash, role) VALUES (?, ?, ?, ?)')
-    .run(full_name, email, hashSenha(senha), role);
+    .prepare('INSERT INTO usuarios (full_name, email, senha_hash, role, status) VALUES (?, ?, ?, ?, ?)')
+    .run(full_name, email, hashSenha(senha), primeira ? 'admin' : 'user', primeira ? 'aprovado' : 'pendente');
+  if (!primeira) {
+    return send(res, 202, {
+      pendente: true,
+      mensagem: 'Cadastro enviado! Você poderá entrar assim que ele for aprovado.',
+    });
+  }
   criarSessao(res, Number(r.lastInsertRowid));
   send(res, 201, publicUser(db.prepare('SELECT * FROM usuarios WHERE id = ?').get(r.lastInsertRowid)));
 });
 
-rota('POST', '/api/auth/login', { publica: true }, async (req, res) => {
+rota('POST', '/api/auth/login', { publica: true, livre: true }, async (req, res) => {
   const b = await lerCorpo(req);
   const email = texto(b.email, 200).toLowerCase();
   const u = db.prepare('SELECT * FROM usuarios WHERE email = ?').get(email);
   if (!u || !conferirSenha(String(b.password || ''), u.senha_hash))
     return erro(res, 401, 'E-mail ou senha incorretos.');
+  if (u.status === 'pendente')
+    return erro(res, 403, 'Seu cadastro está aguardando aprovação. Tente novamente mais tarde.');
+  if (u.status !== 'aprovado') return erro(res, 403, 'Seu cadastro não foi aprovado.');
   criarSessao(res, u.id);
   send(res, 200, publicUser(u));
 });
 
-rota('POST', '/api/auth/logout', { publica: true }, (req, res) => {
+rota('POST', '/api/auth/logout', { publica: true, livre: true }, (req, res) => {
   const token = cookies(req).gv_sessao;
   if (token) db.prepare('DELETE FROM sessoes WHERE token = ?').run(token);
   res.setHeader('Set-Cookie', 'gv_sessao=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0');
   send(res, 200, { ok: true });
+});
+
+// Situação do sistema (bloqueio / licença) — pública para a tela de bloqueio
+rota('GET', '/api/status', { publica: true, livre: true }, (req, res) => {
+  send(res, 200, db.situacao());
 });
 
 // Armários
@@ -286,9 +302,13 @@ rota('POST', '/api/users/:id/role', { admin: true }, async (req, res, { params, 
   send(res, 200, { ok: true });
 });
 
+// ---------- Painel do Proprietário ----------
+const dono = require('./dono')({ rota, send, erro, lerCorpo, cookies, texto, conferirSenha, db });
+
 // ---------- servidor ----------
 
 function servirArquivo(req, res, pathname) {
+  if (pathname === '/proprietario' || pathname === '/proprietario/') pathname = '/proprietario.html';
   let arquivo = path.normalize(path.join(PUBLIC_DIR, pathname));
   if (!arquivo.startsWith(PUBLIC_DIR)) {
     res.writeHead(403);
@@ -318,6 +338,15 @@ const server = http.createServer(async (req, res) => {
         const m = url.pathname.match(r.re);
         if (!m) continue;
         const params = Object.fromEntries(r.nomes.map((n, i) => [n, decodeURIComponent(m[i + 1])]));
+        if (r.dono) {
+          if (!dono.ipPermitido(req)) return erro(res, 403, 'Acesso ao painel não permitido a partir deste endereço.');
+          if (!r.publica && !dono.sessaoValida(req)) return erro(res, 401, 'Entre com a senha do proprietário.');
+          return await r.fn(req, res, { params, url });
+        }
+        if (!r.livre) {
+          const sit = db.situacao();
+          if (sit.bloqueado) return send(res, 423, { erro: sit.mensagem, bloqueado: true, ...sit });
+        }
         const usuario = usuarioDaSessao(req);
         if (!r.publica && !usuario) return erro(res, 401, 'Não autenticado');
         if (r.admin && usuario.role !== 'admin')
@@ -343,9 +372,12 @@ if (require.main === module) {
     console.log('  Guarda Volumes HMP rodando!');
     console.log(`  Abra no navegador: http://localhost:${PORT}`);
     console.log(`  Banco de dados:    ${db.arquivo}`);
+    console.log(`  Painel do dono:    http://localhost:${PORT}/proprietario`);
+    if (!db.getConfig('dono_senha_hash'))
+      console.log('  ATENÇÃO: defina a senha do proprietário com: npm run dono -- senha SUA_SENHA');
     console.log('  Para parar: Ctrl + C');
     console.log('');
   });
 }
 
-module.exports = { server, tempoDeUso };
+module.exports = { server, tempoDeUso, hashSenha };
