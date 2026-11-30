@@ -379,7 +379,26 @@ if (require.main === module) {
     if (!db.getConfig('dono_senha_hash'))
       console.log('  ATENÇÃO: defina a senha do proprietário com: npm run dono -- senha SUA_SENHA');
     console.log('  Para parar: Ctrl + C');
+    console.log(`  Iniciado em ${new Date().toLocaleString('pt-BR')}`);
     console.log('');
+    // Arquivo com o número do processo, usado pelo parar.vbs e pelo iniciar.vbs
+    if (db.arquivo !== ':memory:') {
+      const pidFile = path.join(path.dirname(db.arquivo), 'servidor.pid');
+      fs.writeFileSync(pidFile, String(process.pid));
+      const limpar = () => {
+        try { if (fs.readFileSync(pidFile, 'utf8') === String(process.pid)) fs.unlinkSync(pidFile); } catch {}
+      };
+      process.on('exit', limpar);
+      for (const sinal of ['SIGINT', 'SIGTERM', 'SIGBREAK']) process.on(sinal, () => process.exit(0));
+    }
+  });
+  server.on('error', (e) => {
+    if (e.code === 'EADDRINUSE') {
+      console.error(`\n  A porta ${PORT} já está em uso: o sistema provavelmente já está rodando.`);
+      console.error(`  Abra http://localhost:${PORT} no navegador.\n`);
+      process.exit(1);
+    }
+    throw e;
   });
 }
 

@@ -20,7 +20,11 @@ arquivo local e o sistema funciona sem internet.
    Não é preciso instalar mais nada: o sistema não tem dependências.
 2. Baixe esta pasta (`guarda-volumes`) para o computador.
 3. Inicie o sistema:
-   - **Windows:** dê dois cliques em `iniciar.bat`.
+   - **Windows (recomendado):** dê dois cliques em **`ligar-inicio-automatico.vbs`**.
+     O sistema passa a rodar **escondido, sem a janela preta**, e inicia sozinho
+     sempre que o Windows ligar.
+   - **Windows, só desta vez:** dois cliques em `iniciar.vbs`, que também roda escondido.
+   - **Com a janela preta (para ver erros):** `iniciar.bat`.
    - **Qualquer sistema:** abra o terminal nesta pasta e rode `npm start`.
 4. Abra o navegador em **http://localhost:3000**.
 5. Defina a **senha do Painel do Proprietário** (só você deve saber):
@@ -29,7 +33,21 @@ arquivo local e o sistema funciona sem internet.
    **A primeira conta criada vira administradora e entra direto.** As contas
    seguintes ficam **aguardando aprovação** no Painel do Proprietário.
 
-Para parar o sistema, feche a janela do terminal ou aperte `Ctrl + C`.
+### Arquivos do Windows
+
+| Arquivo | O que faz |
+| --- | --- |
+| `ligar-inicio-automatico.vbs` | Inicia agora e sempre que o Windows ligar, escondido |
+| `desligar-inicio-automatico.vbs` | Para de iniciar sozinho com o Windows |
+| `iniciar.vbs` | Inicia escondido (se já estiver rodando, só abre o navegador) |
+| `parar.vbs` | Para o sistema |
+| `iniciar.bat` | Inicia com a janela preta visível, útil para ver erros |
+
+Rodando escondido, as mensagens do sistema ficam em `dados\servidor.log`.
+
+> **Evite instalar dentro do OneDrive** (por exemplo, na Área de Trabalho sincronizada).
+> A sincronização pode travar ou corromper o banco de dados. Prefira uma pasta como
+> `C:\guarda-volumes`.
 
 ### Usar em outros computadores da rede
 
