@@ -2,7 +2,7 @@
 // Uso: npm run testar-oracle   (não grava nada no banco local)
 import 'dotenv/config';
 import net from 'node:net';
-import { testOracle } from './functions.js';
+import { testOracle, findInstantClient } from './functions.js';
 
 const { ORACLE_HOST, ORACLE_PORT = '1521', ORACLE_SERVICE_NAME, ORACLE_USER, ORACLE_CLIENT_LIB_DIR } = process.env;
 
@@ -12,7 +12,10 @@ console.log(`  ORACLE_HOST         = ${ORACLE_HOST || '(vazio)'}`);
 console.log(`  ORACLE_PORT         = ${ORACLE_PORT}`);
 console.log(`  ORACLE_SERVICE_NAME = ${ORACLE_SERVICE_NAME || '(vazio)'}`);
 console.log(`  ORACLE_USER         = ${ORACLE_USER || '(vazio)'}`);
-console.log(`  modo                = ${ORACLE_CLIENT_LIB_DIR ? 'thick (Instant Client em ' + ORACLE_CLIENT_LIB_DIR + ')' : 'thin (Oracle 12c ou mais novo)'}`);
+const ic = findInstantClient();
+if (ic.found) console.log(`  Instant Client      = ENCONTRADO em ${ic.dir} (${ic.source === '.env' ? 'definido no .env' : 'achado automaticamente'})`);
+else if (ORACLE_CLIENT_LIB_DIR) console.log(`  Instant Client      = NÃO encontrado em ${ORACLE_CLIENT_LIB_DIR} (confira o caminho: precisa ter o arquivo oci.dll)`);
+else console.log('  Instant Client      = não encontrado (usando modo simples)');
 
 if (!ORACLE_HOST || !ORACLE_SERVICE_NAME || !ORACLE_USER) {
   console.log('\n[ERRO] Preencha ORACLE_HOST, ORACLE_SERVICE_NAME, ORACLE_USER e ORACLE_PASSWORD no arquivo .env');
@@ -52,7 +55,13 @@ if (r.oracle) {
 
 const err = r.patients?.error || '';
 if (/NJS-138|NJS-116|thin mode/i.test(err)) {
-  console.log('\nDica: seu Oracle é antigo (11g ou anterior). Instale o Oracle Instant Client e preencha ORACLE_CLIENT_LIB_DIR no .env.');
+  console.log('\nDica: este Oracle (ou a senha deste usuário) usa um padrão antigo e precisa do Oracle Instant Client.');
+  console.log('      Se outro sistema seu (ex.: Hops Sign) já conecta neste banco, ele tem um Instant Client instalado:');
+  console.log('      procure a pasta que contém o arquivo oci.dll e coloque em ORACLE_CLIENT_LIB_DIR no .env.');
+  console.log('      Ou instale o Instant Client 19 (Basic, Windows x64) em C:\\oracle — o sistema acha sozinho.');
+} else if (/DPI-1047|DPI-1072|cannot locate a 64-bit Oracle Client/i.test(err)) {
+  console.log('\nDica: o Instant Client encontrado não pôde ser carregado. Ele precisa ser 64 bits e o Visual C++ Redistributable x64 instalado:');
+  console.log('      https://aka.ms/vs/17/release/vc_redist.x64.exe');
 } else if (/ORA-12514|ORA-12505/.test(err)) {
   console.log('\nDica: o servidor respondeu, mas o ORACLE_SERVICE_NAME está errado. Peça o nome do serviço à TI.');
 } else if (/ORA-01017/.test(err)) {

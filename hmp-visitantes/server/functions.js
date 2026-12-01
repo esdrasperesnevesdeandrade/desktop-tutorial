@@ -14,6 +14,55 @@ function readSql(file) {
   return { sql, configured };
 }
 
+// Procura o Oracle Instant Client (oci.dll / libclntsh) no computador.
+// Ordem: ORACLE_CLIENT_LIB_DIR do .env, pastas do PATH, ORACLE_HOME e locais comuns no Windows.
+export function findInstantClient() {
+  const libName = process.platform === 'win32' ? 'oci.dll' : process.platform === 'darwin' ? 'libclntsh.dylib' : 'libclntsh.so';
+  const has = (dir) => { try { return dir && fs.existsSync(path.join(dir, libName)); } catch { return false; } };
+  const fromEnv = process.env.ORACLE_CLIENT_LIB_DIR;
+  if (fromEnv) return { dir: fromEnv, found: has(fromEnv), source: '.env' };
+
+  const candidates = [];
+  for (const d of (process.env.PATH || '').split(path.delimiter)) candidates.push([d, 'PATH']);
+  if (process.env.ORACLE_HOME) candidates.push([process.env.ORACLE_HOME, 'ORACLE_HOME'], [path.join(process.env.ORACLE_HOME, 'bin'), 'ORACLE_HOME']);
+  if (process.platform === 'win32') {
+    const roots = ['C:\\oracle', 'C:\\Oracle', 'C:\\', 'C:\\app', 'D:\\oracle', process.env.ProgramFiles, process.env['ProgramFiles(x86)']].filter(Boolean);
+    for (const root of roots) {
+      let entries = [];
+      try { entries = fs.readdirSync(root, { withFileTypes: true }); } catch { continue; }
+      for (const e of entries) {
+        if (!e.isDirectory() || !/instant|oracle|client/i.test(e.name)) continue;
+        const d = path.join(root, e.name);
+        candidates.push([d, 'busca'], [path.join(d, 'bin'), 'busca']);
+        try {
+          for (const sub of fs.readdirSync(d, { withFileTypes: true })) {
+            if (sub.isDirectory() && /instant|client|product|bin/i.test(sub.name)) candidates.push([path.join(d, sub.name), 'busca'], [path.join(d, sub.name, 'bin'), 'busca']);
+          }
+        } catch { /* ignora */ }
+      }
+    }
+  }
+  for (const [d, source] of candidates) if (has(d)) return { dir: d, found: true, source };
+  return { dir: null, found: false, source: null };
+}
+
+// Liga o modo "thick" (Instant Client) quando encontrado. Necessário para Oracle antigo
+// ou usuários com senha no padrão antigo (erro NJS-116 / verifier 0x939).
+let thickState = null;
+export function initThick(oracledb) {
+  if (thickState) return thickState;
+  const ic = findInstantClient();
+  if (!ic.found) { thickState = { mode: 'thin', ...ic }; return thickState; }
+  try {
+    oracledb.initOracleClient({ libDir: ic.dir });
+    thickState = { mode: 'thick', ...ic };
+  } catch (e) {
+    thickState = { mode: 'thin', ...ic, error: e.message };
+  }
+  return thickState;
+}
+export const oracleMode = () => thickState;
+
 export function oracleConfigured() {
   const { ORACLE_HOST, ORACLE_SERVICE_NAME, ORACLE_USER } = process.env;
   return !!(ORACLE_HOST && ORACLE_SERVICE_NAME && ORACLE_USER);
@@ -28,11 +77,7 @@ async function withOracle(fn) {
     throw new Error('Oracle não configurado. Preencha ORACLE_HOST, ORACLE_SERVICE_NAME, ORACLE_USER e ORACLE_PASSWORD no arquivo .env');
   }
   const oracledb = (await import('oracledb')).default;
-  // Oracle 11g ou anterior precisa do "Instant Client" (modo thick). Para 12c+ não precisa.
-  if (process.env.ORACLE_CLIENT_LIB_DIR && !oracledb.__thickInit) {
-    oracledb.initOracleClient({ libDir: process.env.ORACLE_CLIENT_LIB_DIR });
-    oracledb.__thickInit = true;
-  }
+  initThick(oracledb);
   const { ORACLE_HOST, ORACLE_PORT = '1521', ORACLE_SERVICE_NAME, ORACLE_USER, ORACLE_PASSWORD } = process.env;
   // Desiste em ORACLE_TIMEOUT segundos (padrão 15) em vez de ficar parado se a rede não alcança o servidor
   const timeout = Number(process.env.ORACLE_TIMEOUT || 15);
