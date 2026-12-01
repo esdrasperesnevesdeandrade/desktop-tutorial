@@ -4,8 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/lib/AuthContext';
 import { Loader2, CheckCircle2 } from "lucide-react";
 
 const EMPTY = { companion_name: '', companion_document: '', companion_relationship: '', companion_phone: '' };
@@ -14,20 +13,14 @@ const EMPTY = { companion_name: '', companion_document: '', companion_relationsh
 export default function CompanionDialog({ open, mode, patient, onClose, onSubmit, isLoading }) {
   const [form, setForm] = useState(EMPTY);
   const [found, setFound] = useState(false);
-  const [editedBy, setEditedBy] = useState('');
   const isEdit = mode === 'editar';
   const mv = isEdit ? patient?.companion_mv_data : null;
 
-  const { data: workers = [] } = useQuery({
-    queryKey: ['social-workers'],
-    queryFn: () => base44.entities.SocialWorker.list('name'),
-    enabled: !!open && isEdit,
-  });
+  const { user } = useAuth();
 
   useEffect(() => {
     if (!open) return;
     setFound(false);
-    setEditedBy(patient?.companion_edited_by || '');
     if (mode === 'editar' && patient) {
       setForm({
         companion_name: patient.companion_name || '',
@@ -79,7 +72,7 @@ export default function CompanionDialog({ open, mode, patient, onClose, onSubmit
             {mode === 'troca' && patient?.companion_name && <><br />Acompanhante atual: <b>{patient.companion_name}</b></>}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={(e) => { e.preventDefault(); onSubmit(isEdit ? { ...form, edited_by: editedBy } : form); }} className="space-y-4">
+        <form onSubmit={(e) => { e.preventDefault(); onSubmit(form); }} className="space-y-4">
           {mv && (
             <p className="text-xs rounded-md bg-blue-50 text-blue-800 px-3 py-2">
               Dados vindos da Portaria do MV. A correção fica salva neste sistema e é mantida nas próximas sincronizações
@@ -114,21 +107,11 @@ export default function CompanionDialog({ open, mode, patient, onClose, onSubmit
             </div>
           </div>
           {isEdit && (
-            <div>
-              <Label>Corrigido por (assistente social) *</Label>
-              <Select value={editedBy} onValueChange={setEditedBy}>
-                <SelectTrigger className="mt-1.5"><SelectValue placeholder="Selecione" /></SelectTrigger>
-                <SelectContent>
-                  {workers.filter(w => w.is_active !== false || w.name === editedBy).map(w => (
-                    <SelectItem key={w.id} value={w.name}>{w.name}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            <p className="text-xs text-slate-500">A correção ficará registrada em nome de <b>{user?.name}</b>.</p>
           )}
           <DialogFooter className="gap-2">
             <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" className="bg-teal-600 hover:bg-teal-700" disabled={isLoading || (isEdit && !editedBy)}>
+            <Button type="submit" className="bg-teal-600 hover:bg-teal-700" disabled={isLoading}>
               {isLoading && <Loader2 className="h-4 w-4 animate-spin" />}
               {mode === 'editar' ? 'Salvar correção' : mode === 'troca' ? 'Confirmar troca' : 'Registrar entrada'}
             </Button>

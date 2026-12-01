@@ -9,10 +9,11 @@ import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import {
   Hospital, Search, Users, UserCheck, BedDouble, Loader2,
-  UserCog, FileSignature, FolderOpen, BarChart3, FileText, RefreshCw, Stethoscope, ScrollText, HeartHandshake
+  UserCog, FileSignature, FolderOpen, BarChart3, FileText, RefreshCw, Stethoscope, ScrollText, UsersRound, LogOut
 } from "lucide-react";
 import PatientCard from "@/components/visitors/PatientCard";
 import NotificationBadge from "../components/NotificationBadge";
+import { useAuth } from "@/lib/AuthContext";
 
 const MENU = [
   { page: 'Patients', label: 'Pacientes', icon: Stethoscope },
@@ -21,13 +22,14 @@ const MENU = [
   { page: 'TermoAcompanhante', label: 'Termo', icon: FileSignature },
   { page: 'TermosSalvos', label: 'Termos Salvos', icon: FolderOpen },
   { page: 'DeclaracaoAcompanhante', label: 'Declaração', icon: ScrollText },
-  { page: 'AssistentesSociais', label: 'Assistentes Sociais', icon: HeartHandshake },
   { page: 'Dashboard', label: 'Dashboard', icon: BarChart3 },
   { page: 'Relatorios', label: 'Relatórios', icon: FileText },
   { page: 'SyncHistory', label: 'Sincronização', icon: RefreshCw },
 ];
 
 export default function Home() {
+  const { user, isAdmin, logout } = useAuth();
+  const menu = isAdmin ? [...MENU, { page: 'Usuarios', label: 'Usuários', icon: UsersRound }] : MENU;
   const [search, setSearch] = useState('');
   const [unit, setUnit] = useState('TODAS');
 
@@ -83,11 +85,20 @@ export default function Home() {
                 <p className="text-sm text-slate-500">Hospital Memorial de Pernambuco - HMP</p>
               </div>
             </div>
-            <NotificationBadge />
+            <div className="flex items-center gap-3">
+              <div className="text-right hidden sm:block">
+                <div className="text-sm font-medium text-slate-900">{user?.name}</div>
+                <div className="text-xs text-slate-500">{user?.role_label}</div>
+              </div>
+              <NotificationBadge />
+              <Button variant="outline" size="icon" title="Sair" onClick={logout}>
+                <LogOut className="h-5 w-5" />
+              </Button>
+            </div>
           </div>
 
           <nav className="mt-4 flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-            {MENU.map(({ page, label, icon: Icon }) => (
+            {menu.map(({ page, label, icon: Icon }) => (
               <Link key={page} to={createPageUrl(page)}>
                 <Button variant="outline" size="sm" className="gap-1.5 whitespace-nowrap hover:border-teal-300 hover:text-teal-700">
                   <Icon className="h-4 w-4" />

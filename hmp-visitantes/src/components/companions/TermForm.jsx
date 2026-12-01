@@ -7,16 +7,17 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Search, Loader2 } from "lucide-react";
 import SignaturePad from "./SignaturePad";
 import { AUTHORIZATION_REASONS } from "./companionPrint";
 import { useAppConfig } from "@/components/useAppConfig";
+import { useAuth } from '@/lib/AuthContext';
+import SignerCard from './SignerCard';
 
 export const EMPTY_TERM = {
   patient_id: '', patient_name: '', patient_code: '', attendance_number: '', room: '', unit: '',
   companion_name: '', companion_document: '', companion_relationship: '', companion_phone: '',
-  authorization_reason: '', other_reason: '', will_exchange: 'nao', social_worker: '', signature_data: '',
+  authorization_reason: '', other_reason: '', will_exchange: 'nao', signature_data: '',
 };
 
 // Formulário do termo, usado para criar (TermoAcompanhante) e editar (TermosSalvos)
@@ -26,18 +27,13 @@ export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isL
   const [registerCompanion, setRegisterCompanion] = useState(!initial?.id);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
   const fromMv = useAppConfig().companionsSource === 'mv';
+  const { canSign } = useAuth();
 
   const { data: patients = [] } = useQuery({
     queryKey: ['patients'],
     queryFn: () => base44.entities.Patient.list('-created_date', 1000),
   });
 
-  const { data: workers = [] } = useQuery({
-    queryKey: ['social-workers'],
-    queryFn: () => base44.entities.SocialWorker.list('name'),
-  });
-
-  const activeWorkers = workers.filter(w => w.is_active !== false || w.id === form.social_worker);
 
   const matches = useMemo(() => {
     const q = patientSearch.trim().toLowerCase();
@@ -61,7 +57,7 @@ export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isL
     setPatientSearch('');
   };
 
-  const valid = form.patient_id && form.companion_name && form.authorization_reason && form.social_worker && form.signature_data
+  const valid = (initial?.id || canSign) && form.patient_id && form.companion_name && form.authorization_reason && form.signature_data
     && (form.authorization_reason !== 'Outro' || form.other_reason);
 
   const submit = (e) => {
@@ -154,15 +150,13 @@ export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isL
       </section>
 
       <section className="space-y-3">
-        <h3 className="font-semibold text-slate-900">4. Assistente social responsável *</h3>
-        <Select value={form.social_worker} onValueChange={(v) => set('social_worker', v)}>
-          <SelectTrigger><SelectValue placeholder={activeWorkers.length ? 'Selecione' : 'Cadastre uma assistente social primeiro'} /></SelectTrigger>
-          <SelectContent>
-            {activeWorkers.map(w => (
-              <SelectItem key={w.id} value={w.id}>{w.name}{w.cress ? ` — CRESS ${w.cress}` : ''}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <h3 className="font-semibold text-slate-900">4. Assistente social responsável</h3>
+        {initial?.id ? (
+          <p className="text-sm text-slate-600">
+            Assinado por <b>{initial.social_worker_name || '-'}</b>{initial.social_worker_cress ? ` — CRESS ${initial.social_worker_cress}` : ''}.
+            A assinatura original não muda ao editar.
+          </p>
+        ) : <SignerCard />}
       </section>
 
       <section className="space-y-3">
@@ -179,7 +173,7 @@ export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isL
       </div>
       {!valid && (
         <p className="text-xs text-slate-500 text-right">
-          Para salvar: paciente, nome do acompanhante, motivo, assistente social e assinatura.
+          Para salvar: paciente, nome do acompanhante, motivo e assinatura do acompanhante (e você precisa ter assinatura cadastrada).
         </p>
       )}
     </form>

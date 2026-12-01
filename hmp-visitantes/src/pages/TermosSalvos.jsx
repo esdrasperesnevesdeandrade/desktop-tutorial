@@ -15,7 +15,6 @@ import PageHeader from "@/components/PageHeader";
 import TermForm from "@/components/companions/TermForm";
 import { printTerm, formatDateTime } from "@/components/companions/companionPrint";
 
-const findWorker = (workers, ref) => workers.find(w => w.id === ref || w.name === ref);
 
 export default function TermosSalvos() {
   const queryClient = useQueryClient();
@@ -30,10 +29,6 @@ export default function TermosSalvos() {
     queryFn: () => base44.entities.CompanionTerm.list('-created_date', 2000),
   });
 
-  const { data: workers = [] } = useQuery({
-    queryKey: ['social-workers'],
-    queryFn: () => base44.entities.SocialWorker.list('name'),
-  });
 
   const updateTerm = useMutation({
     mutationFn: ({ id, data }) => base44.entities.CompanionTerm.update(id, data),
@@ -116,7 +111,6 @@ export default function TermosSalvos() {
                   <tr><td colSpan={6} className="text-center text-slate-500 py-12">Nenhum termo encontrado</td></tr>
                 )}
                 {filtered.map(t => {
-                  const w = findWorker(workers, t.social_worker);
                   return (
                     <tr key={t.id} className="border-t border-slate-100 hover:bg-slate-50/60">
                       <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{formatDateTime(t.signed_at || t.created_date)}</td>
@@ -132,11 +126,11 @@ export default function TermosSalvos() {
                         <span className="line-clamp-2">{t.authorization_reason === 'Outro' ? t.other_reason : t.authorization_reason}</span>
                         {t.will_exchange === 'sim' && <Badge className="bg-blue-100 text-blue-700 border-0 mt-1">Com troca</Badge>}
                       </td>
-                      <td className="px-4 py-3 text-slate-600">{w?.name || t.social_worker || '-'}</td>
+                      <td className="px-4 py-3 text-slate-600">{t.social_worker_name || '-'}</td>
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1">
                           <Button variant="ghost" size="icon" title="Visualizar" onClick={() => setViewing(t)}><Eye className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" title="Imprimir / gerar PDF" onClick={() => printTerm(t, w)}><Printer className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" title="Imprimir / gerar PDF" onClick={() => printTerm(t)}><Printer className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" title="Editar" onClick={() => setEditing(t)}><Pencil className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" title="Excluir"
                             onClick={() => { if (confirm(`Excluir o termo de ${t.companion_name}? Esta ação não pode ser desfeita.`)) deleteTerm.mutate(t.id); }}>
@@ -157,7 +151,6 @@ export default function TermosSalvos() {
         <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>Termo de Acompanhante</DialogTitle></DialogHeader>
           {viewing && (() => {
-            const w = findWorker(workers, viewing.social_worker);
             return (
               <div className="space-y-4 text-sm">
                 <Info title="Paciente" rows={[
@@ -171,9 +164,17 @@ export default function TermosSalvos() {
                 <Info title="Autorização" rows={[
                   ['Motivo', viewing.authorization_reason === 'Outro' ? `Outro: ${viewing.other_reason}` : viewing.authorization_reason],
                   ['Troca de acompanhantes', viewing.will_exchange === 'sim' ? 'Sim' : 'Não'],
-                  ['Assistente social', w ? `${w.name}${w.cress ? ` — CRESS ${w.cress}` : ''}` : viewing.social_worker],
+                  ['Assinado por', `${viewing.social_worker_name || '-'}${viewing.social_worker_cress ? ` — CRESS ${viewing.social_worker_cress}` : ''}`],
                   ['Assinado em', formatDateTime(viewing.signed_at || viewing.created_date)],
                 ]} />
+                {viewing.social_worker_signature_url && (
+                  <div>
+                    <div className="text-xs font-semibold text-slate-500 uppercase mb-1">Assinatura do Serviço Social</div>
+                    <div className="rounded-lg border bg-white p-2 flex justify-center">
+                      <img src={viewing.social_worker_signature_url} alt="Assinatura e carimbo" className="max-h-28 object-contain" />
+                    </div>
+                  </div>
+                )}
                 {viewing.signature_data && (
                   <div>
                     <div className="text-xs font-semibold text-slate-500 uppercase mb-1">Assinatura do acompanhante</div>
@@ -186,7 +187,7 @@ export default function TermosSalvos() {
                   <Button variant="outline" className="gap-1.5" onClick={() => { setEditing(viewing); setViewing(null); }}>
                     <Pencil className="h-4 w-4" /> Editar
                   </Button>
-                  <Button className="bg-teal-600 hover:bg-teal-700 gap-1.5" onClick={() => printTerm(viewing, w)}>
+                  <Button className="bg-teal-600 hover:bg-teal-700 gap-1.5" onClick={() => printTerm(viewing)}>
                     <Printer className="h-4 w-4" /> Imprimir
                   </Button>
                 </div>

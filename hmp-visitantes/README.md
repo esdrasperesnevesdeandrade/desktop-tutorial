@@ -87,7 +87,7 @@ usa **Corrigir dados** nas telas Acompanhantes ou Gerenciar Acompanhantes e info
 | Termo do Acompanhante | `/TermoAcompanhante` | Preencher e assinar o termo na tela |
 | Termos Salvos | `/TermosSalvos` | Ver, editar, imprimir/PDF e excluir termos |
 | Declaração | `/DeclaracaoAcompanhante` | Gerar, editar, reimprimir e excluir declarações |
-| Assistentes Sociais | `/AssistentesSociais` | Cadastro com assinatura |
+| Usuários (admin) | `/Usuarios` | Aprovar cadastros, perfis e imagem da assinatura + carimbo |
 | Dashboard | `/Dashboard` | Indicadores e gráficos |
 | Relatórios | `/Relatorios` | Visitas, acompanhantes e termos — imprimir e exportar CSV |
 | Notificações | `/Notificacoes` | Alertas |
@@ -97,7 +97,17 @@ usa **Corrigir dados** nas telas Acompanhantes ou Gerenciar Acompanhantes e info
 
 Os dados locais ficam em `data/` (banco) e `uploads/` (imagens de assinatura). Faça cópia dessas duas pastas.
 
-## Observação
+## Login, usuários e assinaturas
 
-Esta versão **não tem login**: qualquer pessoa com acesso ao endereço usa o sistema.
-Rode apenas na rede interna do hospital.
+- Na tela de login, cada pessoa usa **Criar conta** (nome, função, CRESS, usuário e senha).
+- **A primeira conta criada vira o administrador** e já entra direto. As demais ficam *aguardando aprovação*.
+- O administrador abre **Usuários** (menu da Home) para aprovar ou recusar cadastros, trocar perfil e CRESS,
+  definir nova senha, desativar ou excluir, e **enviar a imagem PNG da assinatura com carimbo** de cada assistente social.
+- **Ao assinar termos e declarações não se escolhe a profissional**: o documento é assinado pela assistente social logada,
+  com a imagem cadastrada. Quem não tem assinatura cadastrada não consegue emitir.
+- O documento guarda uma cópia da assinatura do momento em que foi assinado. Trocar a imagem depois não altera termos antigos.
+- Correções de dados do acompanhante ficam registradas em nome de quem está logado.
+
+Dica para a imagem: PNG com **fundo transparente**, recortado rente à assinatura + carimbo.
+
+Rode o sistema apenas na rede interna do hospital.

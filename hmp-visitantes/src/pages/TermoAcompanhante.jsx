@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,17 +12,12 @@ import TermForm, { EMPTY_TERM } from "@/components/companions/TermForm";
 import { printTerm, HOSPITAL_NAME } from "@/components/companions/companionPrint";
 import { toBrasiliaISOString } from '@/components/utils/timezone';
 
-const findWorker =(workers, ref) => workers.find(w => w.id === ref || w.name === ref);
 
 export default function TermoAcompanhante() {
   const queryClient = useQueryClient();
   const [saved, setSaved] = useState(null);
   const [formKey, setFormKey] = useState(0);
 
-  const { data: workers = [] } = useQuery({
-    queryKey: ['social-workers'],
-    queryFn: () => base44.entities.SocialWorker.list('name'),
-  });
 
   const createTerm = useMutation({
     mutationFn: async ({ form, registerCompanion }) => {
@@ -83,7 +78,7 @@ export default function TermoAcompanhante() {
               <p className="text-slate-500 mt-1">{saved.companion_name} — acompanhante de {saved.patient_name}</p>
             </div>
             <div className="flex flex-wrap justify-center gap-2">
-              <Button className="bg-teal-600 hover:bg-teal-700 gap-1.5" onClick={() => printTerm(saved, findWorker(workers, saved.social_worker))}>
+              <Button className="bg-teal-600 hover:bg-teal-700 gap-1.5" onClick={() => printTerm(saved)}>
                 <Printer className="h-4 w-4" /> Imprimir / gerar PDF
               </Button>
               <Button variant="outline" className="gap-1.5" onClick={newTerm}>

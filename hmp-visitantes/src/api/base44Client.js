@@ -9,6 +9,10 @@ async function request(method, url, body) {
   });
   const text = await res.text();
   const data = text ? JSON.parse(text) : null;
+  if (res.status === 401 && !url.startsWith('/api/auth/')) {
+    // Sessão expirou ou não existe: avisa o AuthContext para mostrar a tela de login
+    window.dispatchEvent(new Event('hmp:unauthorized'));
+  }
   if (!res.ok) {
     const err = new Error(data?.error || `Erro ${res.status}`);
     err.status = res.status;
@@ -65,8 +69,23 @@ export const base44 = {
 
   auth: {
     me: () => request('GET', '/api/me'),
-    logout: () => {},
-    redirectToLogin: () => {},
+    login: (username, password) => request('POST', '/api/auth/login', { username, password }),
+    register: (data) => request('POST', '/api/auth/register', data),
+    logout: () => request('POST', '/api/auth/logout'),
+    changePassword: (password) => request('POST', '/api/me/password', { password }),
+    redirectToLogin: () => window.dispatchEvent(new Event('hmp:unauthorized')),
+  },
+
+  users: {
+    list: () => request('GET', '/api/users'),
+    update: (id, data) => request('PUT', `/api/users/${id}`, data),
+    delete: (id) => request('DELETE', `/api/users/${id}`),
+    uploadSignature: (id, file) => {
+      const form = new FormData();
+      form.append('file', file);
+      return request('POST', `/api/users/${id}/signature`, form);
+    },
+    removeSignature: (id) => request('DELETE', `/api/users/${id}/signature`),
   },
 
   appLogs: {

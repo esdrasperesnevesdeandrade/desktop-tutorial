@@ -28,7 +28,7 @@ export function useCompanionActions() {
 
   const save = useMutation({
     mutationFn: async ({ patient, mode, data }) => {
-      const { edited_by, ...fields } = data;
+      const fields = data;
       if (mode === 'editar') {
         // Correção manual (ex.: dados incompletos vindos do MV). Fica guardada e é
         // reaplicada a cada sincronização enquanto o acompanhante for o mesmo.
@@ -36,7 +36,6 @@ export function useCompanionActions() {
           ...fields,
           has_companion: true,
           companion_overrides: fields,
-          companion_edited_by: edited_by || '',
           companion_edited_at: new Date().toISOString(),
         });
         return mode;

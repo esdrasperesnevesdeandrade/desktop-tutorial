@@ -5,9 +5,10 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
+// Usuários NÃO ficam aqui: têm tabela própria em auth.js (com senha criptografada).
 const ENTITIES = [
   'AdminSettings', 'CompanionDeclaration', 'CompanionLog', 'CompanionTerm', 'Notification',
-  'Patient', 'SectorVisitorLog', 'SocialWorker', 'SyncHistory', 'User', 'VisitLog', 'Visitor',
+  'Patient', 'SectorVisitorLog', 'SyncHistory', 'VisitLog', 'Visitor',
 ];
 
 const dbFile = path.resolve(process.env.DB_FILE || './data/hmp.db');
@@ -87,4 +88,4 @@ export function remove(name, id) {
   return r.changes > 0;
 }
 
-export { dbFile };
+export { dbFile, db as rawDb };

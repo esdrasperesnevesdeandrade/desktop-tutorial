@@ -31,6 +31,14 @@ export const formatDate = (iso) => {
   return d.toLocaleDateString('pt-BR');
 };
 
+// Assinatura (imagem com carimbo) gravada no documento no momento em que foi assinado
+const abs = (url) => (url && url.startsWith('/') ? `${window.location.origin}${url}` : url);
+const signerBlock = (doc) => {
+  const img = doc.social_worker_signature_url;
+  return `${img ? `<img src="${esc(abs(img))}" style="height:95px" />` : '<div style="height:70px"></div>'}
+    <div class="line">${esc(doc.social_worker_name || '')}<br/>Assistente Social${doc.social_worker_cress ? ` — CRESS ${esc(doc.social_worker_cress)}` : ''}</div>`;
+};
+
 function openPrint(title, body, extraCss = '') {
   const w = window.open('', '', 'width=900,height=1000');
   if (!w) {
@@ -97,7 +105,7 @@ export function printCompanionLabel(patient, cfg = {}) {
 }
 
 // Termo de autorização de acompanhante assinado
-export function printTerm(term, socialWorker) {
+export function printTerm(term) {
   const reason = term.authorization_reason === 'Outro' && term.other_reason
     ? `Outro: ${term.other_reason}` : term.authorization_reason;
   const body = `
@@ -145,8 +153,7 @@ export function printTerm(term, socialWorker) {
         <div class="line">${esc(term.companion_name)}<br/>Acompanhante</div>
       </div>
       <div class="sig">
-        ${socialWorker?.signature_url ? `<img src="${esc(socialWorker.signature_url)}" />` : '<div style="height:70px"></div>'}
-        <div class="line">${esc(socialWorker?.name || term.social_worker || '')}<br/>Assistente Social${socialWorker?.cress ? ` — CRESS ${esc(socialWorker.cress)}` : ''}</div>
+        ${signerBlock(term)}
       </div>
     </div>
     <div class="foot">Assinado em ${formatDateTime(term.signed_at || term.created_date)}</div>`;
@@ -154,7 +161,7 @@ export function printTerm(term, socialWorker) {
 }
 
 // Declaração de acompanhamento (comprovante de que a pessoa acompanhou o paciente)
-export function printDeclaration(d, socialWorker) {
+export function printDeclaration(d) {
   const periodo = d.end_date
     ? `no período de <b>${formatDate(d.start_date)}</b> a <b>${formatDate(d.end_date)}</b>`
     : `desde <b>${formatDate(d.start_date)}</b> até a presente data`;
@@ -171,8 +178,7 @@ export function printDeclaration(d, socialWorker) {
     <p style="text-align:right;margin-top:30px">Recife, ${new Date().toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })}.</p>
     <div class="sigs" style="justify-content:center">
       <div class="sig" style="max-width:320px">
-        ${socialWorker?.signature_url ? `<img src="${esc(socialWorker.signature_url)}" />` : '<div style="height:70px"></div>'}
-        <div class="line">${esc(socialWorker?.name || '')}<br/>Assistente Social${socialWorker?.cress ? ` — CRESS ${esc(socialWorker.cress)}` : ''}</div>
+        ${signerBlock(d)}
       </div>
     </div>`;
   openPrint(`Declaração - ${d.companion_name}`, body);

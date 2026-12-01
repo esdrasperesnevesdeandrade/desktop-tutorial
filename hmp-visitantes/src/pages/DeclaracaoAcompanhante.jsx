@@ -5,11 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { FileText, Plus, Search, Printer, Pencil, Trash2, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
+import SignerCard from "@/components/companions/SignerCard";
+import { useAuth } from "@/lib/AuthContext";
 import { printDeclaration, formatDate, formatDateTime } from "@/components/companions/companionPrint";
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -17,10 +18,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 const EMPTY = {
   patient_id: '', patient_name: '', room: '', unit: '',
   companion_name: '', companion_document: '', relationship: '',
-  start_date: today(), end_date: '', hours: '', purpose: '', social_worker: '',
+  start_date: today(), end_date: '', hours: '', purpose: '',
 };
 
-const findWorker = (workers, ref) => workers.find(w => w.id === ref || w.name === ref);
 
 export default function DeclaracaoAcompanhante() {
   const queryClient = useQueryClient();
@@ -29,6 +29,7 @@ export default function DeclaracaoAcompanhante() {
   const [form, setForm] = useState(EMPTY);
   const [patientSearch, setPatientSearch] = useState('');
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const { canSign } = useAuth();
 
   const { data: declarations = [], isLoading } = useQuery({
     queryKey: ['companion-declarations'],
@@ -37,10 +38,6 @@ export default function DeclaracaoAcompanhante() {
   const { data: patients = [] } = useQuery({
     queryKey: ['patients'],
     queryFn: () => base44.entities.Patient.list('-created_date', 1000),
-  });
-  const { data: workers = [] } = useQuery({
-    queryKey: ['social-workers'],
-    queryFn: () => base44.entities.SocialWorker.list('name'),
   });
 
   const saveMut = useMutation({
@@ -52,7 +49,7 @@ export default function DeclaracaoAcompanhante() {
       toast.success(editing?.id ? 'Declaração atualizada' : 'Declaração gerada');
       const doc = { ...form, ...saved };
       setEditing(null);
-      printDeclaration(doc, findWorker(workers, doc.social_worker));
+      printDeclaration(doc);
     },
     onError: (e) => toast.error(`Erro: ${e.message}`),
   });
@@ -63,7 +60,7 @@ export default function DeclaracaoAcompanhante() {
   });
 
   const open = (d) => {
-    setForm(d ? { ...EMPTY, ...d } : { ...EMPTY, social_worker: workers.find(w => w.is_active !== false)?.id || '' });
+    setForm(d ? { ...EMPTY, ...d } : EMPTY);
     setPatientSearch('');
     setEditing(d || {});
   };
@@ -136,7 +133,6 @@ export default function DeclaracaoAcompanhante() {
                   <tr><td colSpan={6} className="text-center text-slate-500 py-12">Nenhuma declaração gerada</td></tr>
                 )}
                 {filtered.map(d => {
-                  const w = findWorker(workers, d.social_worker);
                   return (
                     <tr key={d.id} className="border-t border-slate-100 hover:bg-slate-50/60">
                       <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{formatDateTime(d.created_date)}</td>
@@ -146,10 +142,10 @@ export default function DeclaracaoAcompanhante() {
                       </td>
                       <td className="px-4 py-3 text-slate-700">{d.patient_name}<div className="text-xs text-slate-500">Leito {d.room} • {d.unit}</div></td>
                       <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{formatDate(d.start_date)} — {d.end_date ? formatDate(d.end_date) : 'atual'}</td>
-                      <td className="px-4 py-3 text-slate-600">{w?.name || '-'}</td>
+                      <td className="px-4 py-3 text-slate-600">{d.social_worker_name || '-'}</td>
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1">
-                          <Button variant="ghost" size="icon" title="Imprimir / gerar PDF" onClick={() => printDeclaration(d, w)}><Printer className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" title="Imprimir / gerar PDF" onClick={() => printDeclaration(d)}><Printer className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" title="Editar" onClick={() => open(d)}><Pencil className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" title="Excluir"
                             onClick={() => { if (confirm(`Excluir a declaração de ${d.companion_name}?`)) deleteMut.mutate(d.id); }}>
@@ -202,20 +198,16 @@ export default function DeclaracaoAcompanhante() {
               <div><Label>Horário (opcional)</Label><Input className="mt-1.5" value={form.hours} onChange={(e) => set('hours', e.target.value)} placeholder="Ex: 07h às 19h" /></div>
               <div><Label>Finalidade (opcional)</Label><Input className="mt-1.5" value={form.purpose} onChange={(e) => set('purpose', e.target.value)} placeholder="Ex: apresentar ao empregador" /></div>
               <div className="sm:col-span-2">
-                <Label>Assistente social que assina *</Label>
-                <Select value={form.social_worker} onValueChange={(v) => set('social_worker', v)}>
-                  <SelectTrigger className="mt-1.5"><SelectValue placeholder="Selecione" /></SelectTrigger>
-                  <SelectContent>
-                    {workers.filter(w => w.is_active !== false || w.id === form.social_worker).map(w => (
-                      <SelectItem key={w.id} value={w.id}>{w.name}{w.cress ? ` — CRESS ${w.cress}` : ''}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                {editing?.id ? (
+                  <p className="text-sm text-slate-600">
+                    Assinada por <b>{editing.social_worker_name || '-'}</b>. A assinatura original não muda ao editar.
+                  </p>
+                ) : <SignerCard />}
               </div>
             </div>
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancelar</Button>
-              <Button type="submit" className="bg-teal-600 hover:bg-teal-700 gap-1.5" disabled={saveMut.isPending || !form.social_worker}>
+              <Button type="submit" className="bg-teal-600 hover:bg-teal-700 gap-1.5" disabled={saveMut.isPending || (!editing?.id && !canSign)}>
                 {saveMut.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Printer className="h-4 w-4" />}
                 {editing?.id ? 'Salvar e imprimir' : 'Gerar e imprimir'}
               </Button>
