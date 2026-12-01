@@ -34,3 +34,6 @@ base44/.app.jsonc
 data/
 uploads/
 .env.local
+
+# O modelo de configuração deve ir para o repositório
+!.env.example
