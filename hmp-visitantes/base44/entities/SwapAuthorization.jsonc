@@ -1,0 +1,21 @@
+{
+  "name": "SwapAuthorization",
+  "type": "object",
+  "properties": {
+    "scope": { "type": "string", "enum": ["unidade", "leito", "paciente"], "description": "Abrangência: enfermaria inteira, um leito ou um paciente (atendimento)" },
+    "unit": { "type": "string", "description": "Enfermaria/unidade" },
+    "room": { "type": "string", "description": "Leito (quando scope = leito)" },
+    "patient_id": { "type": "string", "description": "Paciente (quando scope = paciente)" },
+    "patient_code": { "type": "string", "description": "Atendimento do paciente" },
+    "patient_name": { "type": "string", "description": "Nome do paciente" },
+    "reason": { "type": "string", "description": "Motivo da autorização (visível só para o Serviço Social)" },
+    "active": { "type": "boolean", "default": true },
+    "authorized_by": { "type": "string" },
+    "authorized_by_cress": { "type": "string" },
+    "authorized_at": { "type": "string", "format": "date-time" },
+    "revoked_by": { "type": "string" },
+    "revoked_at": { "type": "string", "format": "date-time" },
+    "revoke_note": { "type": "string" }
+  },
+  "required": ["scope", "reason"]
+}

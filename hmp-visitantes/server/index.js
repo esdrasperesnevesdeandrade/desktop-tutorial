@@ -161,14 +161,61 @@ const signer = (u) => ({
 });
 const canSign = (u) => auth.publicUser(u).can_sign;
 
+// Autorizações de troca de acompanhante: só Serviço Social/admin criam e veem o motivo
+const SOCIAL = (u) => ['assistente_social', 'admin'].includes(u?.role);
+const AUTH_ENTITY = 'SwapAuthorization';
+const hideReason = (rec, u) => (SOCIAL(u) ? rec : (({ reason, ...rest }) => rest)(rec));
+
 app.get('/api/entities/:name', entity, (req, res) => {
   const { sort, limit, skip, q } = req.query;
-  res.json(db.list(req.params.name, { sort, limit, skip, query: q ? JSON.parse(q) : undefined }));
+  let list = db.list(req.params.name, { sort, limit, skip, query: q ? JSON.parse(q) : undefined });
+  if (req.params.name === AUTH_ENTITY) list = list.map(r => hideReason(r, req.user));
+  res.json(list);
 });
 
 app.get('/api/entities/:name/:id', entity, (req, res) => {
   const rec = db.get(req.params.name, req.params.id);
-  rec ? res.json(rec) : res.status(404).json({ error: 'Não encontrado' });
+  if (!rec) return res.status(404).json({ error: 'Não encontrado' });
+  res.json(req.params.name === AUTH_ENTITY ? hideReason(rec, req.user) : rec);
+});
+
+// Autorizações de troca: regras próprias (motivo obrigatório, autor gravado pelo servidor)
+app.post(`/api/entities/${AUTH_ENTITY}`, (req, res) => {
+  if (!SOCIAL(req.user)) return res.status(403).json({ error: 'Só o Serviço Social pode autorizar troca de acompanhante' });
+  const b = req.body || {};
+  if (!String(b.reason || '').trim()) return res.status(400).json({ error: 'Informe o motivo da autorização' });
+  if (!['unidade', 'leito', 'paciente'].includes(b.scope)) return res.status(400).json({ error: 'Tipo de autorização inválido' });
+  res.status(201).json(db.create(AUTH_ENTITY, {
+    scope: b.scope, unit: b.unit || '', room: b.room || '',
+    patient_id: b.patient_id || '', patient_code: b.patient_code || '', patient_name: b.patient_name || '',
+    reason: String(b.reason).trim(), active: true,
+    authorized_by: req.user.name, authorized_by_cress: req.user.cress || '', authorized_by_username: req.user.username,
+    authorized_at: new Date().toISOString(),
+  }));
+});
+app.put(`/api/entities/${AUTH_ENTITY}/:id`, (req, res) => {
+  if (!SOCIAL(req.user)) return res.status(403).json({ error: 'Só o Serviço Social pode alterar autorizações' });
+  const cur = db.get(AUTH_ENTITY, req.params.id);
+  if (!cur) return res.status(404).json({ error: 'Não encontrado' });
+  const b = req.body || {};
+  const data = {};
+  if (b.reason !== undefined) {
+    if (!String(b.reason).trim()) return res.status(400).json({ error: 'O motivo não pode ficar vazio' });
+    data.reason = String(b.reason).trim();
+    data.edited_by = req.user.name; data.edited_at = new Date().toISOString();
+  }
+  if (b.active === false && cur.active !== false) {
+    data.active = false; data.revoked_by = req.user.name; data.revoked_at = new Date().toISOString();
+    data.revoke_note = String(b.revoke_note || '').trim();
+  }
+  if (b.active === true && cur.active === false) {
+    data.active = true; data.revoked_by = ''; data.revoked_at = ''; data.revoke_note = '';
+  }
+  res.json(db.update(AUTH_ENTITY, cur.id, data));
+});
+app.delete(`/api/entities/${AUTH_ENTITY}/:id`, (req, res) => {
+  if (req.user.role !== 'admin') return res.status(403).json({ error: 'Para manter o registro, autorizações não são apagadas; use Revogar' });
+  db.remove(AUTH_ENTITY, req.params.id) ? res.json({ success: true }) : res.status(404).json({ error: 'Não encontrado' });
 });
 
 app.post('/api/entities/:name', entity, (req, res) => {

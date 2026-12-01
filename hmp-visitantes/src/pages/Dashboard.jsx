@@ -4,7 +4,7 @@ import { base44 } from '@/api/base44Client';
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { BarChart3, BedDouble, Users, UserCheck, FileSignature, LogIn, Loader2 } from "lucide-react";
+import { BarChart3, BedDouble, UserCheck, Loader2 } from "lucide-react";
 import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, PieChart, Pie, Cell, Legend,
 } from 'recharts';
@@ -63,10 +63,7 @@ export default function Dashboard() {
 
   const stats = [
     { label: 'Pacientes internados', value: internados.length, icon: BedDouble, color: 'from-teal-500 to-teal-600' },
-    { label: 'Visitantes presentes', value: visitors.filter(v => v.is_checked_in).length, icon: Users, color: 'from-amber-500 to-amber-600' },
     { label: 'Com acompanhante', value: internados.filter(p => p.has_companion).length, icon: UserCheck, color: 'from-blue-500 to-blue-600' },
-    { label: 'Visitas no período', value: periodCheckins.length, icon: LogIn, color: 'from-emerald-500 to-emerald-600' },
-    { label: 'Termos no período', value: periodTerms.length, icon: FileSignature, color: 'from-purple-500 to-purple-600' },
   ];
 
   return (
@@ -83,7 +80,7 @@ export default function Dashboard() {
           <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-teal-600" /></div>
         ) : (
           <>
-            <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 gap-4">
               {stats.map(({ label, value, icon: Icon, color }) => (
                 <Card key={label} className="p-4 border-0 shadow-md">
                   <div className={`h-10 w-10 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center shadow mb-3`}>

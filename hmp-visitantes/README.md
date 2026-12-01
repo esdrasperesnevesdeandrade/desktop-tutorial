@@ -84,9 +84,10 @@ usa **Corrigir dados** nas telas Acompanhantes ou Gerenciar Acompanhantes e info
 | Visitantes do Paciente | `/PatientVisitors?patientId=` | Visitantes (até 3), entrada/saída, crachá, visita extra |
 | Acompanhantes | `/Acompanhantes` | Acompanhante de cada leito, etiqueta e **Corrigir dados** |
 | Gerenciar Acompanhantes | `/GerenciarAcompanhantes` | Lista, impressão e histórico de entradas/trocas/saídas |
+| Acompanhamento | `/Acompanhamento` | Só os pacientes com troca de acompanhante autorizada (sem o motivo) |
+| Autorizações de Troca | `/AutorizacoesTroca` | Serviço Social autoriza por enfermaria, leito ou paciente, com motivo obrigatório |
 | Termo do Acompanhante | `/TermoAcompanhante` | Preencher e assinar o termo na tela |
 | Termos Salvos | `/TermosSalvos` | Ver, editar, imprimir/PDF e excluir termos |
-| Declaração | `/DeclaracaoAcompanhante` | Gerar, editar, reimprimir e excluir declarações |
 | Usuários (admin) | `/Usuarios` | Aprovar cadastros, perfis e imagem da assinatura + carimbo |
 | Dashboard | `/Dashboard` | Indicadores e gráficos |
 | Relatórios | `/Relatorios` | Visitas, acompanhantes e termos — imprimir e exportar CSV |

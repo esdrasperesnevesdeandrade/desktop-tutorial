@@ -47,9 +47,10 @@
  *
  * The mainPage value must match a key in the PAGES object exactly.
  */
+import Acompanhamento from './pages/Acompanhamento';
 import Acompanhantes from './pages/Acompanhantes';
+import AutorizacoesTroca from './pages/AutorizacoesTroca';
 import Dashboard from './pages/Dashboard';
-import DeclaracaoAcompanhante from './pages/DeclaracaoAcompanhante';
 import GerenciarAcompanhantes from './pages/GerenciarAcompanhantes';
 import Home from './pages/Home';
 import Notificacoes from './pages/Notificacoes';
@@ -63,9 +64,10 @@ import Usuarios from './pages/Usuarios';
 
 
 export const PAGES = {
+    "Acompanhamento": Acompanhamento,
     "Acompanhantes": Acompanhantes,
+    "AutorizacoesTroca": AutorizacoesTroca,
     "Dashboard": Dashboard,
-    "DeclaracaoAcompanhante": DeclaracaoAcompanhante,
     "GerenciarAcompanhantes": GerenciarAcompanhantes,
     "Home": Home,
     "Notificacoes": Notificacoes,
