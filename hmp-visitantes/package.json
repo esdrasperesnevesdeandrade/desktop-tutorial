@@ -9,7 +9,8 @@
     "start": "node --no-warnings server/index.js",
     "testar-oracle": "node --no-warnings server/testar-oracle.js",
     "lint": "eslint .",
-    "descobrir-mv": "node --no-warnings server/descobrir-mv.js"
+    "descobrir-mv": "node --no-warnings server/descobrir-mv.js",
+    "empacotar": "node empacotar.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",

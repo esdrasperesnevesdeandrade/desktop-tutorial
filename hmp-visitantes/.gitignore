@@ -44,3 +44,6 @@ mv-tabelas.txt
 # Chaves de licenca (ficam so com o desenvolvedor)
 ferramentas-desenvolvedor/*.pem
 data/licenca.lic
+
+# Pasta de entrega gerada por empacotar.mjs
+entrega/

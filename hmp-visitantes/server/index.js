@@ -372,9 +372,25 @@ if (fs.existsSync(dist)) {
   app.get(/^(?!\/api|\/uploads).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`AcompanhaHMP rodando em http://localhost:${PORT}`);
   console.log(`Banco de dados: ${db.dbFile}`);
+  // Guarda o número do processo para o atalho "Parar" conseguir fechar sem CMD
+  try {
+    const pidFile = path.join(ROOT, 'servidor.pid');
+    fs.writeFileSync(pidFile, String(process.pid));
+    const limpar = () => { try { if (fs.readFileSync(pidFile, 'utf8') === String(process.pid)) fs.unlinkSync(pidFile); } catch { /* */ } };
+    process.on('exit', limpar);
+    for (const s of ['SIGINT', 'SIGTERM', 'SIGBREAK']) process.on(s, () => process.exit(0));
+  } catch { /* */ }
+});
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE') {
+    console.error(`\n  A porta ${PORT} já está em uso: o sistema provavelmente já está rodando.`);
+    console.error(`  Abra http://localhost:${PORT} no navegador.\n`);
+    process.exit(1);
+  }
+  throw e;
 });
 
 // Sincronização automática com o Oracle (padrão: a cada 30 minutos; 0 desliga)
