@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import {
-  UserCheck, Search, LogIn, LogOut, ArrowLeftRight, Printer, Loader2, FileSignature, UserX, Settings2,
+  UserCheck, Search, LogIn, LogOut, ArrowLeftRight, Printer, Loader2, FileSignature, UserX, Settings2, Pencil, ShieldCheck,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
 import MvNotice from "@/components/companions/MvNotice";
@@ -24,7 +24,7 @@ export default function Acompanhantes() {
   const [filter, setFilter] = useState('todos'); // todos | com | sem
   const [dialog, setDialog] = useState(null); // { mode, patient }
   const [cfg, setCfg] = useState(LABEL_DEFAULTS);
-  const { save, checkout } = useCompanionActions();
+  const { save, checkout, undoCorrections } = useCompanionActions();
   const fromMv = useAppConfig().companionsSource === 'mv';
 
   useEffect(() => { loadLabelConfig().then(setCfg).catch(() => {}); }, []);
@@ -113,6 +113,16 @@ export default function Acompanhantes() {
                       {[p.companion_document, p.companion_relationship, p.companion_phone].filter(Boolean).join(' • ')}
                       {p.companion_since && <div>Desde {formatDateTime(p.companion_since)}</div>}
                     </div>
+                    {p.companion_overrides && (
+                      <div className="mt-1 text-[11px] text-purple-700 flex items-center gap-1 flex-wrap">
+                        <ShieldCheck className="h-3 w-3" /> Corrigido pelo Serviço Social{p.companion_edited_by && ` — ${p.companion_edited_by}`}
+                        {fromMv && (
+                          <button className="underline text-slate-500 hover:text-slate-700 ml-1" onClick={() => { if (confirm('Desfazer as correções e voltar aos dados do MV?')) undoCorrections.mutate(p); }}>
+                            desfazer
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="rounded-lg bg-slate-50 border border-dashed border-slate-200 px-3 py-3 text-sm text-slate-400 flex items-center gap-2">
@@ -125,6 +135,9 @@ export default function Acompanhantes() {
                     <>
                       <Button size="sm" variant="outline" className="gap-1.5" onClick={() => printCompanionLabel(p, cfg)}>
                         <Printer className="h-4 w-4" /> Etiqueta
+                      </Button>
+                      <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setDialog({ mode: 'editar', patient: p })}>
+                        <Pencil className="h-4 w-4" /> Corrigir dados
                       </Button>
                       {!fromMv && <>
                       <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setDialog({ mode: 'troca', patient: p })}>

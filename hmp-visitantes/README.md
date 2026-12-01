@@ -65,6 +65,16 @@ Acesse **http://localhost:3000** (ou `http://IP-DO-COMPUTADOR:3000` de outros co
 A sincronização com o MV roda sozinha a cada 30 minutos (`SYNC_INTERVAL_MINUTES` no `.env`)
 e também pelo botão **Sincronizar agora**.
 
+## Correção de dados do acompanhante
+
+Quando o MV traz dados incompletos (sem documento, telefone, parentesco, nome abreviado), a assistente social
+usa **Corrigir dados** nas telas Acompanhantes ou Gerenciar Acompanhantes e informa quem fez a correção.
+
+- A correção fica salva **neste sistema** (o MV não é alterado) e aparece o selo *Corrigido pelo Serviço Social*.
+- Nas próximas sincronizações a correção é **mantida**: campos corrigidos têm prioridade, campos deixados em branco continuam vindo do MV.
+- Se o MV registrar **troca** ou **saída** do acompanhante, a correção é descartada (vale só para aquela pessoa).
+- O link **desfazer** volta a mostrar exatamente os dados do MV.
+
 ## Telas
 
 | Tela | Rota | O que faz |
@@ -72,7 +82,7 @@ e também pelo botão **Sincronizar agora**.
 | Home | `/` | Indicadores e pacientes agrupados por unidade e leito, com o acompanhante |
 | Pacientes | `/Patients` | Lista, edição, alta e exclusão |
 | Visitantes do Paciente | `/PatientVisitors?patientId=` | Visitantes (até 3), entrada/saída, crachá, visita extra |
-| Acompanhantes | `/Acompanhantes` | Acompanhante de cada leito e etiqueta |
+| Acompanhantes | `/Acompanhantes` | Acompanhante de cada leito, etiqueta e **Corrigir dados** |
 | Gerenciar Acompanhantes | `/GerenciarAcompanhantes` | Lista, impressão e histórico de entradas/trocas/saídas |
 | Termo do Acompanhante | `/TermoAcompanhante` | Preencher e assinar o termo na tela |
 | Termos Salvos | `/TermosSalvos` | Ver, editar, imprimir/PDF e excluir termos |

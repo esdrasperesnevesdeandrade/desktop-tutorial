@@ -93,9 +93,28 @@ export async function oracleCompanions() {
   });
 }
 
+// Identifica o acompanhante como veio do MV (documento, ou nome se não houver documento).
+// Comparamos por essa chave, e não pelos dados atuais do paciente, porque a assistente social
+// pode ter corrigido nome/documento localmente.
+const mvKey = (c) => (str(c.companion_document) || str(c.companion_name)).toUpperCase();
 const sameCompanion = (p, c) => {
+  if (p.mv_companion_key) {
+    if (p.mv_companion_key === mvKey(c)) return true;
+    // Mesmo nome no MV, mas o documento só apareceu agora: é a mesma pessoa, não uma troca
+    const prev = p.companion_mv_data || {};
+    return !str(prev.companion_document) && str(prev.companion_name).toUpperCase() === str(c.companion_name).toUpperCase();
+  }
   if (p.companion_document && c.companion_document) return p.companion_document === c.companion_document;
   return str(p.companion_name).toUpperCase() === str(c.companion_name).toUpperCase();
+};
+
+// Dados do MV + correções feitas pela assistente social (as correções têm prioridade;
+// campo vazio na correção mantém o valor do MV).
+const COMPANION_FIELDS = ['companion_name', 'companion_document', 'companion_relationship', 'companion_phone'];
+const withOverrides = (c, overrides) => {
+  const out = {};
+  for (const f of COMPANION_FIELDS) out[f] = str(overrides?.[f]) || c[f] || '';
+  return out;
 };
 
 // Aplica os acompanhantes do MV nos pacientes locais e registra entrada/troca/saída no histórico
@@ -111,29 +130,34 @@ export function applyCompanions(companions) {
       previous_companion_name: previous || undefined,
       room: p.room, unit: p.unit, source: 'MV',
     });
-    const fields = c && {
+    // Novo acompanhante: começa sem correções locais
+    const fresh = c && {
       has_companion: true,
-      companion_name: c.companion_name,
-      companion_document: c.companion_document,
-      companion_relationship: c.companion_relationship,
-      companion_phone: c.companion_phone,
+      ...withOverrides(c, null),
+      mv_companion_key: mvKey(c),
+      companion_mv_data: c,
+      companion_overrides: null,
+      companion_edited_by: '',
+      companion_edited_at: '',
       companion_since: c.entered_at || undefined,
     };
 
     if (c && !p.has_companion) {
-      db.update('Patient', p.id, fields); log('entrada', c); changed++;
+      db.update('Patient', p.id, fresh); log('entrada', c); changed++;
     } else if (c && !sameCompanion(p, c)) {
-      db.update('Patient', p.id, fields); log('troca', c, p.companion_name); changed++;
+      db.update('Patient', p.id, fresh); log('troca', c, p.companion_name); changed++;
     } else if (c) {
-      // Mesmo acompanhante: só atualiza dados que possam ter mudado no MV
-      if (p.companion_phone !== c.companion_phone || p.companion_relationship !== c.companion_relationship) {
-        db.update('Patient', p.id, fields);
-      }
+      // Mesmo acompanhante: atualiza com o MV, preservando as correções da assistente social
+      const effective = withOverrides(c, p.companion_overrides);
+      const differs = COMPANION_FIELDS.some(f => (p[f] || '') !== effective[f]) || !p.mv_companion_key;
+      if (differs) db.update('Patient', p.id, { ...effective, mv_companion_key: mvKey(c), companion_mv_data: c });
     } else if (!c && p.has_companion) {
       log('saida', p);
       db.update('Patient', p.id, {
         has_companion: false, companion_name: '', companion_document: '',
         companion_relationship: '', companion_phone: '', companion_since: '',
+        mv_companion_key: '', companion_mv_data: null, companion_overrides: null,
+        companion_edited_by: '', companion_edited_at: '',
       });
       changed++;
     }

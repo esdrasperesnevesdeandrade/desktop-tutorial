@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Settings2, Search, Pencil, Trash2, Printer, Loader2, LogOut, History, Users } from "lucide-react";
+import { Settings2, Search, Pencil, Trash2, Printer, Loader2, LogOut, History, Users, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
 import MvNotice from "@/components/companions/MvNotice";
@@ -31,7 +31,7 @@ export default function GerenciarAcompanhantes() {
   const [dateTo, setDateTo] = useState('');
   const [editing, setEditing] = useState(null);
   const [cfg, setCfg] = useState(LABEL_DEFAULTS);
-  const { save, checkout, remove } = useCompanionActions();
+  const { save, checkout, remove, undoCorrections } = useCompanionActions();
   const fromMv = useAppConfig().companionsSource === 'mv';
 
   useEffect(() => { loadLabelConfig().then(setCfg).catch(() => {}); }, []);
@@ -126,7 +126,19 @@ export default function GerenciarAcompanhantes() {
                       <tr key={p.id} className="border-t border-slate-100 hover:bg-slate-50/60">
                         <td className="px-4 py-3 font-semibold text-slate-900">{p.room}<div className="text-xs font-normal text-slate-500">{p.unit}</div></td>
                         <td className="px-4 py-3 text-slate-700">{p.name}</td>
-                        <td className="px-4 py-3 font-medium text-slate-900">{p.companion_name}</td>
+                        <td className="px-4 py-3 font-medium text-slate-900">
+                          {p.companion_name}
+                          {p.companion_overrides && (
+                          <div className="mt-1 text-[11px] text-purple-700 flex items-center gap-1 flex-wrap">
+                            <ShieldCheck className="h-3 w-3" /> Corrigido pelo Serviço Social{p.companion_edited_by && ` — ${p.companion_edited_by}`}
+                            {fromMv && (
+                              <button className="underline text-slate-500 hover:text-slate-700 ml-1" onClick={() => { if (confirm('Desfazer as correções e voltar aos dados do MV?')) undoCorrections.mutate(p); }}>
+                                desfazer
+                              </button>
+                            )}
+                          </div>
+                    )}
+                        </td>
                         <td className="px-4 py-3 text-slate-600">{p.companion_document || '-'}</td>
                         <td className="px-4 py-3 text-slate-600">{p.companion_relationship || '-'}</td>
                         <td className="px-4 py-3 text-slate-600">{p.companion_phone || '-'}</td>
@@ -135,10 +147,10 @@ export default function GerenciarAcompanhantes() {
                             <Button variant="ghost" size="icon" title="Imprimir etiqueta" onClick={() => printCompanionLabel(p, cfg)}>
                               <Printer className="h-4 w-4" />
                             </Button>
-                            {!fromMv && <>
-                            <Button variant="ghost" size="icon" title="Editar" onClick={() => setEditing(p)}>
+                            <Button variant="ghost" size="icon" title="Corrigir dados do acompanhante" onClick={() => setEditing(p)}>
                               <Pencil className="h-4 w-4" />
                             </Button>
+                            {!fromMv && <>
                             <Button variant="ghost" size="icon" title="Registrar saída"
                               onClick={() => { if (confirm(`Registrar saída de ${p.companion_name}?`)) checkout.mutate(p); }}>
                               <LogOut className="h-4 w-4 text-amber-600" />

@@ -28,7 +28,20 @@ export function useCompanionActions() {
 
   const save = useMutation({
     mutationFn: async ({ patient, mode, data }) => {
-      await base44.entities.Patient.update(patient.id, { ...data, has_companion: true });
+      const { edited_by, ...fields } = data;
+      if (mode === 'editar') {
+        // Correção manual (ex.: dados incompletos vindos do MV). Fica guardada e é
+        // reaplicada a cada sincronização enquanto o acompanhante for o mesmo.
+        await base44.entities.Patient.update(patient.id, {
+          ...fields,
+          has_companion: true,
+          companion_overrides: fields,
+          companion_edited_by: edited_by || '',
+          companion_edited_at: new Date().toISOString(),
+        });
+        return mode;
+      }
+      await base44.entities.Patient.update(patient.id, { ...fields, has_companion: true });
       if (mode === 'entrada') await log(patient, 'entrada', data);
       if (mode === 'troca') await log(patient, 'troca', data, patient.companion_name);
       return mode;
@@ -59,5 +72,20 @@ export function useCompanionActions() {
     onSuccess: () => { refresh(); toast.success('Acompanhante excluído'); },
   });
 
-  return { save, checkout, remove };
+  // Volta a usar exatamente os dados que vieram do MV
+  const undoCorrections = useMutation({
+    mutationFn: (patient) => {
+      const mv = patient.companion_mv_data || {};
+      return base44.entities.Patient.update(patient.id, {
+        companion_name: mv.companion_name || patient.companion_name,
+        companion_document: mv.companion_document || '',
+        companion_relationship: mv.companion_relationship || '',
+        companion_phone: mv.companion_phone || '',
+        companion_overrides: null, companion_edited_by: '', companion_edited_at: '',
+      });
+    },
+    onSuccess: () => { refresh(); toast.success('Correções desfeitas — dados do MV restaurados'); },
+  });
+
+  return { save, checkout, remove, undoCorrections };
 }
