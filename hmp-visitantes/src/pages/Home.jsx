@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import PatientCard from "@/components/visitors/PatientCard";
 import { unitColor, isActivePatient } from "@/components/unitColors";
-import { hasPendingSwap } from "@/components/companions/SwapAlert";
+import { hasPendingSwap, isSwapBlinking } from "@/components/companions/SwapAlert";
 import NotificationBadge from "../components/NotificationBadge";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -169,7 +169,7 @@ export default function Home() {
             onClick={() => setOnlySwaps(v => !v)}
             className={`w-full text-left rounded-xl border-2 px-4 py-3 flex items-center gap-3 transition ${onlySwaps ? 'border-amber-500 bg-amber-100' : 'border-amber-300 bg-amber-50 hover:bg-amber-100'}`}
           >
-            <span className="h-3 w-3 rounded-full bg-amber-500 animate-ping" />
+            <span className={`h-3 w-3 rounded-full bg-amber-500 ${pendingSwaps.some(isSwapBlinking) ? 'animate-ping' : ''}`} />
             <span className="text-sm text-amber-900 flex-1">
               <b>{pendingSwaps.length} troca(s) de acompanhante</b> aguardando ciência
               {' — '}{pendingSwaps.slice(0, 3).map(p => `Leito ${p.room}`).join(', ')}{pendingSwaps.length > 3 ? '...' : ''}
