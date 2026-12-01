@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
+import BackupCard from "@/components/BackupCard";
 import { MANAGEABLE_PAGES, MANAGEABLE_KEYS } from "@/lib/pagesCatalog";
 
 const ROLES = { admin: 'Administrador', assistente_social: 'Assistente Social', portaria: 'Portaria', enfermagem: 'Enfermagem' };
@@ -81,6 +82,7 @@ export default function Usuarios() {
       <PageHeader icon={UsersRound} title="Usuários" subtitle="Acessos e assinaturas do Serviço Social" />
 
       <main className="max-w-6xl mx-auto px-4 py-6 space-y-4">
+        <BackupCard />
         {(pending > 0 || swWithoutSignature > 0) && (
           <div className="flex flex-wrap gap-2">
             {pending > 0 && <Badge className="bg-amber-100 text-amber-800 border-0">{pending} cadastro(s) aguardando aprovação</Badge>}

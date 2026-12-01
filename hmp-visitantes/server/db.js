@@ -88,4 +88,9 @@ export function remove(name, id) {
   return r.changes > 0;
 }
 
+// Garante que tudo foi gravado no arquivo .db (esvazia o WAL) — usar antes de copiar o banco
+export function checkpoint() {
+  try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); } catch { /* ignora */ }
+}
+
 export { dbFile, db as rawDb };

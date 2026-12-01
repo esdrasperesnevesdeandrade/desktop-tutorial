@@ -14,6 +14,7 @@ import * as db from './db.js';
 import * as auth from './auth.js';
 import { FUNCTIONS, syncPatients, companionsFromMv, oracleConfigured, getSetting, setSetting, activeUnits } from './functions.js';
 import { licenseStatus, installLicense, machineId } from './license.js';
+import { createBackup, listBackups } from './backup.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -169,6 +170,13 @@ app.post('/api/patients/:id/swap-seen', (req, res) => {
     companion_swap_seen_by: req.user.name,
     companion_swap_seen_at: new Date().toISOString(),
   }));
+});
+
+// ---------- Backup (administrador) ----------
+app.get('/api/backup', auth.requireAdmin, (_req, res) => res.json(listBackups()));
+app.post('/api/backup', auth.requireAdmin, (_req, res) => {
+  try { res.json(createBackup()); }
+  catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // ---------- Usuários (administrador) ----------

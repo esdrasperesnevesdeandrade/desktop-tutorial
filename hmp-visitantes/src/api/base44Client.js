@@ -97,6 +97,11 @@ export const base44 = {
     swapSeen: (id) => request('POST', `/api/patients/${id}/swap-seen`),
   },
 
+  backup: {
+    list: () => request('GET', '/api/backup'),
+    create: () => request('POST', '/api/backup'),
+  },
+
   appLogs: {
     logUserInApp: async () => {},
   },
