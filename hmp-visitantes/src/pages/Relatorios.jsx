@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FileText, Printer, Download, Search } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import { formatDoc } from "@/components/companions/docType";
 import { formatDateTime, HOSPITAL_NAME } from "@/components/companions/companionPrint";
 
 const daysAgo = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10); };
@@ -51,7 +52,7 @@ const REPORTS = {
     columns: [
       ['Assinado em', r => formatDateTime(r.signed_at || r.created_date)],
       ['Acompanhante', r => r.companion_name],
-      ['Documento', r => r.companion_document],
+      ['Documento', r => formatDoc(r.companion_document_type, r.companion_document)],
       ['Paciente', r => r.patient_name],
       ['Leito', r => [r.room, r.unit].filter(Boolean).join(' • ')],
       ['Motivo', r => r.authorization_reason === 'Outro' ? r.other_reason : r.authorization_reason],

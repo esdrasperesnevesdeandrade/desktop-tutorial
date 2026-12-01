@@ -3,7 +3,7 @@ import { base44 } from '@/api/base44Client';
 import { toast } from "sonner";
 
 const CLEAR = {
-  has_companion: false, companion_name: '', companion_document: '', companion_relationship: '', companion_phone: '',
+  has_companion: false, companion_name: '', companion_document: '', companion_document_type: '', companion_relationship: '', companion_phone: '',
 };
 
 // Ações de acompanhante: entrada, troca, edição e saída (com registro no histórico CompanionLog)
@@ -94,6 +94,7 @@ export function useCompanionActions() {
       return base44.entities.Patient.update(patient.id, {
         companion_name: mv.companion_name || patient.companion_name,
         companion_document: mv.companion_document || '',
+        companion_document_type: mv.companion_document_type || '',
         companion_relationship: mv.companion_relationship || '',
         companion_phone: mv.companion_phone || '',
         companion_overrides: null, companion_edited_by: '', companion_edited_at: '',

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Search, Loader2 } from "lucide-react";
@@ -13,11 +14,12 @@ import { AUTHORIZATION_REASONS } from "./companionPrint";
 import { useAppConfig } from "@/components/useAppConfig";
 import { useAuth } from '@/lib/AuthContext';
 import SignerCard from './SignerCard';
+import { DOC_TYPES, detectDocType } from './docType';
 import { isActivePatient } from '@/components/unitColors';
 
 export const EMPTY_TERM = {
   patient_id: '', patient_name: '', patient_code: '', attendance_number: '', room: '', unit: '',
-  companion_name: '', companion_document: '', companion_relationship: '', companion_phone: '',
+  companion_name: '', companion_document: '', companion_document_type: '', companion_relationship: '', companion_phone: '',
   authorization_reason: '', other_reason: '', will_exchange: 'nao', signature_data: '',
 };
 
@@ -52,6 +54,7 @@ export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isL
       room: p.room || '', unit: p.unit || '',
       companion_name: f.companion_name || p.companion_name || '',
       companion_document: f.companion_document || p.companion_document || '',
+      companion_document_type: f.companion_document_type || p.companion_document_type || detectDocType(f.companion_document || p.companion_document),
       companion_relationship: f.companion_relationship || p.companion_relationship || '',
       companion_phone: f.companion_phone || p.companion_phone || '',
     }));
@@ -109,8 +112,15 @@ export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isL
             <Input className="mt-1.5" required value={form.companion_name} onChange={(e) => set('companion_name', e.target.value)} />
           </div>
           <div>
-            <Label>CPF ou RG</Label>
-            <Input className="mt-1.5" value={form.companion_document} onChange={(e) => set('companion_document', e.target.value)} />
+            <Label>Documento</Label>
+            <div className="mt-1.5 flex gap-2">
+              <Select value={form.companion_document_type || ''} onValueChange={(v) => set('companion_document_type', v)}>
+                <SelectTrigger className="w-40 shrink-0"><SelectValue placeholder="Tipo" /></SelectTrigger>
+                <SelectContent>{DOC_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+              </Select>
+              <Input value={form.companion_document} placeholder="Número"
+                onChange={(e) => { const v = e.target.value; setForm(f => ({ ...f, companion_document: v, companion_document_type: f.companion_document_type || detectDocType(v) })); }} />
+            </div>
           </div>
           <div>
             <Label>Parentesco</Label>

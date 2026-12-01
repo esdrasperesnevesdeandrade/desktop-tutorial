@@ -13,6 +13,7 @@ import { unitColor, isActivePatient } from "@/components/unitColors";
 import UnitBadge from "@/components/UnitBadge";
 import SwapAlert from "@/components/companions/SwapAlert";
 import PageHeader from "@/components/PageHeader";
+import { formatDoc } from "@/components/companions/docType";
 import MvNotice from "@/components/companions/MvNotice";
 import { useAppConfig } from "@/components/useAppConfig";
 import CompanionDialog from "@/components/companions/CompanionDialog";
@@ -143,7 +144,7 @@ export default function GerenciarAcompanhantes() {
                           </div>
                     )}
                         </td>
-                        <td className="px-4 py-3 text-slate-600">{p.companion_document || '-'}</td>
+                        <td className="px-4 py-3 text-slate-600">{formatDoc(p.companion_document_type, p.companion_document)}</td>
                         <td className="px-4 py-3 text-slate-600">{p.companion_relationship || '-'}</td>
                         <td className="px-4 py-3 text-slate-600">{p.companion_phone || '-'}</td>
                         <td className="px-4 py-3">

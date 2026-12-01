@@ -12,6 +12,7 @@ import { createPageUrl } from "@/utils";
 import { FolderOpen, Search, Printer, Pencil, Trash2, Eye, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
+import { formatDoc } from "@/components/companions/docType";
 import TermForm from "@/components/companions/TermForm";
 import { printTerm, formatDateTime } from "@/components/companions/companionPrint";
 
@@ -120,7 +121,7 @@ export default function TermosSalvos() {
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-slate-900">{t.companion_name}</div>
-                        <div className="text-xs text-slate-500">{[t.companion_document, t.companion_relationship].filter(Boolean).join(' • ')}</div>
+                        <div className="text-xs text-slate-500">{[t.companion_document && formatDoc(t.companion_document_type, t.companion_document), t.companion_relationship].filter(Boolean).join(' • ')}</div>
                       </td>
                       <td className="px-4 py-3 text-slate-600 max-w-[220px]">
                         <span className="line-clamp-2">{t.authorization_reason === 'Outro' ? t.other_reason : t.authorization_reason}</span>
@@ -158,7 +159,7 @@ export default function TermosSalvos() {
                   ['Código', viewing.patient_code], ['Atendimento', viewing.attendance_number],
                 ]} />
                 <Info title="Acompanhante" rows={[
-                  ['Nome', viewing.companion_name], ['Documento', viewing.companion_document],
+                  ['Nome', viewing.companion_name], ['Documento', formatDoc(viewing.companion_document_type, viewing.companion_document)],
                   ['Parentesco', viewing.companion_relationship], ['Telefone', viewing.companion_phone],
                 ]} />
                 <Info title="Autorização" rows={[

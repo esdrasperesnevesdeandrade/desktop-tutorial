@@ -31,6 +31,7 @@ export default function TermoAcompanhante() {
             has_companion: true,
             companion_name: form.companion_name,
             companion_document: form.companion_document,
+            companion_document_type: form.companion_document_type,
             companion_relationship: form.companion_relationship,
             companion_phone: form.companion_phone,
           });

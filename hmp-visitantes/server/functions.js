@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as db from './db.js';
+import { normalizeDocType, detectDocType } from './docType.js';
 
 const SQL_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'sql');
 
@@ -131,6 +132,7 @@ export async function oracleCompanions() {
       const entry = {
         companion_name: str(r.NM_ACOMPANHANTE),
         companion_document: str(r.NR_DOCUMENTO),
+        companion_document_type: normalizeDocType(r.DS_TIPO_DOCUMENTO) || detectDocType(r.NR_DOCUMENTO),
         companion_relationship: str(r.DS_PARENTESCO),
         companion_phone: str(r.NR_TELEFONE),
         entered_at: r.DT_ENTRADA instanceof Date ? r.DT_ENTRADA.toISOString() : '',
@@ -159,7 +161,7 @@ const sameCompanion = (p, c) => {
 
 // Dados do MV + correções feitas pela assistente social (as correções têm prioridade;
 // campo vazio na correção mantém o valor do MV).
-const COMPANION_FIELDS = ['companion_name', 'companion_document', 'companion_relationship', 'companion_phone'];
+const COMPANION_FIELDS = ['companion_name', 'companion_document', 'companion_document_type', 'companion_relationship', 'companion_phone'];
 const withOverrides = (c, overrides) => {
   const out = {};
   for (const f of COMPANION_FIELDS) out[f] = str(overrides?.[f]) || c[f] || '';
@@ -227,7 +229,7 @@ export function applyCompanions(companions) {
     } else if (!c && p.has_companion) {
       log('saida', p);
       db.update('Patient', p.id, {
-        has_companion: false, companion_name: '', companion_document: '',
+        has_companion: false, companion_name: '', companion_document: '', companion_document_type: '',
         companion_relationship: '', companion_phone: '', companion_since: '',
         mv_companion_key: '', companion_mv_data: null, companion_overrides: null,
         companion_edited_by: '', companion_edited_at: '',

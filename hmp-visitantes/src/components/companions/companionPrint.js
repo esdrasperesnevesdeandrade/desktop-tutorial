@@ -1,3 +1,4 @@
+import { formatDoc } from './docType';
 // Impressões ligadas a acompanhantes: etiqueta, termo, declaração e lista.
 // Cada função abre uma janela com o documento pronto e chama a impressão do navegador
 // (de lá dá para imprimir ou "Salvar como PDF").
@@ -17,18 +18,21 @@ export const AUTHORIZATION_REASONS = [
 const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+// Sempre no horário de Recife/Brasília, mesmo se o computador estiver em outro fuso
 export const formatDateTime = (iso) => {
   if (!iso) return '-';
   const d = new Date(iso);
   if (isNaN(d)) return '-';
-  return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleString('pt-BR', { timeZone: 'America/Recife', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
 export const formatDate = (iso) => {
   if (!iso) return '-';
+  // Datas "puras" (AAAA-MM-DD) não têm fuso: mostra como estão
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso.split('-').reverse().join('/');
   const d = new Date(iso);
   if (isNaN(d)) return '-';
-  return d.toLocaleDateString('pt-BR');
+  return d.toLocaleDateString('pt-BR', { timeZone: 'America/Recife' });
 };
 
 // Assinatura (imagem com carimbo) gravada no documento no momento em que foi assinado
@@ -128,7 +132,7 @@ export function printTerm(term) {
       <div class="box-title">Dados do acompanhante</div>
       <div class="row"><span><b>Nome:</b> ${esc(term.companion_name)}</span></div>
       <div class="row">
-        <span><b>Documento:</b> ${esc(term.companion_document || '-')}</span>
+        <span><b>Documento:</b> ${esc(formatDoc(term.companion_document_type, term.companion_document))}</span>
         <span><b>Parentesco:</b> ${esc(term.companion_relationship || '-')}</span>
         <span><b>Telefone:</b> ${esc(term.companion_phone || '-')}</span>
       </div>
@@ -188,7 +192,7 @@ export function printDeclaration(d) {
 export function printCompanionList(patients) {
   const rows = patients.map(p => `
     <tr><td>${esc(p.room)}</td><td>${esc(p.unit)}</td><td>${esc(p.name)}</td>
-    <td>${esc(p.companion_name)}</td><td>${esc(p.companion_document || '-')}</td>
+    <td>${esc(p.companion_name)}</td><td>${esc(formatDoc(p.companion_document_type, p.companion_document))}</td>
     <td>${esc(p.companion_relationship || '-')}</td><td>${esc(p.companion_phone || '-')}</td></tr>`).join('');
   const body = `
     <h1>${HOSPITAL_NAME}</h1>

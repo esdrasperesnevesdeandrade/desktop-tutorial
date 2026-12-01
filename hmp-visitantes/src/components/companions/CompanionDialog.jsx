@@ -5,9 +5,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { useAuth } from '@/lib/AuthContext';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DOC_TYPES, detectDocType } from './docType';
 import { Loader2, CheckCircle2 } from "lucide-react";
 
-const EMPTY = { companion_name: '', companion_document: '', companion_relationship: '', companion_phone: '' };
+const EMPTY = { companion_name: '', companion_document: '', companion_document_type: '', companion_relationship: '', companion_phone: '' };
 
 // Formulário de acompanhante. mode: 'entrada' | 'troca' | 'editar'
 export default function CompanionDialog({ open, mode, patient, onClose, onSubmit, isLoading }) {
@@ -25,6 +27,7 @@ export default function CompanionDialog({ open, mode, patient, onClose, onSubmit
       setForm({
         companion_name: patient.companion_name || '',
         companion_document: patient.companion_document || '',
+        companion_document_type: patient.companion_document_type || detectDocType(patient.companion_document),
         companion_relationship: patient.companion_relationship || '',
         companion_phone: patient.companion_phone || '',
       });
@@ -52,7 +55,7 @@ export default function CompanionDialog({ open, mode, patient, onClose, onSubmit
   };
 
   const onDoc = (value) => {
-    setForm({ ...form, companion_document: value });
+    setForm({ ...form, companion_document: value, companion_document_type: form.companion_document_type || detectDocType(value) });
     clearTimeout(window.companionLookupTimeout);
     window.companionLookupTimeout = setTimeout(() => lookup(value), 500);
   };
@@ -80,8 +83,15 @@ export default function CompanionDialog({ open, mode, patient, onClose, onSubmit
             </p>
           )}
           <div>
-            <Label>CPF ou RG *</Label>
-            <Input className="mt-1.5" required={!isEdit} value={form.companion_document} onChange={(e) => onDoc(e.target.value)} placeholder="000.000.000-00" />
+            <Label>Documento *</Label>
+            <div className="mt-1.5 flex gap-2">
+              <Select value={form.companion_document_type || ''} onValueChange={(v) => setForm({ ...form, companion_document_type: v })}>
+                <SelectTrigger className="w-40 shrink-0"><SelectValue placeholder="Tipo" /></SelectTrigger>
+                <SelectContent>{DOC_TYPES.map(t => <SelectItem key={t} value={t}>{t}</SelectItem>)}</SelectContent>
+              </Select>
+              <Input required={!isEdit} value={form.companion_document} onChange={(e) => onDoc(e.target.value)} placeholder="Número" />
+            </div>
+            {mvHint('companion_document_type')}
             {mvHint('companion_document')}
             {found && (
               <p className="text-xs text-green-600 mt-1 flex items-center gap-1">

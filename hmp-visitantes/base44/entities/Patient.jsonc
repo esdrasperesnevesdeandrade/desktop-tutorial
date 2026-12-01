@@ -56,6 +56,10 @@
       "type": "string",
       "description": "Nome do acompanhante"
     },
+    "companion_document_type": {
+      "type": "string",
+      "description": "Tipo do documento do acompanhante (CPF, RG, CNH...)"
+    },
     "companion_document": {
       "type": "string",
       "description": "Documento do acompanhante"

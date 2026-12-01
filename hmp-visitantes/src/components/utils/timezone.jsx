@@ -1,22 +1,30 @@
-// Função para obter data/hora no fuso de Brasília (GMT-3)
+// Datas e horários.
+// Gravamos sempre o instante exato (ISO em UTC). Quem mostra na tela é o navegador,
+// que já converte para o fuso do computador (Brasília, no hospital).
+// Antes esta função "ajustava" para GMT-3 manualmente, o que deslocava o horário em
+// 3h (ou 6h em computadores já configurados para Brasília). Mantemos os nomes para
+// não quebrar quem usa.
+
 export function getBrasiliaDate(date = new Date()) {
-  const utcDate = date instanceof Date ? date : new Date(date);
-  // Converter para horário de Brasília (UTC-3)
-  const brasiliaOffset = -3 * 60; // -3 horas em minutos
-  const localOffset = utcDate.getTimezoneOffset(); // offset local em minutos
-  const diff = brasiliaOffset - localOffset;
-
-  return new Date(utcDate.getTime() + diff * 60 * 1000);
+  return date instanceof Date ? new Date(date.getTime()) : new Date(date);
 }
 
-// Formatar data para ISO string no horário de Brasília
 export function toBrasiliaISOString(date = new Date()) {
-  const brasiliaDate = getBrasiliaDate(date);
-  return brasiliaDate.toISOString();
+  return getBrasiliaDate(date).toISOString();
 }
 
-// Converter ISO string para data no horário de Brasília
 export function fromBrasiliaISOString(isoString) {
-  const utcDate = new Date(isoString);
-  return getBrasiliaDate(utcDate);
+  return new Date(isoString);
+}
+
+// Mostra no horário de Brasília, independente do fuso do computador
+export function formatBrasilia(iso, withTime = true) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (isNaN(d)) return '-';
+  return d.toLocaleString('pt-BR', {
+    timeZone: 'America/Recife',
+    day: '2-digit', month: '2-digit', year: 'numeric',
+    ...(withTime ? { hour: '2-digit', minute: '2-digit' } : {}),
+  });
 }
