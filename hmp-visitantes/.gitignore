@@ -40,3 +40,7 @@ uploads/
 
 # Arquivo gerado pelo npm run descobrir-mv
 mv-tabelas.txt
+
+# Chaves de licenca (ficam so com o desenvolvedor)
+ferramentas-desenvolvedor/*.pem
+data/licenca.lic

@@ -13,14 +13,82 @@ import { randomUUID } from 'node:crypto';
 import * as db from './db.js';
 import * as auth from './auth.js';
 import { FUNCTIONS, syncPatients, companionsFromMv, oracleConfigured, getSetting, setSetting, activeUnits } from './functions.js';
+import { licenseStatus, installLicense, machineId } from './license.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const ROOT = process.cwd();
 const UPLOAD_DIR = path.resolve(process.env.UPLOAD_DIR || './uploads');
 fs.mkdirSync(path.join(UPLOAD_DIR, 'assinaturas'), { recursive: true });
+const WHATSAPP = process.env.LICENSE_WHATSAPP || '(preencha LICENSE_WHATSAPP no arquivo .env)';
 
 app.use(express.json({ limit: '15mb' })); // assinaturas do acompanhante em base64
+
+// ---------- Licenciamento (antes de tudo) ----------
+// Estado da licença e ativação são públicos; o resto é bloqueado sem licença válida.
+app.get('/api/license/status', (_req, res) => {
+  const s = licenseStatus();
+  res.json({ valid: s.valid, reason: s.reason || null, machineId: s.machineId, licensedTo: s.data?.licensedTo || null, whatsapp: WHATSAPP });
+});
+app.post('/api/license/activate', (req, res) => {
+  const r = installLicense(req.body?.license);
+  if (!r.valid) return res.status(400).json({ error: r.reason });
+  res.json({ valid: true, licensedTo: r.data?.licensedTo || null });
+});
+
+function blockPage() {
+  const id = machineId();
+  const zap = String(WHATSAPP).replace(/[^0-9]/g, '');
+  const link = zap ? `https://wa.me/${zap}` : '#';
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AcompanhaHMP — Ativação necessária</title>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;margin:0;background:#0f172a;color:#e2e8f0;display:flex;min-height:100vh;align-items:center;justify-content:center;padding:16px}
+  .box{background:#1e293b;border:1px solid #334155;border-radius:16px;max-width:520px;width:100%;padding:28px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+  h1{margin:0 0 4px;font-size:20px}.sub{color:#94a3b8;font-size:13px;margin-bottom:20px}
+  .id{background:#0f172a;border:1px dashed #475569;border-radius:10px;padding:12px;font-size:20px;letter-spacing:1px;text-align:center;font-weight:bold;color:#fff;user-select:all}
+  label{display:block;font-size:12px;color:#94a3b8;margin:16px 0 6px}
+  textarea{width:100%;box-sizing:border-box;min-height:90px;border-radius:10px;border:1px solid #475569;background:#0f172a;color:#e2e8f0;padding:10px;font-family:monospace;font-size:12px}
+  button{margin-top:12px;width:100%;background:#0d9488;color:#fff;border:0;border-radius:10px;padding:12px;font-size:15px;font-weight:bold;cursor:pointer}
+  .wa{display:block;text-align:center;margin-top:16px;color:#34d399;text-decoration:none;font-weight:bold}
+  .msg{margin-top:12px;font-size:13px;text-align:center;min-height:18px}
+  .err{color:#f87171}.ok{color:#34d399}
+</style></head><body>
+<div class="box">
+  <h1>AcompanhaHMP</h1>
+  <div class="sub">Sistema desenvolvido por Esdras Peres Neves de Andrade</div>
+  <p>Este computador ainda não está ativado. Envie o <b>ID do computador</b> abaixo para o desenvolvedor e cole a <b>chave de ativação</b> recebida.</p>
+  <label>ID deste computador</label>
+  <div class="id" id="mid">${id}</div>
+  <label>Chave de ativação</label>
+  <textarea id="lic" placeholder="Cole aqui a chave recebida"></textarea>
+  <button onclick="ativar()">Ativar sistema</button>
+  <div class="msg" id="msg"></div>
+  <a class="wa" href="${link}" target="_blank">📲 Solicitar chave pelo WhatsApp: ${WHATSAPP}</a>
+</div>
+<script>
+async function ativar(){
+  var m=document.getElementById('msg'); m.className='msg'; m.textContent='Validando...';
+  try{
+    var r=await fetch('/api/license/activate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({license:document.getElementById('lic').value})});
+    var d=await r.json();
+    if(r.ok){ m.className='msg ok'; m.textContent='Ativado! Reiniciando...'; setTimeout(function(){location.href='/'},1200); }
+    else { m.className='msg err'; m.textContent=d.error||'Chave inválida'; }
+  }catch(e){ m.className='msg err'; m.textContent='Erro ao validar'; }
+}
+</script></body></html>`;
+}
+
+// Bloqueia tudo (menos as rotas de licença) enquanto não houver licença válida
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api/license')) return next();
+  if (licenseStatus().valid) return next();
+  if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) {
+    return res.status(423).json({ error: 'Sistema não ativado neste computador', locked: true });
+  }
+  res.status(200).type('html').send(blockPage());
+});
 
 // ---------- Autenticação (sem login) ----------
 app.post('/api/auth/register', (req, res) => {
