@@ -72,7 +72,7 @@ export function companionsFromMv() {
   return oracleConfigured() && readSql('acompanhantes.sql').configured;
 }
 
-async function withOracle(fn) {
+export async function withOracle(fn) {
   if (!oracleConfigured()) {
     throw new Error('Oracle não configurado. Preencha ORACLE_HOST, ORACLE_SERVICE_NAME, ORACLE_USER e ORACLE_PASSWORD no arquivo .env');
   }

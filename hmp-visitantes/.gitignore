@@ -37,3 +37,6 @@ uploads/
 
 # O modelo de configuração deve ir para o repositório
 !.env.example
+
+# Arquivo gerado pelo npm run descobrir-mv
+mv-tabelas.txt

@@ -8,7 +8,8 @@
     "build": "vite build",
     "start": "node --no-warnings server/index.js",
     "testar-oracle": "node --no-warnings server/testar-oracle.js",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "descobrir-mv": "node --no-warnings server/descobrir-mv.js"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",
