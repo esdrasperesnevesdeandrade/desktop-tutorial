@@ -1,6 +1,6 @@
 {
-  "name": "guarda-volumes-hmp",
-  "version": "1.0.0",
+  "name": "guardafacil",
+  "version": "1.1.0",
   "description": "Controle de armários de guarda-volumes (1 a 104) para rodar localmente",
   "main": "server.js",
   "type": "commonjs",

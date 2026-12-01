@@ -1,10 +1,10 @@
-// Ponto de entrada do programa GuardaVolumesHMP.exe
+// Ponto de entrada do programa GuardaFacil.exe
 //
-//   GuardaVolumesHMP.exe                 inicia (escondido) e abre o navegador;
+//   GuardaFacil.exe                 inicia (escondido) e abre o navegador;
 //                                        se já estiver rodando, só abre o navegador
-//   GuardaVolumesHMP.exe --segundo-plano inicia sem abrir o navegador (usado ao ligar o Windows)
-//   GuardaVolumesHMP.exe --parar         para o sistema
-//   GuardaVolumesHMP.exe --remover-atalhos  remove os atalhos (Área de Trabalho, Menu Iniciar, Inicializar)
+//   GuardaFacil.exe --segundo-plano inicia sem abrir o navegador (usado ao ligar o Windows)
+//   GuardaFacil.exe --parar         para o sistema
+//   GuardaFacil.exe --remover-atalhos  remove os atalhos (Área de Trabalho, Menu Iniciar, Inicializar)
 'use strict';
 
 const fs = require('node:fs');
@@ -14,7 +14,7 @@ const util = require('node:util');
 const { spawn, spawnSync } = require('node:child_process');
 const { ehPrograma, PASTA, PASTA_DADOS } = require('./caminhos');
 
-const NOME = 'Guarda Volumes HMP';
+const NOME = 'GuardaFácil';
 const PORT = Number(process.env.PORT) || 3000;
 const URL_LOCAL = `http://localhost:${PORT}`;
 const WINDOWS = process.platform === 'win32';

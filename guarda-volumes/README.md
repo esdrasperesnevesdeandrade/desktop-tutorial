@@ -1,8 +1,10 @@
-# Guarda Volumes HMP — versão local
+# GuardaFácil
 
-Controle dos 104 armários do guarda-volumes do Hospital Memorial de Pernambuco.
-É uma cópia do app feito no Base44, mas roda no seu computador: os dados ficam num
-arquivo local e o sistema funciona sem internet.
+**Desenvolvido por Esdras Peres Neves de Andrade.**
+
+Sistema de controle de guarda-volumes (104 armários). Roda no próprio computador:
+os dados ficam num arquivo local e funciona sem internet. O nome e o logotipo do
+cliente (hospital/empresa) aparecem dentro do sistema.
 
 ## Telas
 

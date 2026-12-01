@@ -1,10 +1,10 @@
-// Ativador do Guarda Volumes HMP — fica SÓ com o proprietário, nunca no computador do hospital.
+// Ativador do GuardaFácil — fica SÓ com o proprietário, nunca no computador do hospital.
 //
 // Gera a chave de ativação para o código mostrado na tela "Ativar o sistema".
 // Precisa do arquivo chave-privada.pem na mesma pasta.
 //
-//   AtivadorGuardaVolumes.exe                 pergunta o código e mostra a chave
-//   AtivadorGuardaVolumes.exe ABCD-EFGH-...   gera direto para esse código
+//   AtivadorGuardaFacil.exe                 pergunta o código e mostra a chave
+//   AtivadorGuardaFacil.exe ABCD-EFGH-...   gera direto para esse código
 'use strict';
 
 const fs = require('node:fs');
@@ -63,8 +63,9 @@ function gerar(codigoBruto) {
 }
 
 console.log('==========================================================');
-console.log('   Ativador do Guarda Volumes HMP');
+console.log('   Ativador do GuardaFácil');
 console.log('   Mantenha este programa e a chave privada só com você.');
+console.log('   Desenvolvido por Esdras Peres Neves de Andrade');
 console.log('==========================================================');
 
 const argCodigo = process.argv.slice(2).find((a) => !a.startsWith('-'));

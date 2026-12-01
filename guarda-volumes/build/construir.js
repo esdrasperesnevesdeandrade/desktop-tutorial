@@ -1,6 +1,6 @@
-// Gera os programas do Guarda Volumes HMP:
-//   dist/GuardaVolumesHMP/GuardaVolumesHMP.exe   (vai para o hospital)
-//   dist/Ativador/AtivadorGuardaVolumes.exe      (fica SÓ com o proprietário)
+// Gera os programas do GuardaFácil:
+//   dist/GuardaFacil/GuardaFacil.exe   (vai para o hospital)
+//   dist/Ativador/AtivadorGuardaFacil.exe      (fica SÓ com o proprietário)
 //
 // Uso (dentro da pasta build):
 //   npm install
@@ -15,6 +15,7 @@ const crypto = require('node:crypto');
 const { execFileSync } = require('node:child_process');
 const esbuild = require('esbuild');
 const { inject } = require('postject');
+const JavaScriptObfuscator = require('javascript-obfuscator');
 
 const RAIZ = path.resolve(__dirname, '..');
 const DIST = path.join(__dirname, 'dist');
@@ -59,6 +60,30 @@ async function empacotar(entrada, nome) {
     legalComments: 'none',
     logLevel: 'warning',
   });
+  // Ofusca o código empacotado: embaralha nomes, codifica textos e embaralha o fluxo.
+  // Mesmo que alguém extraia o conteúdo do .exe, o código fica muito difícil de ler.
+  passo(`ofuscando ${nome}`);
+  const original = fs.readFileSync(saida, 'utf8');
+  const ofuscado = JavaScriptObfuscator.obfuscate(original, {
+    compact: true,
+    target: 'node',
+    controlFlowFlattening: true,
+    controlFlowFlatteningThreshold: 0.6,
+    deadCodeInjection: true,
+    deadCodeInjectionThreshold: 0.2,
+    stringArray: true,
+    stringArrayEncoding: ['base64'],
+    stringArrayThreshold: 0.75,
+    splitStrings: true,
+    splitStringsChunkLength: 8,
+    identifierNamesGenerator: 'mangled',
+    numbersToExpressions: true,
+    simplify: true,
+    selfDefending: true,
+    disableConsoleOutput: false,
+    renameGlobals: false,
+  }).getObfuscatedCode();
+  fs.writeFileSync(saida, ofuscado);
   return saida;
 }
 
@@ -98,10 +123,10 @@ async function aplicarIconeEVersao(arquivo, descricao) {
   const idiomas = vi.getAllLanguagesForStringValues();
   for (const l of idiomas.length ? idiomas : [{ lang: 1033, codepage: 1200 }]) {
     vi.setStringValues(l, {
-      ProductName: 'Guarda Volumes HMP',
+      ProductName: 'GuardaFácil',
       FileDescription: descricao,
-      CompanyName: 'Guarda Volumes HMP',
-      LegalCopyright: 'Uso licenciado. Cópia não autorizada.',
+      CompanyName: 'Esdras Peres Neves de Andrade',
+      LegalCopyright: 'Desenvolvido por Esdras Peres Neves de Andrade. Uso licenciado; cópia não autorizada.',
       OriginalFilename: path.basename(arquivo),
       InternalName: path.basename(arquivo, '.exe'),
       ProductVersion: VERSAO_APP,
@@ -138,12 +163,13 @@ async function montar({ base, destino, entrada, nome, assets, descricao, gui, wi
   if (windows && gui) semJanela(destino);
 }
 
-const LEIA_ME_HOSPITAL = `GUARDA VOLUMES HMP
-==================
+const LEIA_ME_HOSPITAL = `GUARDAFÁCIL — Controle de Guarda-Volumes
+========================================
+Desenvolvido por Esdras Peres Neves de Andrade
 
 COMO INSTALAR
-1. Copie esta pasta para C:\\GuardaVolumesHMP (evite a Área de Trabalho e o OneDrive).
-2. Dê dois cliques em GuardaVolumesHMP.exe.
+1. Copie esta pasta para C:\\GuardaFacil (evite a Área de Trabalho e o OneDrive).
+2. Dê dois cliques em GuardaFacil.exe.
    - Se o Windows mostrar "O Windows protegeu o computador", clique em
      "Mais informações" e depois em "Executar assim mesmo".
 3. O sistema abre no navegador. Na primeira vez aparece a tela "Ativar o sistema"
@@ -152,8 +178,8 @@ COMO INSTALAR
 
 DEPOIS DE INSTALADO
 - Na primeira execução são criados os atalhos:
-    * "Guarda Volumes HMP" na Área de Trabalho e no Menu Iniciar
-    * "Parar Guarda Volumes HMP" no Menu Iniciar
+    * "GuardaFácil" na Área de Trabalho e no Menu Iniciar
+    * "Parar GuardaFácil" no Menu Iniciar
     * inicialização automática junto com o Windows
 - O sistema roda escondido, sem janela. Para abrir, use o atalho da Área de Trabalho
   ou acesse http://localhost:3000. De outro computador da rede: http://IP-DESTE-PC:3000
@@ -168,17 +194,18 @@ O sistema é ativado para ESTE computador. Se a pasta for copiada para outro
 computador, ele pede uma nova ativação.
 `;
 
-const LEIA_ME_ATIVADOR = `ATIVADOR DO GUARDA VOLUMES HMP  —  USO EXCLUSIVO DO PROPRIETÁRIO
-==================================================================
+const LEIA_ME_ATIVADOR = `ATIVADOR DO GUARDAFÁCIL  —  USO EXCLUSIVO DO PROPRIETÁRIO
+==========================================================
+Desenvolvido por Esdras Peres Neves de Andrade
 
 NUNCA deixe esta pasta no computador do hospital.
 Guarde uma cópia de segurança do arquivo chave-privada.pem (pen drive, nuvem pessoal):
 sem ele não é possível gerar novas ativações.
 
 COMO ATIVAR UM COMPUTADOR
-1. No computador do hospital, abra o Guarda Volumes HMP. Aparece a tela
+1. No computador do hospital, abra o GuardaFácil. Aparece a tela
    "Ativar o sistema" com o CÓDIGO DO COMPUTADOR (ex.: ABCD-EFGH-JKLM-NPQR).
-2. Aqui no seu computador, abra AtivadorGuardaVolumes.exe, cole o código e aperte Enter.
+2. Aqui no seu computador, abra AtivadorGuardaFacil.exe, cole o código e aperte Enter.
 3. A chave de ativação aparece e já fica copiada. Cole na tela de ativação.
    Na primeira ativação, defina também a senha do Painel do Proprietário.
 
@@ -203,13 +230,13 @@ function zipar(pasta) {
   const exeWin = nodeExeWindows();
   const assets = arquivosPublicos();
 
-  const pastaHosp = path.join(DIST, 'GuardaVolumesHMP');
+  const pastaHosp = path.join(DIST, 'GuardaFacil');
   const pastaAtiv = path.join(DIST, 'Ativador');
 
-  await montar({ base: exeWin, destino: path.join(pastaHosp, 'GuardaVolumesHMP.exe'), entrada: 'programa.js', nome: 'programa',
-    assets, descricao: 'Guarda Volumes HMP', gui: true, windows: true });
-  await montar({ base: exeWin, destino: path.join(pastaAtiv, 'AtivadorGuardaVolumes.exe'), entrada: 'ativador.js', nome: 'ativador',
-    assets: {}, descricao: 'Ativador do Guarda Volumes HMP', gui: false, windows: true });
+  await montar({ base: exeWin, destino: path.join(pastaHosp, 'GuardaFacil.exe'), entrada: 'programa.js', nome: 'programa',
+    assets, descricao: 'GuardaFácil', gui: true, windows: true });
+  await montar({ base: exeWin, destino: path.join(pastaAtiv, 'AtivadorGuardaFacil.exe'), entrada: 'ativador.js', nome: 'ativador',
+    assets: {}, descricao: 'Ativador do GuardaFácil', gui: false, windows: true });
   escrever(path.join(pastaHosp, 'LEIA-ME.txt'), LEIA_ME_HOSPITAL);
   escrever(path.join(pastaAtiv, 'LEIA-ME.txt'), LEIA_ME_ATIVADOR);
   if (argChave) {
@@ -227,7 +254,7 @@ function zipar(pasta) {
   fs.rmSync(TMP, { recursive: true, force: true });
   const z1 = zipar(pastaHosp);
   const z2 = zipar(pastaAtiv);
-  for (const f of [path.join(pastaHosp, 'GuardaVolumesHMP.exe'), path.join(pastaAtiv, 'AtivadorGuardaVolumes.exe'), z1, z2]) {
+  for (const f of [path.join(pastaHosp, 'GuardaFacil.exe'), path.join(pastaAtiv, 'AtivadorGuardaFacil.exe'), z1, z2]) {
     console.log(`  ${path.relative(DIST, f)}  ${(fs.statSync(f).size / 1048576).toFixed(1)} MB`);
   }
   console.log('Pronto.');

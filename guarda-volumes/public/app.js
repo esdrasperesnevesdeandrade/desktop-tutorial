@@ -1,4 +1,4 @@
-/* GuardaVolumes HMP — interface (JavaScript puro, sem dependências) */
+/* GuardaFácil — interface (JavaScript puro, sem dependências) */
 'use strict';
 
 const TOTAL = 104;
@@ -97,11 +97,11 @@ async function render() {
 
   try { estado.situacao = await api('/api/status'); } catch { estado.situacao = null; }
   if (estado.situacao && estado.situacao.ativado === false) {
-    document.title = 'Ativar sistema · GuardaVolumes HMP';
+    document.title = 'Ativar sistema · GuardaFácil';
     return telaAtivacao(estado.situacao);
   }
   if (estado.situacao && estado.situacao.bloqueado) {
-    document.title = 'Sistema bloqueado · GuardaVolumes HMP';
+    document.title = 'Sistema bloqueado · GuardaFácil';
     return telaBloqueado(estado.situacao);
   }
   if (estado.usuario === null) {
@@ -109,14 +109,14 @@ async function render() {
   }
   if (telasAuth[caminho]) {
     if (estado.usuario) return ir('/');
-    document.title = 'Entrar · GuardaVolumes HMP';
+    document.title = 'Entrar · GuardaFácil';
     return telasAuth[caminho]();
   }
   if (!estado.usuario) {
     return ir('/login' + (caminho !== '/' ? `?from=${encodeURIComponent(caminho)}` : ''));
   }
   const pagina = PAGINAS[caminho] || null;
-  document.title = `${pagina ? pagina.titulo : 'Página não encontrada'} · GuardaVolumes HMP`;
+  document.title = `${pagina ? pagina.titulo : 'Página não encontrada'} · GuardaFácil`;
   layout(caminho);
   const $conteudo = document.getElementById('conteudo');
   if (!pagina) {
@@ -140,7 +140,7 @@ function layout(caminho) {
     <aside class="sidebar" aria-label="Menu principal">
       <div class="sidebar-head">
         <div class="brand-logo">${ic('key', 'ic-lg')}</div>
-        <div class="brand"><h2>Guarda Volumes</h2><p>HOSPITAL MEMORIAL DE PERNAMBUCO</p></div>
+        <div class="brand"><h2>GuardaFácil</h2><p>HOSPITAL MEMORIAL DE PERNAMBUCO</p></div>
       </div>
       <nav class="sidebar-nav">
         <div class="nav-label">Menu</div>
@@ -152,11 +152,12 @@ function layout(caminho) {
           <div class="me-info"><p class="me-name">${esc(u.full_name || 'Usuário')}</p><p class="me-email">${esc(u.email || '')}</p></div>
         </div>
         <button class="btn btn-outline btn-logout" id="sair">${ic('logout', 'ic-sm')}Sair da Conta</button>
+        <p class="credito-lateral">GuardaFácil · ${CREDITO}</p>
       </div>
     </aside>
     <div class="overlay" id="overlay"></div>
     <main class="main">
-      <header class="topbar"><button id="abrir-menu" aria-label="Abrir menu">${ic('menu')}</button><h1>Guarda Volumes</h1></header>
+      <header class="topbar"><button id="abrir-menu" aria-label="Abrir menu">${ic('menu')}</button><h1>GuardaFácil</h1></header>
       ${avisoLicenca()}
       <div id="conteudo" style="flex:1"></div>
     </main>
@@ -189,7 +190,7 @@ function telaBloqueado(s) {
     ${s.contato ? `<div class="alert" style="justify-content:center"><div><strong>Contato:</strong> ${esc(s.contato)}</div></div>` : ''}
     <p class="auth-note" style="margin-top:1.5rem">Nenhum dado foi apagado. O acesso volta assim que a situação for regularizada.</p>
     <button class="btn btn-outline" style="margin-top:1rem" id="tentar">Tentar novamente</button>
-  </div></div>`;
+  </div>${credito()}</div>`;
   document.getElementById('tentar').onclick = render;
 }
 
@@ -216,7 +217,7 @@ function telaAtivacao(s) {
       </div>` : ''}
       <button class="btn btn-dark" type="submit">Ativar</button>
     </form>
-  </div></div>`;
+  </div>${credito()}</div>`;
   document.getElementById('copiar').onclick = async (e) => {
     try { await navigator.clipboard.writeText(s.codigo_computador); e.target.textContent = 'Copiado!'; }
     catch { const r = document.createRange(); r.selectNode(document.getElementById('codigo')); getSelection().removeAllRanges(); getSelection().addRange(r); }
@@ -238,6 +239,11 @@ function telaAtivacao(s) {
       ir('/');
     } catch (err) { msgAuth(err.message); b.disabled = false; b.textContent = 'Ativar'; }
   };
+}
+
+const CREDITO = 'Desenvolvido por Esdras Peres Neves de Andrade';
+function credito() {
+  return `<p class="credito"><strong>GuardaFácil</strong> · ${CREDITO}</p>`;
 }
 
 function cabecalho(titulo, sub) {
@@ -655,7 +661,7 @@ function gerarPdf(x, f) {
   const top = (titulo, lista) => lista.length ? `<div class="top-list"><h3>${titulo}</h3>${lista.map(([n, q], i) =>
     `<div class="top-item"><span class="top-item-name">${i + 1}. ${esc(n)}</span><span class="top-item-value">${q} uso${q > 1 ? 's' : ''}</span></div>`).join('')}</div>` : '';
 
-  const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório de Guarda Volumes</title><style>
+  const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório GuardaFácil</title><style>
     *{margin:0;padding:0;box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;padding:20px;background:#f8f9fa;color:#333}
     .no-print{position:fixed;top:20px;right:20px;z-index:1000}
     .print-button{background:linear-gradient(135deg,#2563eb 0%,#1e40af 100%);color:#fff;border:none;padding:15px 30px;border-radius:10px;font-size:16px;font-weight:bold;cursor:pointer;box-shadow:0 4px 12px rgba(37,99,235,.3)}
@@ -687,7 +693,7 @@ function gerarPdf(x, f) {
     <div class="header">
       <img src="${location.origin}/logo.png" alt="">
       <h1>🏥 HOSPITAL MEMORIAL DE PERNAMBUCO</h1>
-      <h2>Relatório Detalhado de Guarda Volumes</h2>
+      <h2>Relatório Detalhado de Guarda-Volumes</h2>
       <div class="info"><p><strong>Data de Geração:</strong> ${geradoEm}</p><p><strong>Período:</strong> ${periodo}</p>
         ${f.colaborador !== 'todos' ? `<p><strong>Colaborador:</strong> ${esc(f.colaborador)}</p>` : ''}
         ${f.setor !== 'todos' ? `<p><strong>Setor:</strong> ${esc(f.setor)}</p>` : ''}</div>
@@ -705,7 +711,7 @@ function gerarPdf(x, f) {
       <tbody>${x.map((u) => `<tr><td><span class="badge">${u.numero_armario}</span></td><td><strong>${esc(u.colaborador)}</strong></td><td>${esc(u.setor)}</td>
         <td>${fmtData(u.hora_entrada)}</td><td>${fmtHora(u.hora_entrada)}</td><td>${fmtData(u.hora_saida)}</td><td>${fmtHora(u.hora_saida)}</td><td><strong>${esc(u.tempo_uso || '')}</strong></td></tr>`).join('')}</tbody></table>
     </div>
-    <div class="footer"><p><strong>HOSPITAL MEMORIAL DE PERNAMBUCO</strong></p><p>Sistema de Gestão de Guarda Volumes</p>
+    <div class="footer"><p><strong>HOSPITAL MEMORIAL DE PERNAMBUCO</strong></p><p>GuardaFácil — Sistema de Gestão de Guarda-Volumes</p><p>Desenvolvido por Esdras Peres Neves de Andrade</p>
       <p>Documento gerado automaticamente em ${geradoEm}</p><p style="margin-top:15px;font-size:11px">Este relatório contém informações confidenciais e de uso interno.</p></div>
   </div></body></html>`;
 
@@ -722,7 +728,7 @@ function telaAuth(titulo, sub, corpo, rodape) {
     <div class="auth-logo"><img src="/logo.png" alt="Hospital Memorial de Pernambuco"></div>
     <h1>${titulo}</h1><p class="sub">${sub}</p>
     <div id="auth-msg"></div>${corpo}<div class="auth-links">${rodape}</div>
-  </div></div>`;
+  </div>${credito()}</div>`;
 }
 function msgAuth(texto, tipo = 'error') {
   document.getElementById('auth-msg').innerHTML = texto ? `<div class="alert alert-${tipo}" style="margin-bottom:1rem">${ic(tipo === 'error' ? 'alert' : 'check', 'ic-sm')}<div>${esc(texto)}</div></div>` : '';
@@ -737,7 +743,7 @@ function depoisDoLogin(u) {
 }
 
 function telaLogin() {
-  telaAuth('Bem-vindo ao GuardaVolumes HMP', 'Entre para continuar', `
+  telaAuth('Bem-vindo ao GuardaFácil', 'Entre para continuar', `
     <form id="f-login" novalidate>
       ${campo('email', 'E-mail', 'email', 'mail', 'voce@exemplo.com', 'autocomplete="email" autofocus')}
       ${campo('senha', 'Senha', 'password', 'lock', '••••••••', 'autocomplete="current-password"')}
@@ -755,7 +761,7 @@ function telaLogin() {
 }
 
 function telaCadastro() {
-  telaAuth('Criar conta', 'Cadastre-se para acessar o GuardaVolumes HMP', `
+  telaAuth('Criar conta', 'Cadastre-se para acessar o GuardaFácil', `
     <form id="f-cad" novalidate>
       ${campo('nome', 'Nome completo', 'text', 'user', 'Seu nome', 'autocomplete="name" autofocus')}
       ${campo('email', 'E-mail', 'email', 'mail', 'voce@exemplo.com', 'autocomplete="email"')}

@@ -189,7 +189,7 @@ test('limite de tentativas de senha do proprietário', async () => {
 test('serve a interface e o painel, e bloqueia acesso fora da pasta public', async () => {
   const r = await fetch(base + '/Dashboard');
   assert.equal(r.status, 200);
-  assert.match(await r.text(), /GuardaVolumes HMP/);
+  assert.match(await r.text(), /GuardaFácil/);
   assert.match(await (await fetch(base + '/proprietario')).text(), /Painel do Proprietário/);
   assert.equal((await fetch(base + '/nao-existe.js')).status, 404);
   assert.notEqual((await fetch(base + '/..%2fserver.js')).status, 200);

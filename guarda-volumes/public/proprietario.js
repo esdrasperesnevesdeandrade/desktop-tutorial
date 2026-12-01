@@ -74,13 +74,13 @@ function telaLogin() {
   $app.innerHTML = `<div class="auth"><div class="auth-card" style="border-top-color:var(--slate-900)">
     <div class="cadeado" style="background:#e2e8f0;color:var(--slate-900)">${ic('shieldUser', 'ic-xl')}</div>
     <h1 style="font-size:1.625rem">Painel do Proprietário</h1>
-    <p class="sub">GuardaVolumes HMP — acesso restrito</p>
+    <p class="sub">GuardaFácil — acesso restrito</p>
     <div id="msg"></div>
     <form id="f" novalidate>
       <div><label for="senha">Senha do proprietário</label><div class="field">${ic('lock')}<input class="input" id="senha" type="password" autocomplete="current-password" required autofocus></div></div>
       <button class="btn btn-dark" type="submit">Entrar</button>
     </form>
-  </div></div>`;
+  </div><p class="credito"><strong>GuardaFácil</strong> · Desenvolvido por Esdras Peres Neves de Andrade</p></div>`;
   document.getElementById('f').onsubmit = async (e) => {
     e.preventDefault();
     const b = e.target.querySelector('button');
@@ -123,7 +123,7 @@ function desenhar() {
 
   $app.innerHTML = `
   <header class="dono-top"><div class="container">
-    <div><h1>${ic('shieldUser')} Painel do Proprietário</h1><p>GuardaVolumes HMP · ${esc(location.host)}</p></div>
+    <div><h1>${ic('shieldUser')} Painel do Proprietário</h1><p>GuardaFácil · ${esc(location.host)}</p></div>
     <div style="display:flex;gap:.5rem"><button class="btn btn-sm" id="trocar-senha">${ic('lock', 'ic-sm')}Trocar minha senha</button>
     <button class="btn btn-sm" id="sair">${ic('logout', 'ic-sm')}Sair</button></div>
   </div></header>
@@ -205,6 +205,7 @@ function desenhar() {
       </div></div>
     </div>
     <p class="muted" style="font-size:.75rem;margin-top:1rem;text-align:center">Horário do servidor: ${fmt(dados.horario_servidor)}</p>
+    <p class="credito"><strong>GuardaFácil</strong> · Desenvolvido por Esdras Peres Neves de Andrade</p>
   </div></div>`;
 
   ligar();

@@ -1,4 +1,4 @@
-// GuardaVolumes HMP - servidor local
+// GuardaFácil - servidor local
 // Requer apenas Node.js 22.13 ou superior (usa o SQLite embutido no Node).
 'use strict';
 
@@ -424,7 +424,7 @@ function iniciar({ aoIniciar, portaOcupada } = {}) {
   });
   server.listen(PORT, HOST, () => {
     console.log('');
-    console.log('  Guarda Volumes HMP rodando!');
+    console.log('  GuardaFácil rodando!  (Desenvolvido por Esdras Peres Neves de Andrade)');
     console.log(`  Abra no navegador: http://localhost:${PORT}`);
     console.log(`  Banco de dados:    ${db.arquivo}`);
     console.log(`  Painel do dono:    http://localhost:${PORT}/proprietario`);
