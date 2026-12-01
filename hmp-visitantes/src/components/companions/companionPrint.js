@@ -5,6 +5,24 @@ import { formatDoc } from './docType';
 
 export const HOSPITAL_NAME = 'HOSPITAL MEMORIAL DE PERNAMBUCO - HMP';
 
+// Logo do hospital (definido pelo admin em Usuários). Se vazio, usa um emblema simples.
+let HOSPITAL_LOGO = '';
+export function setHospitalLogo(url) { HOSPITAL_LOGO = url || ''; }
+
+// Emblema padrão (cruz médica) quando não há logo cadastrado
+const EMBLEM = `data:image/svg+xml;base64,${typeof btoa !== 'undefined' ? btoa(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="16" fill="#0d9488"/><rect x="34" y="18" width="12" height="44" rx="3" fill="#fff"/><rect x="18" y="34" width="44" height="12" rx="3" fill="#fff"/></svg>`
+) : ''}`;
+
+// Cabeçalho do documento com logo + nome do hospital
+function docHeader(subtitulo = 'Serviço Social') {
+  const logo = HOSPITAL_LOGO || EMBLEM;
+  return `<div class="hdr">
+    <img class="logo" src="${logo}" />
+    <div class="hdr-txt"><h1>${HOSPITAL_NAME}</h1><div class="sub">${subtitulo}</div></div>
+  </div>`;
+}
+
 export const AUTHORIZATION_REASONS = [
   'Paciente idoso (60 anos ou mais) — Estatuto da Pessoa Idosa',
   'Paciente menor de 18 anos — Estatuto da Criança e do Adolescente',
@@ -45,10 +63,13 @@ const signerBlock = (doc) => {
 
 // Estilos dos documentos (reutilizados na impressão e na geração de PDF)
 export const DOC_STYLES = `
-  body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0;padding:24px}
-  h1{font-size:15pt;text-align:center;margin:0 0 4px}
-  h2{font-size:13pt;text-align:center;margin:0 0 18px;text-decoration:underline}
-  .sub{text-align:center;font-size:9pt;margin-bottom:16px}
+  body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0;padding:0}
+  .hdr{display:flex;align-items:center;gap:14px;justify-content:center;border-bottom:2px solid #0d9488;padding-bottom:10px;margin-bottom:14px}
+  .hdr .logo{height:52px;width:auto;object-fit:contain}
+  .hdr-txt{text-align:center}
+  h1{font-size:14pt;text-align:center;margin:0}
+  h2{font-size:12.5pt;text-align:center;margin:0 0 16px;text-decoration:underline}
+  .sub{text-align:center;font-size:9pt;color:#334155;margin:2px 0 0}
   .box{border:1px solid #000;padding:10px 12px;margin-bottom:12px}
   .box-title{font-weight:bold;font-size:10pt;margin-bottom:6px;text-transform:uppercase}
   .row{display:flex;gap:16px;flex-wrap:wrap;font-size:10pt;margin:3px 0}
@@ -62,6 +83,27 @@ export const DOC_STYLES = `
   th,td{border:1px solid #000;padding:4px 6px;text-align:left}
   th{background:#eee}
   .foot{font-size:8pt;margin-top:24px;text-align:right}
+
+  /* ===== Papel timbrado do termo ===== */
+  .page{position:relative;min-height:1040px}
+  .corner-tl{position:absolute;top:0;left:0;width:0;height:0;border-top:66px solid #0d9488;border-right:66px solid transparent}
+  .lh{display:flex;align-items:center;gap:16px;padding:6px 0 14px;margin-left:36px}
+  .lh img{height:60px;width:auto;object-fit:contain}
+  .lh .nome{font-size:16pt;font-weight:800;color:#0f3d6e;line-height:1.1}
+  .lh .nome span{color:#0d9488}
+  .dados{display:flex;border:1px solid #cfd8e3;background:#f4f7fb;border-radius:4px;margin:6px 0 16px;font-size:9.5pt}
+  .dados .col{flex:1;padding:8px 14px}
+  .dados .lin{display:flex;gap:6px;margin:3px 0}
+  .dados .k{color:#64748b;min-width:78px}
+  .dados .v{font-weight:bold;color:#0f172a}
+  .secao-tit{font-size:9.5pt;font-weight:bold;color:#0f3d6e;letter-spacing:.3px;margin:4px 0 4px}
+  .motivo{font-size:10.5pt;line-height:1.5;margin:0 0 14px}
+  .termo-tit{text-align:center;font-size:12pt;font-weight:bold;margin:18px 0 12px}
+  .decl{font-size:10pt;line-height:1.6;text-align:justify;margin:0 0 10px}
+  ol.regras{font-size:9.5pt;line-height:1.5;margin:6px 0 12px;padding-left:20px}
+  ol.regras li{margin-bottom:4px}
+  .cidade{text-align:right;font-size:10pt;margin:18px 0 0}
+  .rodape{border-top:1px solid #cfd8e3;margin-top:28px;padding-top:6px;font-size:7.5pt;color:#64748b;display:flex;justify-content:space-between}
 `;
 
 // Nome de arquivo padrão do termo: CODIGO_ATENDIMENTO_LEITO_NOME_PACIENTE_TERMO_DE_ACOMPANHANTE.pdf
@@ -81,7 +123,8 @@ function openPrint(title, body, extraCss = '') {
   }
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
     <style>${DOC_STYLES}
-      @media print{body{padding:10mm}}
+      @page{size:A4;margin:16mm}
+      body{padding:0}
       ${extraCss}
     </style></head><body>${body}</body></html>`);
   w.document.close();
@@ -121,48 +164,67 @@ export function printCompanionLabel(patient, cfg = {}) {
   setTimeout(() => { win.print(); win.close(); }, 250);
 }
 
-// Termo de autorização de acompanhante assinado
+// Cidade/UF do documento (ajustável)
+const DOC_CITY = 'CARUARU - PE';
+const REGRAS = [
+  'Permanecer apenas no leito do paciente que acompanho, mantendo este termo e o crachá de identificação visíveis durante toda a permanência.',
+  'Respeitar os horários de troca de acompanhante, de visitas e de refeições definidos pela instituição.',
+  'Não interferir na prescrição, nos procedimentos ou nos equipamentos utilizados no cuidado do paciente, comunicando à equipe de enfermagem qualquer intercorrência.',
+  'Não fumar, não consumir bebidas alcoólicas e não trazer alimentos sem autorização da equipe de nutrição.',
+  'Zelar pelo patrimônio do hospital e manter o silêncio e a higiene do ambiente, seguindo as orientações de controle de infecção (higiene das mãos, uso de máscara quando indicado).',
+  'Comunicar à recepção qualquer substituição de acompanhante, que só será permitida mediante novo cadastro.',
+  'Não é permitido usar roupas transparentes, curtas e decotadas.',
+];
+const hoje = () => new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Recife', day: '2-digit', month: 'long', year: 'numeric' });
+
+// Logo do cabeçalho timbrado (uploaded ou emblema padrão)
+function lhLogo() {
+  const logo = HOSPITAL_LOGO || EMBLEM;
+  return HOSPITAL_LOGO
+    ? `<img src="${logo}" />`
+    : `<img src="${logo}" /><div class="nome">Hospital Memorial<br>de <span>Pernambuco</span></div>`;
+}
+
+// Termo de autorização de acompanhante assinado — papel timbrado
 export function buildTermBody(term) {
   const reason = term.authorization_reason === 'Outro' && term.other_reason
     ? `Outro: ${term.other_reason}` : term.authorization_reason;
+  const doc = formatDoc(term.companion_document_type, term.companion_document);
+  const nasc = term.patient_birth_date ? formatDate(term.patient_birth_date) : '____/____/______';
   return `
-    <h1>${HOSPITAL_NAME}</h1>
-    <div class="sub">Serviço Social</div>
-    <h2>TERMO DE AUTORIZAÇÃO E RESPONSABILIDADE DE ACOMPANHANTE</h2>
+  <div class="page">
+    <div class="corner-tl"></div>
+    <div class="lh">${lhLogo()}</div>
 
-    <div class="box">
-      <div class="box-title">Dados do paciente</div>
-      <div class="row"><span><b>Nome:</b> ${esc(term.patient_name)}</span></div>
-      <div class="row">
-        <span><b>Código:</b> ${esc(term.patient_code || '-')}</span>
-        <span><b>Atendimento:</b> ${esc(term.attendance_number || '-')}</span>
-        <span><b>Leito:</b> ${esc(term.room || '-')}</span>
-        <span><b>Unidade:</b> ${esc(term.unit || '-')}</span>
+    <div class="dados">
+      <div class="col">
+        <div class="lin"><span class="k">Paciente:</span><span class="v">${esc(term.patient_name)}</span></div>
+        <div class="lin"><span class="k">Prontuário:</span><span class="v">${esc(term.patient_code || '-')}</span></div>
+        <div class="lin"><span class="k">Setor:</span><span class="v">${esc(term.unit || '-')}</span></div>
+      </div>
+      <div class="col">
+        <div class="lin"><span class="k">Leito:</span><span class="v">${esc(term.room || '-')}</span></div>
+        <div class="lin"><span class="k">Atendimento:</span><span class="v">${esc(term.attendance_number || '-')}</span></div>
+        <div class="lin"><span class="k">Data:</span><span class="v">${esc(formatDate(term.signed_at || term.created_date))}</span></div>
       </div>
     </div>
 
-    <div class="box">
-      <div class="box-title">Dados do acompanhante</div>
-      <div class="row"><span><b>Nome:</b> ${esc(term.companion_name)}</span></div>
-      <div class="row">
-        <span><b>Documento:</b> ${esc(formatDoc(term.companion_document_type, term.companion_document))}</span>
-        <span><b>Parentesco:</b> ${esc(term.companion_relationship || '-')}</span>
-        <span><b>Telefone:</b> ${esc(term.companion_phone || '-')}</span>
-      </div>
-    </div>
+    <div class="secao-tit">MOTIVO DA PERMANÊNCIA DO ACOMPANHANTE</div>
+    <div class="motivo">${esc(reason)}</div>
 
-    <div class="box">
-      <div class="box-title">Motivo da autorização</div>
-      <div class="row"><span>${esc(reason)}</span></div>
-      <div class="row"><span><b>Haverá troca de acompanhantes:</b> ${term.will_exchange === 'sim' ? 'Sim' : 'Não'}</span></div>
-    </div>
+    <div class="termo-tit">Termo de Responsabilidade do Acompanhante</div>
 
-    <p>Declaro estar ciente de que, como acompanhante do(a) paciente acima identificado(a), devo cumprir as normas
-    e rotinas desta instituição, respeitando os horários, as orientações da equipe multiprofissional e as regras de
-    higiene, silêncio e segurança. Comprometo-me a permanecer junto ao(à) paciente, a portar a identificação de
-    acompanhante durante toda a permanência, a comunicar à equipe qualquer intercorrência e a não realizar
-    procedimentos ou administrar medicamentos e alimentos sem autorização da equipe. Estou ciente de que o
-    descumprimento das normas poderá resultar na suspensão da autorização de acompanhamento.</p>
+    <div class="decl">Eu, <b>${esc(term.companion_name)}</b>, documento <b>${esc(doc)}</b>, telefone <b>${esc(term.companion_phone || '-')}</b>,
+    na condição de <b>${esc(term.companion_relationship || 'acompanhante')}</b> do(a) paciente <b>${esc(term.patient_name)}</b>
+    (nascido(a) em ${esc(nasc)}), internado(a) no leito <b>${esc(term.room || '-')}</b> do setor <b>${esc(term.unit || '-')}</b>,
+    declaro que fui orientado(a) sobre as normas de permanência de acompanhante neste hospital e me comprometo a cumpri-las:</div>
+
+    <ol class="regras">${REGRAS.map(r => `<li>${r}</li>`).join('')}</ol>
+
+    <div class="decl">Estou ciente de que o descumprimento destas normas pode levar à suspensão da autorização de permanência,
+    garantidos os direitos previstos.${term.will_exchange === 'sim' ? ' Haverá troca de acompanhantes.' : ''}</div>
+
+    <div class="cidade">${DOC_CITY}, ${hoje()}.</div>
 
     <div class="sigs">
       <div class="sig">
@@ -173,7 +235,12 @@ export function buildTermBody(term) {
         ${signerBlock(term)}
       </div>
     </div>
-    <div class="foot">Assinado em ${formatDateTime(term.signed_at || term.created_date)}</div>`;
+
+    <div class="rodape">
+      <span>Emitido pelo AcompanhaHMP em ${formatDateTime(term.signed_at || term.created_date)}</span>
+      <span>Sistema desenvolvido por Esdras Peres Neves de Andrade</span>
+    </div>
+  </div>`;
 }
 
 export function printTerm(term) {
@@ -186,8 +253,7 @@ export function printDeclaration(d) {
     ? `no período de <b>${formatDate(d.start_date)}</b> a <b>${formatDate(d.end_date)}</b>`
     : `desde <b>${formatDate(d.start_date)}</b> até a presente data`;
   const body = `
-    <h1>${HOSPITAL_NAME}</h1>
-    <div class="sub">Serviço Social</div>
+    ${docHeader('Serviço Social')}
     <h2>DECLARAÇÃO DE ACOMPANHAMENTO</h2>
     <p style="margin-top:30px">Declaramos, para os devidos fins, que <b>${esc(d.companion_name)}</b>,
     portador(a) do documento <b>${esc(d.companion_document || '-')}</b>, esteve nesta unidade hospitalar na condição de
@@ -211,7 +277,7 @@ export function printCompanionList(patients) {
     <td>${esc(p.companion_name)}</td><td>${esc(formatDoc(p.companion_document_type, p.companion_document))}</td>
     <td>${esc(p.companion_relationship || '-')}</td><td>${esc(p.companion_phone || '-')}</td></tr>`).join('');
   const body = `
-    <h1>${HOSPITAL_NAME}</h1>
+    ${docHeader('Serviço Social')}
     <h2>Relação de Acompanhantes</h2>
     <table><thead><tr><th>Leito</th><th>Unidade</th><th>Paciente</th><th>Acompanhante</th><th>Documento</th><th>Parentesco</th><th>Telefone</th></tr></thead>
     <tbody>${rows || '<tr><td colspan="7" style="text-align:center">Nenhum acompanhante</td></tr>'}</tbody></table>

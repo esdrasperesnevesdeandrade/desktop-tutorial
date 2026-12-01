@@ -102,6 +102,11 @@ export const base44 = {
     create: () => request('POST', '/api/backup'),
   },
 
+  settings: {
+    uploadLogo: (file) => { const f = new FormData(); f.append('file', file); return request('POST', '/api/logo', f); },
+    removeLogo: () => request('DELETE', '/api/logo'),
+  },
+
   appLogs: {
     logUserInApp: async () => {},
   },

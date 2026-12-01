@@ -138,6 +138,7 @@ app.get('/api/config', (_req, res) => {
     oracleConfigured: oracleConfigured(),
     companionsSource: companionsFromMv() ? 'mv' : 'local',
     syncIntervalMinutes: Number(process.env.SYNC_INTERVAL_MINUTES ?? 30),
+    hospitalLogo: getSetting('hospital_logo', ''),
   });
 });
 
@@ -178,6 +179,23 @@ app.post('/api/backup', auth.requireAdmin, (_req, res) => {
   try { res.json(createBackup()); }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
+
+// ---------- Logo do hospital (administrador) ----------
+const logoUpload = multer({
+  storage: multer.diskStorage({
+    destination: UPLOAD_DIR,
+    filename: (_req, file, cb) => cb(null, `logo${path.extname(file.originalname || '.png').toLowerCase()}`),
+  }),
+  limits: { fileSize: 4 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => cb(null, ['image/png', 'image/jpeg', 'image/svg+xml'].includes(file.mimetype)),
+});
+app.post('/api/logo', auth.requireAdmin, logoUpload.single('file'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'Envie uma imagem PNG, JPG ou SVG' });
+  const url = `/uploads/${req.file.filename}?v=${Date.now()}`;
+  setSetting('hospital_logo', url, 'Logo do hospital nos documentos');
+  res.json({ hospitalLogo: url });
+});
+app.delete('/api/logo', auth.requireAdmin, (_req, res) => { setSetting('hospital_logo', '', 'Logo do hospital nos documentos'); res.json({ hospitalLogo: '' }); });
 
 // ---------- Usuários (administrador) ----------
 app.get('/api/users', auth.requireAdmin, (_req, res) => res.json(auth.listUsers().map(auth.publicUser)));

@@ -51,7 +51,13 @@ export default function Home() {
     queryFn: () => base44.entities.Visitor.list('-created_date', 2000),
   });
 
-  const internados = useMemo(() => patients.filter(isActivePatient), [patients]);
+  // Enfermarias marcadas na tela de Sincronização (vazio = todas)
+  const { data: syncUnits } = useQuery({ queryKey: ['sync-units'], queryFn: () => base44.sync.getUnits() });
+  const activeUnitsList = syncUnits?.active || [];
+  const internados = useMemo(
+    () => patients.filter(isActivePatient).filter(p => !activeUnitsList.length || activeUnitsList.includes(p.unit)),
+    [patients, activeUnitsList]
+  );
   const [onlySwaps, setOnlySwaps] = useState(false);
   const pendingSwaps = internados.filter(hasPendingSwap);
 

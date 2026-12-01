@@ -12,6 +12,8 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import Login from '@/pages/Login';
 import Credit from '@/components/Credit';
 import { canAccessPage } from '@/lib/pagesCatalog';
+import { setHospitalLogo } from '@/components/companions/companionPrint';
+import { useEffect } from 'react';
 
 function NoAccess() {
   return (
@@ -36,6 +38,12 @@ const LayoutWrapper = ({ children, currentPageName }) => Layout ?
 
 const AuthenticatedApp = () => {
   const { user, isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    fetch('/api/config').then(r => r.json()).then(c => {
+      setHospitalLogo(c.hospitalLogo ? window.location.origin + c.hospitalLogo : '');
+    }).catch(() => {});
+  }, [isAuthenticated]);
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {

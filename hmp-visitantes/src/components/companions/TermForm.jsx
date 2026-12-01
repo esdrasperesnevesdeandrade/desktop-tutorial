@@ -19,7 +19,7 @@ import { isActivePatient } from '@/components/unitColors';
 
 export const EMPTY_TERM = {
   patient_id: '', patient_name: '', patient_code: '', attendance_number: '', room: '', unit: '',
-  companion_name: '', companion_document: '', companion_document_type: '', companion_relationship: '', companion_phone: '',
+  patient_birth_date: '', companion_name: '', companion_document: '', companion_document_type: '', companion_relationship: '', companion_phone: '',
   authorization_reason: '', other_reason: '', will_exchange: 'nao', signature_data: '',
 };
 
@@ -51,7 +51,7 @@ export default function TermForm({ initial = EMPTY_TERM, presetPatientId = null,
     setForm(f => ({
       ...f,
       patient_id: p.id, patient_name: p.name, patient_code: p.code || '', attendance_number: p.attendance_number || '',
-      room: p.room || '', unit: p.unit || '',
+      room: p.room || '', unit: p.unit || '', patient_birth_date: p.birth_date || '',
       companion_name: f.companion_name || p.companion_name || '',
       companion_document: f.companion_document || p.companion_document || '',
       companion_document_type: f.companion_document_type || p.companion_document_type || detectDocType(f.companion_document || p.companion_document),

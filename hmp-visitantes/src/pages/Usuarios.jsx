@@ -16,6 +16,7 @@ import {
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
 import BackupCard from "@/components/BackupCard";
+import LogoCard from "@/components/LogoCard";
 import { MANAGEABLE_PAGES, MANAGEABLE_KEYS } from "@/lib/pagesCatalog";
 
 const ROLES = { admin: 'Administrador', assistente_social: 'Assistente Social', portaria: 'Portaria', enfermagem: 'Enfermagem' };
@@ -83,6 +84,7 @@ export default function Usuarios() {
       <PageHeader icon={UsersRound} title="Usuários" subtitle="Acessos e assinaturas do Serviço Social" />
 
       <main className="max-w-6xl mx-auto px-4 py-6 space-y-4">
+        <LogoCard />
         <BackupCard />
         {(pending > 0 || swWithoutSignature > 0) && (
           <div className="flex flex-wrap gap-2">
