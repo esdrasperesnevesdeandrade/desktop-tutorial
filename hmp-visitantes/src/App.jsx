@@ -11,6 +11,20 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import Login from '@/pages/Login';
 import Credit from '@/components/Credit';
+import { canAccessPage } from '@/lib/pagesCatalog';
+
+function NoAccess() {
+  return (
+    <div className="min-h-screen flex items-center justify-center p-6 bg-slate-50">
+      <div className="max-w-sm text-center space-y-2">
+        <div className="text-5xl">🔒</div>
+        <h1 className="text-xl font-bold text-slate-800">Acesso não autorizado</h1>
+        <p className="text-sm text-slate-500">Você não tem permissão para esta tela. Fale com o administrador.</p>
+        <a href="/" className="inline-block mt-3 text-sm text-teal-700 font-medium">Voltar ao início</a>
+      </div>
+    </div>
+  );
+}
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -21,7 +35,7 @@ const LayoutWrapper = ({ children, currentPageName }) => Layout ?
   : <>{children}</>;
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();
+  const { user, isLoadingAuth, isLoadingPublicSettings, authError, isAuthenticated, navigateToLogin } = useAuth();
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
@@ -73,7 +87,7 @@ const AuthenticatedApp = () => {
           path={`/${path}`}
           element={
             <LayoutWrapper currentPageName={path}>
-              <Page />
+              {canAccessPage(user, path) ? <Page /> : <NoAccess />}
             </LayoutWrapper>
           }
         />

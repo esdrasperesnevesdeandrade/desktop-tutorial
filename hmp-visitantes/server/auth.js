@@ -30,6 +30,8 @@ rawDb.exec(`CREATE TABLE IF NOT EXISTS sessions (
   user_id TEXT NOT NULL,
   expires_at TEXT NOT NULL
 )`);
+// Telas que o usuário pode acessar (JSON). Vazio/nulo = padrão do perfil (todas as permitidas).
+try { rawDb.exec('ALTER TABLE users ADD COLUMN allowed_pages TEXT'); } catch { /* já existe */ }
 
 const hash = (password) => {
   const salt = randomBytes(16).toString('hex');
@@ -49,8 +51,15 @@ export const publicUser = (u) => u && ({
   role: u.role, role_label: ROLES[u.role] || u.role, cress: u.cress || '',
   signature_url: u.signature_url || '', status: u.status,
   can_sign: ['assistente_social', 'admin'].includes(u.role) && !!u.signature_url,
+  // null = todas as telas permitidas (admin sempre vê tudo); senão, a lista escolhida pelo admin
+  allowed_pages: u.role === 'admin' ? null : parsePages(u.allowed_pages),
   created_date: u.created_date,
 });
+
+const parsePages = (v) => {
+  if (v === null || v === undefined || v === '') return null;
+  try { const a = JSON.parse(v); return Array.isArray(a) ? a.map(String) : null; } catch { return null; }
+};
 
 export const getUser = (id) => rawDb.prepare('SELECT * FROM users WHERE id = ?').get(id);
 export const listUsers = () => rawDb.prepare('SELECT * FROM users ORDER BY name').all();
@@ -92,6 +101,10 @@ export function updateUser(id, fields) {
   const allowed = ['name', 'role', 'cress', 'signature_url', 'status'];
   const sets = [], vals = [];
   for (const k of allowed) if (fields[k] !== undefined) { sets.push(`${k} = ?`); vals.push(fields[k]); }
+  if (fields.allowed_pages !== undefined) {
+    const v = Array.isArray(fields.allowed_pages) ? JSON.stringify(fields.allowed_pages.map(String)) : null;
+    sets.push('allowed_pages = ?'); vals.push(v);
+  }
   if (fields.password) {
     if (String(fields.password).length < 6) throw new Error('A senha precisa ter ao menos 6 caracteres');
     sets.push('password_hash = ?'); vals.push(hash(fields.password));

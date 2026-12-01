@@ -16,6 +16,7 @@ import { unitColor, isActivePatient } from "@/components/unitColors";
 import { hasPendingSwap, isSwapBlinking } from "@/components/companions/SwapAlert";
 import NotificationBadge from "../components/NotificationBadge";
 import { useAuth } from "@/lib/AuthContext";
+import { canAccessPage } from "@/lib/pagesCatalog";
 
 const MENU = [
   { page: 'Patients', label: 'Pacientes', icon: Stethoscope },
@@ -36,7 +37,7 @@ export default function Home() {
     ...MENU,
     ...(isSocial ? [{ page: 'AutorizacoesTroca', label: 'Autorizações de Troca', icon: ShieldCheck }] : []),
     ...(isAdmin ? [{ page: 'Usuarios', label: 'Usuários', icon: UsersRound }] : []),
-  ];
+  ].filter(item => canAccessPage(user, item.page));
   const [search, setSearch] = useState('');
   const [unit, setUnit] = useState('TODAS');
 

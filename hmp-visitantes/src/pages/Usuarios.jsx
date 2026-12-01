@@ -10,10 +10,11 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import {
-  UsersRound, Upload, Check, Ban, RotateCcw, Trash2, KeyRound, Loader2, PenLine, ImageOff, ShieldAlert,
+  UsersRound, Upload, Check, Ban, RotateCcw, Trash2, KeyRound, Loader2, PenLine, ImageOff, ShieldAlert, LayoutGrid,
 } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
+import { MANAGEABLE_PAGES, MANAGEABLE_KEYS } from "@/lib/pagesCatalog";
 
 const ROLES = { admin: 'Administrador', assistente_social: 'Assistente Social', portaria: 'Portaria', enfermagem: 'Enfermagem' };
 const STATUS = {
@@ -28,6 +29,7 @@ export default function Usuarios() {
   const [pwUser, setPwUser] = useState(null);
   const [newPw, setNewPw] = useState('');
   const [cressEdit, setCressEdit] = useState({});
+  const [pagesEdit, setPagesEdit] = useState({});
   const fileRefs = useRef({});
 
   const { data: users = [], isLoading } = useQuery({
@@ -143,6 +145,42 @@ export default function Usuarios() {
                           </Button>
                         )}
                       </div>
+                    </div>
+                  )}
+
+                  {u.role !== 'admin' && (
+                    <div className="rounded-lg border border-slate-200 p-3">
+                      <Label className="text-xs text-slate-500 flex items-center gap-1 mb-2"><LayoutGrid className="h-3 w-3" /> Telas que este usuário pode acessar</Label>
+                      {(() => {
+                        const current = pagesEdit[u.id] ?? (u.allowed_pages == null ? MANAGEABLE_KEYS : u.allowed_pages);
+                        const toggle = (key) => {
+                          const next = current.includes(key) ? current.filter(k => k !== key) : [...current, key];
+                          setPagesEdit(p => ({ ...p, [u.id]: next }));
+                        };
+                        const dirty = JSON.stringify([...current].sort()) !== JSON.stringify([...(u.allowed_pages == null ? MANAGEABLE_KEYS : u.allowed_pages)].sort());
+                        return (
+                          <>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                              {MANAGEABLE_PAGES.map(pg => (
+                                <label key={pg.key} className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+                                  <Checkbox checked={current.includes(pg.key)} onCheckedChange={() => toggle(pg.key)} />
+                                  {pg.label}
+                                </label>
+                              ))}
+                            </div>
+                            <div className="flex items-center gap-2 mt-2">
+                              <button type="button" className="text-xs text-teal-700 hover:underline" onClick={() => setPagesEdit(p => ({ ...p, [u.id]: MANAGEABLE_KEYS }))}>marcar todas</button>
+                              <button type="button" className="text-xs text-slate-500 hover:underline" onClick={() => setPagesEdit(p => ({ ...p, [u.id]: [] }))}>limpar</button>
+                              {dirty && (
+                                <Button size="sm" className="ml-auto bg-teal-600 hover:bg-teal-700 h-7 gap-1.5"
+                                  onClick={() => update.mutate({ id: u.id, data: { allowed_pages: current } }, { onSuccess: () => setPagesEdit(p => { const n = { ...p }; delete n[u.id]; return n; }) })}>
+                                  <Check className="h-3.5 w-3.5" /> Salvar telas
+                                </Button>
+                              )}
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                   )}
 
