@@ -22,7 +22,7 @@ SELECT
           'YYYY-MM-DD HH24:MI:SS')                  AS dt_entrada
 FROM dbamv.vdic_movimenta_visita_acom v
 JOIN dbamv.atendime a ON a.cd_atendimento = v.atendimento_do_paciente
-WHERE UPPER(v.desc_visitante_acompanhante) LIKE 'ACOMP%'
+WHERE v.visitante_acompanhante = 'A'          -- A = ACOMPANHANTE, V = VISITANTE
   AND v.data_saida IS NULL
   AND a.tp_atendimento = 'I'
   AND a.dt_alta IS NULL
