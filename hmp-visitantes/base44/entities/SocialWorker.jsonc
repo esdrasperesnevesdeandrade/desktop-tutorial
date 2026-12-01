@@ -1,0 +1,26 @@
+{
+  "name": "SocialWorker",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nome completo da assistente social"
+    },
+    "cress": {
+      "type": "string",
+      "description": "N\u00famero do CRESS"
+    },
+    "signature_url": {
+      "type": "string",
+      "description": "URL da imagem da assinatura"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Se est\u00e1 ativa no sistema"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

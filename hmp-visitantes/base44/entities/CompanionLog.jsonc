@@ -1,0 +1,53 @@
+{
+  "name": "CompanionLog",
+  "type": "object",
+  "properties": {
+    "patient_id": {
+      "type": "string",
+      "description": "ID do paciente"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Nome do paciente"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "entrada",
+        "saida",
+        "troca"
+      ],
+      "description": "Tipo de registro"
+    },
+    "companion_name": {
+      "type": "string",
+      "description": "Nome do acompanhante"
+    },
+    "companion_document": {
+      "type": "string",
+      "description": "Documento do acompanhante"
+    },
+    "companion_relationship": {
+      "type": "string",
+      "description": "Grau de parentesco"
+    },
+    "previous_companion_name": {
+      "type": "string",
+      "description": "Nome do acompanhante anterior (em caso de troca)"
+    },
+    "room": {
+      "type": "string",
+      "description": "Quarto do paciente"
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unidade do paciente"
+    }
+  },
+  "required": [
+    "patient_id",
+    "patient_name",
+    "type",
+    "companion_name"
+  ]
+}

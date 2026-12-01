@@ -1,0 +1,55 @@
+{
+  "name": "Visitor",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nome completo do visitante"
+    },
+    "document": {
+      "type": "string",
+      "description": "CPF ou RG do visitante"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Telefone de contato"
+    },
+    "relationship": {
+      "type": "string",
+      "description": "Grau de parentesco com o paciente"
+    },
+    "patient_id": {
+      "type": "string",
+      "description": "ID do paciente vinculado"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Nome do paciente vinculado"
+    },
+    "is_checked_in": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se o visitante est\u00e1 atualmente visitando"
+    },
+    "last_check_in": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\u00daltimo hor\u00e1rio de entrada"
+    },
+    "last_check_out": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\u00daltimo hor\u00e1rio de sa\u00edda"
+    },
+    "badge_number": {
+      "type": "string",
+      "description": "N\u00famero do crach\u00e1"
+    }
+  },
+  "required": [
+    "name",
+    "document",
+    "patient_id",
+    "patient_name"
+  ]
+}

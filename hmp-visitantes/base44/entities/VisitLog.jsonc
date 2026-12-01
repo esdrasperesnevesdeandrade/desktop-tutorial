@@ -1,0 +1,45 @@
+{
+  "name": "VisitLog",
+  "type": "object",
+  "properties": {
+    "visitor_id": {
+      "type": "string",
+      "description": "ID do visitante"
+    },
+    "visitor_name": {
+      "type": "string",
+      "description": "Nome do visitante"
+    },
+    "visitor_document": {
+      "type": "string",
+      "description": "Documento do visitante"
+    },
+    "patient_id": {
+      "type": "string",
+      "description": "ID do paciente"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Nome do paciente"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "check_in",
+        "check_out"
+      ],
+      "description": "Tipo de registro"
+    },
+    "badge_number": {
+      "type": "string",
+      "description": "N\u00famero do crach\u00e1"
+    }
+  },
+  "required": [
+    "visitor_id",
+    "visitor_name",
+    "patient_id",
+    "patient_name",
+    "type"
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "name": "CompanionTerm",
+  "type": "object",
+  "properties": {
+    "patient_id": {
+      "type": "string",
+      "description": "ID do paciente"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Nome do paciente"
+    },
+    "patient_code": {
+      "type": "string",
+      "description": "C\u00f3digo do paciente"
+    },
+    "attendance_number": {
+      "type": "string",
+      "description": "N\u00famero de atendimento"
+    },
+    "room": {
+      "type": "string",
+      "description": "Leito"
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unidade"
+    },
+    "companion_name": {
+      "type": "string",
+      "description": "Nome do acompanhante"
+    },
+    "companion_document": {
+      "type": "string",
+      "description": "Documento do acompanhante"
+    },
+    "companion_relationship": {
+      "type": "string",
+      "description": "Grau de parentesco"
+    },
+    "companion_phone": {
+      "type": "string",
+      "description": "Telefone do acompanhante"
+    },
+    "authorization_reason": {
+      "type": "string",
+      "description": "Motivo da autoriza\u00e7\u00e3o"
+    },
+    "other_reason": {
+      "type": "string",
+      "description": "Outro motivo (se aplic\u00e1vel)"
+    },
+    "will_exchange": {
+      "type": "string",
+      "enum": [
+        "sim",
+        "nao"
+      ],
+      "description": "Haver\u00e1 troca de acompanhantes"
+    },
+    "social_worker": {
+      "type": "string",
+      "description": "Assistente social respons\u00e1vel (ID ou nome)"
+    },
+    "signature_data": {
+      "type": "string",
+      "description": "Dados da assinatura em base64"
+    },
+    "signed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Data e hora da assinatura"
+    }
+  },
+  "required": [
+    "patient_id",
+    "patient_name",
+    "companion_name",
+    "authorization_reason",
+    "signature_data",
+    "social_worker"
+  ]
+}

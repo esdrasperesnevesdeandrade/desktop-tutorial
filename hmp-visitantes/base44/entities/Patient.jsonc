@@ -1,0 +1,94 @@
+{
+  "name": "Patient",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nome completo do paciente"
+    },
+    "code": {
+      "type": "string",
+      "description": "C\u00f3digo do paciente"
+    },
+    "attendance_number": {
+      "type": "string",
+      "description": "N\u00famero de atendimento"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Telefone do paciente ou respons\u00e1vel"
+    },
+    "room": {
+      "type": "string",
+      "description": "N\u00famero do quarto"
+    },
+    "unit": {
+      "type": "string",
+      "enum": [
+        "SRAG1",
+        "SRAG2",
+        "NEURO",
+        "CIRURGICO",
+        "UTI"
+      ],
+      "description": "Ala/Unidade do hospital"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "internado",
+        "alta"
+      ],
+      "default": "internado",
+      "description": "Status do paciente"
+    },
+    "is_palliative": {
+      "type": "boolean",
+      "default": false,
+      "description": "Paciente em cuidados paliativos (sem limite de visitas)"
+    },
+    "has_companion": {
+      "type": "boolean",
+      "default": false,
+      "description": "Se o paciente possui acompanhante"
+    },
+    "companion_name": {
+      "type": "string",
+      "description": "Nome do acompanhante"
+    },
+    "companion_document": {
+      "type": "string",
+      "description": "Documento do acompanhante"
+    },
+    "companion_relationship": {
+      "type": "string",
+      "description": "Grau de parentesco do acompanhante"
+    },
+    "companion_phone": {
+      "type": "string",
+      "description": "Telefone do acompanhante"
+    },
+    "birth_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Data de nascimento do paciente"
+    },
+    "health_insurance": {
+      "type": "string",
+      "description": "Conv\u00eanio do paciente (ex: SUS, Instituto Memor, etc)"
+    },
+    "insurance_plan": {
+      "type": "string",
+      "description": "Sub-plano do conv\u00eanio"
+    },
+    "doctor": {
+      "type": "string",
+      "description": "M\u00e9dico respons\u00e1vel"
+    }
+  },
+  "required": [
+    "name",
+    "room",
+    "unit"
+  ]
+}

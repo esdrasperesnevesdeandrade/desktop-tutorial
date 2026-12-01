@@ -1,0 +1,36 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "user"
+      ],
+      "default": "user",
+      "description": "Papel do usu\u00e1rio no sistema"
+    },
+    "profile": {
+      "type": "string",
+      "enum": [
+        "gestao",
+        "portaria",
+        "assistente_social",
+        "enfermagem"
+      ],
+      "description": "Perfil do usu\u00e1rio"
+    },
+    "allowed_pages": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Telas permitidas para o usu\u00e1rio (vazio = todas)"
+    }
+  },
+  "required": [
+    "profile",
+    "allowed_pages"
+  ]
+}

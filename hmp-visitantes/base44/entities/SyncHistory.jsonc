@@ -1,0 +1,51 @@
+{
+  "name": "SyncHistory",
+  "type": "object",
+  "properties": {
+    "total_oracle": {
+      "type": "integer",
+      "description": "Total de pacientes no Oracle"
+    },
+    "created": {
+      "type": "integer",
+      "description": "Pacientes criados"
+    },
+    "updated": {
+      "type": "integer",
+      "description": "Pacientes atualizados"
+    },
+    "discharged": {
+      "type": "integer",
+      "description": "Pacientes com alta"
+    },
+    "errors": {
+      "type": "integer",
+      "description": "Erros durante sincroniza\u00e7\u00e3o"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "success",
+        "error",
+        "partial"
+      ],
+      "description": "Status da sincroniza\u00e7\u00e3o"
+    },
+    "error_message": {
+      "type": "string",
+      "description": "Mensagem de erro (se houver)"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "description": "Dura\u00e7\u00e3o da sincroniza\u00e7\u00e3o em milissegundos"
+    }
+  },
+  "required": [
+    "total_oracle",
+    "created",
+    "updated",
+    "discharged",
+    "errors",
+    "status"
+  ]
+}

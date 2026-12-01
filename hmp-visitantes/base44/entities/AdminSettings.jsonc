@@ -1,0 +1,22 @@
+{
+  "name": "AdminSettings",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "description": "Chave da configura\u00e7\u00e3o"
+    },
+    "value": {
+      "type": "string",
+      "description": "Valor da configura\u00e7\u00e3o (pode ser JSON)"
+    },
+    "label": {
+      "type": "string",
+      "description": "Nome leg\u00edvel da configura\u00e7\u00e3o"
+    }
+  },
+  "required": [
+    "key",
+    "value"
+  ]
+}
