@@ -1,5 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
-import { Card } from "@/components/ui/card";
+import { useRef, useEffect, useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Printer } from "lucide-react";
 import { loadLabelConfig, LABEL_DEFAULTS } from '@/components/utils/labelConfig';

@@ -1,0 +1,62 @@
+{
+  "name": "CompanionDeclaration",
+  "type": "object",
+  "properties": {
+    "patient_id": {
+      "type": "string",
+      "description": "ID do paciente"
+    },
+    "patient_name": {
+      "type": "string",
+      "description": "Nome do paciente"
+    },
+    "room": {
+      "type": "string",
+      "description": "Leito"
+    },
+    "unit": {
+      "type": "string",
+      "description": "Unidade"
+    },
+    "companion_name": {
+      "type": "string",
+      "description": "Nome do acompanhante"
+    },
+    "companion_document": {
+      "type": "string",
+      "description": "Documento do acompanhante"
+    },
+    "relationship": {
+      "type": "string",
+      "description": "Grau de parentesco"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Início do acompanhamento"
+    },
+    "end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Fim do acompanhamento (vazio = até a data atual)"
+    },
+    "hours": {
+      "type": "string",
+      "description": "Horário do acompanhamento (opcional)"
+    },
+    "purpose": {
+      "type": "string",
+      "description": "Finalidade da declaração (ex: apresentar ao empregador)"
+    },
+    "social_worker": {
+      "type": "string",
+      "description": "ID da assistente social que assina"
+    }
+  },
+  "required": [
+    "patient_name",
+    "companion_name",
+    "start_date",
+    "social_worker"
+  ]
+}

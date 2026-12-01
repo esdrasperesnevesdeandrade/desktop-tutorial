@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { base44 } from '@/api/base44Client';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { X, UserPlus, Loader2, ShieldCheck, Search, CheckCircle2 } from "lucide-react";
+import { X, UserPlus, Loader2, ShieldCheck, CheckCircle2 } from "lucide-react";
 
 export default function VisitorForm({ patient, onSubmit, onCancel, isLoading, isExtraVisit = false, editingVisitor = null }) {
   const [form, setForm] = useState({

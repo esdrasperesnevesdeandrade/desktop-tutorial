@@ -1,0 +1,63 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { base44 } from '@/api/base44Client';
+import { toast } from "sonner";
+
+const CLEAR = {
+  has_companion: false, companion_name: '', companion_document: '', companion_relationship: '', companion_phone: '',
+};
+
+// Ações de acompanhante: entrada, troca, edição e saída (com registro no histórico CompanionLog)
+export function useCompanionActions() {
+  const queryClient = useQueryClient();
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ['patients'] });
+    queryClient.invalidateQueries({ queryKey: ['companion-logs'] });
+  };
+
+  const log = (patient, type, data, previous) => base44.entities.CompanionLog.create({
+    patient_id: patient.id,
+    patient_name: patient.name,
+    type,
+    companion_name: data.companion_name,
+    companion_document: data.companion_document,
+    companion_relationship: data.companion_relationship,
+    previous_companion_name: previous || undefined,
+    room: patient.room,
+    unit: patient.unit,
+  });
+
+  const save = useMutation({
+    mutationFn: async ({ patient, mode, data }) => {
+      await base44.entities.Patient.update(patient.id, { ...data, has_companion: true });
+      if (mode === 'entrada') await log(patient, 'entrada', data);
+      if (mode === 'troca') await log(patient, 'troca', data, patient.companion_name);
+      return mode;
+    },
+    onSuccess: (mode) => {
+      refresh();
+      toast.success(mode === 'troca' ? 'Acompanhante trocado' : mode === 'editar' ? 'Dados atualizados' : 'Entrada registrada');
+    },
+    onError: (e) => toast.error(`Erro: ${e.message}`),
+  });
+
+  const checkout = useMutation({
+    mutationFn: async (patient) => {
+      await log(patient, 'saida', {
+        companion_name: patient.companion_name,
+        companion_document: patient.companion_document,
+        companion_relationship: patient.companion_relationship,
+      });
+      await base44.entities.Patient.update(patient.id, CLEAR);
+    },
+    onSuccess: () => { refresh(); toast.success('Saída do acompanhante registrada'); },
+    onError: (e) => toast.error(`Erro: ${e.message}`),
+  });
+
+  // Exclui o acompanhante do paciente sem registrar saída (para corrigir cadastro errado)
+  const remove = useMutation({
+    mutationFn: (patient) => base44.entities.Patient.update(patient.id, CLEAR),
+    onSuccess: () => { refresh(); toast.success('Acompanhante excluído'); },
+  });
+
+  return { save, checkout, remove };
+}
