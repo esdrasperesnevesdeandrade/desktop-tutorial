@@ -11,6 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Search, Loader2 } from "lucide-react";
 import SignaturePad from "./SignaturePad";
 import { AUTHORIZATION_REASONS } from "./companionPrint";
+import { useAppConfig } from "@/components/useAppConfig";
 
 export const EMPTY_TERM = {
   patient_id: '', patient_name: '', patient_code: '', attendance_number: '', room: '', unit: '',
@@ -24,6 +25,7 @@ export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isL
   const [patientSearch, setPatientSearch] = useState('');
   const [registerCompanion, setRegisterCompanion] = useState(!initial?.id);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const fromMv = useAppConfig().companionsSource === 'mv';
 
   const { data: patients = [] } = useQuery({
     queryKey: ['patients'],
@@ -65,7 +67,7 @@ export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isL
   const submit = (e) => {
     e.preventDefault();
     if (!valid) return;
-    onSubmit(form, { registerCompanion: !initial?.id && registerCompanion });
+    onSubmit(form, { registerCompanion: !fromMv && !initial?.id && registerCompanion });
   };
 
   return (
@@ -122,7 +124,7 @@ export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isL
             <Input className="mt-1.5" value={form.companion_phone} onChange={(e) => set('companion_phone', e.target.value)} />
           </div>
         </div>
-        {!initial?.id && (
+        {!initial?.id && !fromMv && (
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <Checkbox checked={registerCompanion} onCheckedChange={(v) => setRegisterCompanion(!!v)} />
             Registrar também como acompanhante atual do paciente

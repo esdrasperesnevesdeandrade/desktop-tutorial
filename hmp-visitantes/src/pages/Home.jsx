@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import PatientCard from "@/components/visitors/PatientCard";
 import NotificationBadge from "../components/NotificationBadge";
-import AutoSync from "../components/AutoSync";
 
 const MENU = [
   { page: 'Patients', label: 'Pacientes', icon: Stethoscope },
@@ -72,8 +71,6 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-teal-50/30">
-      <AutoSync />
-
       <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 py-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -163,9 +160,23 @@ export default function Home() {
             </Link>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {filtered.map(p => (
-              <PatientCard key={p.id} patient={p} visitors={visitors} />
+          <div className="space-y-8">
+            {Object.entries(filtered.reduce((acc, p) => {
+              (acc[p.unit || 'Sem unidade'] ||= []).push(p);
+              return acc;
+            }, {})).sort(([a], [b]) => a.localeCompare(b, 'pt-BR')).map(([unitName, list]) => (
+              <section key={unitName}>
+                <div className="flex items-center gap-2 mb-3">
+                  <h3 className="text-sm font-semibold uppercase tracking-wide text-teal-700">{unitName}</h3>
+                  <span className="text-xs text-slate-500">{list.length} leito(s) ocupado(s) • {list.filter(p => p.has_companion).length} com acompanhante</span>
+                  <div className="flex-1 border-t border-slate-200 ml-2" />
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {list.map(p => (
+                    <PatientCard key={p.id} patient={p} visitors={visitors} />
+                  ))}
+                </div>
+              </section>
             ))}
           </div>
         )}

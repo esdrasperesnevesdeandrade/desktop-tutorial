@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { User, MapPin, Users, ChevronRight } from "lucide-react";
+import { User, MapPin, Users, ChevronRight, UserCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 
@@ -29,7 +29,7 @@ export default function PatientCard({ patient, visitors = [] }) {
               <h3 className="font-semibold text-slate-900 text-lg">{patient.name}</h3>
               <div className="flex items-center gap-1 text-slate-500 text-sm">
                 <MapPin className="h-3.5 w-3.5" />
-                <span>Quarto {patient.room} • {patient.unit}</span>
+                <span>Leito {patient.room} • {patient.unit}</span>
               </div>
             </div>
           </div>
@@ -42,6 +42,18 @@ export default function PatientCard({ patient, visitors = [] }) {
           >
             {hasActiveVisitor ? "Visitante presente" : "Livre"}
           </Badge>
+        </div>
+
+        <div className={`mb-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${patient.has_companion ? 'bg-blue-50 text-blue-800' : 'bg-slate-50 text-slate-400'}`}>
+          <UserCheck className="h-4 w-4 shrink-0" />
+          {patient.has_companion ? (
+            <span className="truncate">
+              Acompanhante: <strong>{patient.companion_name}</strong>
+              {patient.companion_relationship && ` (${patient.companion_relationship})`}
+            </span>
+          ) : (
+            <span>Sem acompanhante</span>
+          )}
         </div>
 
         <div className="flex items-center justify-between pt-3 border-t border-slate-100">

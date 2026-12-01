@@ -1,0 +1,238 @@
+// Funções do servidor: leitura do Oracle do MV e sincronização com o banco local.
+// As consultas SQL ficam em server/sql/*.sql para a TI ajustar sem mexer no código.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as db from './db.js';
+
+const SQL_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'sql');
+
+function readSql(file) {
+  const raw = fs.readFileSync(path.join(SQL_DIR, file), 'utf-8');
+  const configured = !/^\s*--\s*CONFIGURAR\s*$/m.test(raw);
+  const sql = raw.split('\n').filter(l => !l.trim().startsWith('--')).join('\n').trim().replace(/;+\s*$/, '');
+  return { sql, configured };
+}
+
+export function oracleConfigured() {
+  const { ORACLE_HOST, ORACLE_SERVICE_NAME, ORACLE_USER } = process.env;
+  return !!(ORACLE_HOST && ORACLE_SERVICE_NAME && ORACLE_USER);
+}
+
+export function companionsFromMv() {
+  return oracleConfigured() && readSql('acompanhantes.sql').configured;
+}
+
+async function withOracle(fn) {
+  if (!oracleConfigured()) {
+    throw new Error('Oracle não configurado. Preencha ORACLE_HOST, ORACLE_SERVICE_NAME, ORACLE_USER e ORACLE_PASSWORD no arquivo .env');
+  }
+  const oracledb = (await import('oracledb')).default;
+  // Oracle 11g ou anterior precisa do "Instant Client" (modo thick). Para 12c+ não precisa.
+  if (process.env.ORACLE_CLIENT_LIB_DIR && !oracledb.__thickInit) {
+    oracledb.initOracleClient({ libDir: process.env.ORACLE_CLIENT_LIB_DIR });
+    oracledb.__thickInit = true;
+  }
+  const { ORACLE_HOST, ORACLE_PORT = '1521', ORACLE_SERVICE_NAME, ORACLE_USER, ORACLE_PASSWORD } = process.env;
+  const connection = await oracledb.getConnection({
+    user: ORACLE_USER,
+    password: ORACLE_PASSWORD,
+    connectString: `(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=${ORACLE_HOST})(PORT=${ORACLE_PORT}))(CONNECT_DATA=(SERVICE_NAME=${ORACLE_SERVICE_NAME})))`,
+  });
+  try {
+    return await fn(connection, oracledb);
+  } finally {
+    await connection.close();
+  }
+}
+
+const str = (v) => (v === null || v === undefined ? '' : String(v).trim());
+const isoDate = (v) => (v instanceof Date && !isNaN(v) ? v.toISOString().slice(0, 10) : '');
+
+// Pacientes internados no MV, separados por unidade e leito
+export async function oraclePatients() {
+  return withOracle(async (conn, oracledb) => {
+    const { sql } = readSql('pacientes.sql');
+    const result = await conn.execute(sql, [], { outFormat: oracledb.OUT_FORMAT_OBJECT });
+    const patients = result.rows.map(r => ({
+      code: str(r.CD_ATENDIMENTO),
+      attendance_number: str(r.CD_ATENDIMENTO),
+      mv_patient_code: str(r.CD_PACIENTE),
+      name: str(r.NM_PACIENTE),
+      birth_date: isoDate(r.DT_NASCIMENTO) || undefined,
+      room: str(r.DS_LEITO) || str(r.CD_LEITO),
+      unit: str(r.DS_UNID_INT) || 'SEM UNIDADE',
+      health_insurance: str(r.NM_CONVENIO) || undefined,
+      doctor: str(r.NM_PRESTADOR) || undefined,
+      status: 'internado',
+    }));
+    return { success: true, count: patients.length, patients };
+  });
+}
+
+// Acompanhantes presentes cadastrados na Portaria do MV (um por atendimento, o mais recente)
+export async function oracleCompanions() {
+  const { sql, configured } = readSql('acompanhantes.sql');
+  if (!configured) return { success: false, error: 'Consulta de acompanhantes (server/sql/acompanhantes.sql) ainda não configurada' };
+  return withOracle(async (conn, oracledb) => {
+    const result = await conn.execute(sql, [], { outFormat: oracledb.OUT_FORMAT_OBJECT });
+    const byAttendance = {};
+    for (const r of result.rows) {
+      const code = str(r.CD_ATENDIMENTO);
+      const entry = {
+        companion_name: str(r.NM_ACOMPANHANTE),
+        companion_document: str(r.NR_DOCUMENTO),
+        companion_relationship: str(r.DS_PARENTESCO),
+        companion_phone: str(r.NR_TELEFONE),
+        entered_at: r.DT_ENTRADA instanceof Date ? r.DT_ENTRADA.toISOString() : '',
+      };
+      if (!entry.companion_name) continue;
+      if (!byAttendance[code] || entry.entered_at > byAttendance[code].entered_at) byAttendance[code] = entry;
+    }
+    return { success: true, count: Object.keys(byAttendance).length, companions: byAttendance };
+  });
+}
+
+const sameCompanion = (p, c) => {
+  if (p.companion_document && c.companion_document) return p.companion_document === c.companion_document;
+  return str(p.companion_name).toUpperCase() === str(c.companion_name).toUpperCase();
+};
+
+// Aplica os acompanhantes do MV nos pacientes locais e registra entrada/troca/saída no histórico
+export function applyCompanions(companions) {
+  let changed = 0;
+  const patients = db.list('Patient', { query: { status: 'internado' } });
+  for (const p of patients) {
+    const c = companions[p.code];
+    const log = (type, data, previous) => db.create('CompanionLog', {
+      patient_id: p.id, patient_name: p.name, type,
+      companion_name: data.companion_name, companion_document: data.companion_document,
+      companion_relationship: data.companion_relationship,
+      previous_companion_name: previous || undefined,
+      room: p.room, unit: p.unit, source: 'MV',
+    });
+    const fields = c && {
+      has_companion: true,
+      companion_name: c.companion_name,
+      companion_document: c.companion_document,
+      companion_relationship: c.companion_relationship,
+      companion_phone: c.companion_phone,
+      companion_since: c.entered_at || undefined,
+    };
+
+    if (c && !p.has_companion) {
+      db.update('Patient', p.id, fields); log('entrada', c); changed++;
+    } else if (c && !sameCompanion(p, c)) {
+      db.update('Patient', p.id, fields); log('troca', c, p.companion_name); changed++;
+    } else if (c) {
+      // Mesmo acompanhante: só atualiza dados que possam ter mudado no MV
+      if (p.companion_phone !== c.companion_phone || p.companion_relationship !== c.companion_relationship) {
+        db.update('Patient', p.id, fields);
+      }
+    } else if (!c && p.has_companion) {
+      log('saida', p);
+      db.update('Patient', p.id, {
+        has_companion: false, companion_name: '', companion_document: '',
+        companion_relationship: '', companion_phone: '', companion_since: '',
+      });
+      changed++;
+    }
+  }
+  return changed;
+}
+
+// Sincroniza pacientes (e acompanhantes, se configurado) do MV com o banco local
+export async function syncPatients() {
+  const startTime = Date.now();
+  try {
+    const oracle = await oraclePatients();
+    const mvPatients = oracle.patients;
+    const localPatients = db.list('Patient');
+    let created = 0, updated = 0, errors = 0, discharged = 0;
+
+    for (const op of mvPatients) {
+      try {
+        const existing = localPatients.find(p => p.code === op.code);
+        if (existing) {
+          const changed = ['name', 'room', 'unit', 'status', 'health_insurance', 'doctor', 'birth_date']
+            .some(k => op[k] !== undefined && existing[k] !== op[k]);
+          if (changed) { db.update('Patient', existing.id, op); updated++; }
+        } else {
+          db.create('Patient', op);
+          created++;
+        }
+      } catch (err) {
+        console.error(`Erro ao sincronizar paciente ${op.code}:`, err.message);
+        errors++;
+      }
+    }
+
+    const codes = new Set(mvPatients.map(p => p.code));
+    for (const p of localPatients) {
+      if (p.status === 'internado' && p.code && !codes.has(p.code)) {
+        try { db.update('Patient', p.id, { status: 'alta' }); discharged++; } catch { errors++; }
+      }
+    }
+
+    let companionsChanged = null;
+    let companionsNote = '';
+    const comp = readSql('acompanhantes.sql').configured ? await oracleCompanions().catch(e => ({ success: false, error: e.message })) : null;
+    if (comp?.success) companionsChanged = applyCompanions(comp.companions);
+    else if (comp) { companionsNote = `Acompanhantes: ${comp.error}`; errors++; }
+
+    const summary = { total_oracle: mvPatients.length, created, updated, discharged, errors, companions_changed: companionsChanged };
+    db.create('SyncHistory', {
+      ...summary,
+      status: errors > 0 ? 'partial' : 'success',
+      error_message: companionsNote || undefined,
+      duration_ms: Date.now() - startTime,
+    });
+    return { success: true, summary, timestamp: new Date().toISOString() };
+  } catch (error) {
+    console.error('Erro na sincronização:', error.message);
+    db.create('SyncHistory', {
+      total_oracle: 0, created: 0, updated: 0, discharged: 0, errors: 1,
+      status: 'error', error_message: error.message, duration_ms: Date.now() - startTime,
+    });
+    return { success: false, error: error.message };
+  }
+}
+
+// Remove pacientes duplicados (mesmo código de atendimento), mantendo o mais recente
+export async function removeDuplicates() {
+  const groups = {};
+  for (const p of db.list('Patient')) {
+    if (!p.code) continue;
+    (groups[p.code] ||= []).push(p);
+  }
+  let removed = 0, duplicates = 0;
+  for (const list of Object.values(groups)) {
+    if (list.length < 2) continue;
+    duplicates++;
+    list.sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date));
+    for (const p of list.slice(1)) { db.remove('Patient', p.id); removed++; }
+  }
+  return { success: true, removed, duplicates };
+}
+
+// Testa a conexão com o Oracle e as duas consultas, sem gravar nada
+export async function testOracle() {
+  const out = { oracle: false, patients: null, companions: null };
+  try {
+    const p = await oraclePatients();
+    out.oracle = true;
+    out.patients = { ok: true, count: p.count, sample: p.patients.slice(0, 3) };
+  } catch (e) {
+    out.patients = { ok: false, error: e.message };
+    return out;
+  }
+  try {
+    const c = await oracleCompanions();
+    out.companions = c.success ? { ok: true, count: c.count, sample: Object.entries(c.companions).slice(0, 3) } : { ok: false, error: c.error };
+  } catch (e) {
+    out.companions = { ok: false, error: e.message };
+  }
+  return out;
+}
+
+export const FUNCTIONS = { oraclePatients, syncPatients, removeDuplicates, testOracle };

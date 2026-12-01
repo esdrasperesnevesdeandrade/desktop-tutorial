@@ -11,6 +11,9 @@ import {
   UserCheck, Search, LogIn, LogOut, ArrowLeftRight, Printer, Loader2, FileSignature, UserX, Settings2,
 } from "lucide-react";
 import PageHeader from "@/components/PageHeader";
+import MvNotice from "@/components/companions/MvNotice";
+import { useAppConfig } from "@/components/useAppConfig";
+import { formatDateTime } from "@/components/companions/companionPrint";
 import CompanionDialog from "@/components/companions/CompanionDialog";
 import { useCompanionActions } from "@/components/companions/useCompanionActions";
 import { printCompanionLabel } from "@/components/companions/companionPrint";
@@ -22,6 +25,7 @@ export default function Acompanhantes() {
   const [dialog, setDialog] = useState(null); // { mode, patient }
   const [cfg, setCfg] = useState(LABEL_DEFAULTS);
   const { save, checkout } = useCompanionActions();
+  const fromMv = useAppConfig().companionsSource === 'mv';
 
   useEffect(() => { loadLabelConfig().then(setCfg).catch(() => {}); }, []);
 
@@ -70,6 +74,7 @@ export default function Acompanhantes() {
       </PageHeader>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-4">
+        {fromMv && <MvNotice />}
         <Card className="p-4 border-0 shadow-md flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -106,6 +111,7 @@ export default function Acompanhantes() {
                     <div className="font-medium text-slate-900">{p.companion_name}</div>
                     <div className="text-xs text-slate-500">
                       {[p.companion_document, p.companion_relationship, p.companion_phone].filter(Boolean).join(' • ')}
+                      {p.companion_since && <div>Desde {formatDateTime(p.companion_since)}</div>}
                     </div>
                   </div>
                 ) : (
@@ -120,6 +126,7 @@ export default function Acompanhantes() {
                       <Button size="sm" variant="outline" className="gap-1.5" onClick={() => printCompanionLabel(p, cfg)}>
                         <Printer className="h-4 w-4" /> Etiqueta
                       </Button>
+                      {!fromMv && <>
                       <Button size="sm" variant="outline" className="gap-1.5" onClick={() => setDialog({ mode: 'troca', patient: p })}>
                         <ArrowLeftRight className="h-4 w-4" /> Trocar
                       </Button>
@@ -127,8 +134,9 @@ export default function Acompanhantes() {
                         onClick={() => { if (confirm(`Registrar saída de ${p.companion_name}?`)) checkout.mutate(p); }}>
                         <LogOut className="h-4 w-4" /> Saída
                       </Button>
+                      </>}
                     </>
-                  ) : (
+                  ) : fromMv ? null : (
                     <Button size="sm" className="bg-teal-600 hover:bg-teal-700 gap-1.5" onClick={() => setDialog({ mode: 'entrada', patient: p })}>
                       <LogIn className="h-4 w-4" /> Registrar entrada
                     </Button>

@@ -10,6 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings2, Search, Pencil, Trash2, Printer, Loader2, LogOut, History, Users } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
+import MvNotice from "@/components/companions/MvNotice";
+import { useAppConfig } from "@/components/useAppConfig";
 import CompanionDialog from "@/components/companions/CompanionDialog";
 import { useCompanionActions } from "@/components/companions/useCompanionActions";
 import { printCompanionLabel, printCompanionList, formatDateTime } from "@/components/companions/companionPrint";
@@ -30,6 +32,7 @@ export default function GerenciarAcompanhantes() {
   const [editing, setEditing] = useState(null);
   const [cfg, setCfg] = useState(LABEL_DEFAULTS);
   const { save, checkout, remove } = useCompanionActions();
+  const fromMv = useAppConfig().companionsSource === 'mv';
 
   useEffect(() => { loadLabelConfig().then(setCfg).catch(() => {}); }, []);
 
@@ -84,7 +87,8 @@ export default function GerenciarAcompanhantes() {
         </Button>
       </PageHeader>
 
-      <main className="max-w-7xl mx-auto px-4 py-6">
+      <main className="max-w-7xl mx-auto px-4 py-6 space-y-4">
+        {fromMv && <MvNotice />}
         <Tabs defaultValue="atuais">
           <TabsList>
             <TabsTrigger value="atuais" className="gap-1.5"><Users className="h-4 w-4" /> Acompanhantes atuais</TabsTrigger>
@@ -131,6 +135,7 @@ export default function GerenciarAcompanhantes() {
                             <Button variant="ghost" size="icon" title="Imprimir etiqueta" onClick={() => printCompanionLabel(p, cfg)}>
                               <Printer className="h-4 w-4" />
                             </Button>
+                            {!fromMv && <>
                             <Button variant="ghost" size="icon" title="Editar" onClick={() => setEditing(p)}>
                               <Pencil className="h-4 w-4" />
                             </Button>
@@ -142,6 +147,7 @@ export default function GerenciarAcompanhantes() {
                               onClick={() => { if (confirm(`Excluir o acompanhante ${p.companion_name} deste paciente? Não será registrada saída no histórico.`)) remove.mutate(p); }}>
                               <Trash2 className="h-4 w-4 text-red-500" />
                             </Button>
+                            </>}
                           </div>
                         </td>
                       </tr>
@@ -193,7 +199,7 @@ export default function GerenciarAcompanhantes() {
                       return (
                         <tr key={l.id} className="border-t border-slate-100 hover:bg-slate-50/60">
                           <td className="px-4 py-3 text-slate-600 whitespace-nowrap">{formatDateTime(l.created_date)}</td>
-                          <td className="px-4 py-3"><Badge className={`${st.cls} border-0`}>{st.label}</Badge></td>
+                          <td className="px-4 py-3"><Badge className={`${st.cls} border-0`}>{st.label}</Badge>{l.source === 'MV' && <span className="ml-1 text-[10px] text-slate-400">MV</span>}</td>
                           <td className="px-4 py-3 text-slate-700">{l.patient_name}</td>
                           <td className="px-4 py-3 font-medium text-slate-900">
                             {l.companion_name}

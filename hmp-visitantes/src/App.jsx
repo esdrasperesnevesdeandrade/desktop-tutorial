@@ -32,7 +32,19 @@ const AuthenticatedApp = () => {
 
   // Handle authentication errors
   if (authError) {
-    if (authError.type === 'user_not_registered') {
+    if (authError.type === 'server_unavailable') {
+      return (
+        <div className="fixed inset-0 flex items-center justify-center p-6 bg-slate-50">
+          <div className="max-w-md text-center space-y-3">
+            <h1 className="text-xl font-bold text-slate-900">Servidor local não respondeu</h1>
+            <p className="text-slate-600 text-sm">
+              Inicie o sistema com <code className="bg-slate-200 px-1.5 py-0.5 rounded">npm run dev</code> (ou <code className="bg-slate-200 px-1.5 py-0.5 rounded">npm start</code>) e recarregue a página.
+            </p>
+            <p className="text-xs text-slate-400">{authError.message}</p>
+          </div>
+        </div>
+      );
+    } else if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
       // Redirect to login automatically
