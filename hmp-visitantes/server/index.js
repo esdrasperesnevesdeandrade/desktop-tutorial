@@ -305,10 +305,8 @@ app.post('/api/entities/:name', entity, (req, res) => {
 app.put('/api/entities/:name/:id', entity, (req, res) => {
   let body = req.body || {};
   if (SIGNED.has(req.params.name)) {
-    if (!canSign(req.user) && req.user.role !== 'admin') {
-      return res.status(403).json({ error: 'Só o Serviço Social pode alterar este documento' });
-    }
-    body = stripSigner(body); // a assinatura original não muda ao editar
+    // Documentos assinados são finais: não podem ser alterados
+    return res.status(403).json({ error: 'Documento finalizado não pode ser alterado' });
   }
   // Alta/internação: só o MV decide (a sincronização muda o status, nunca o usuário)
   if (req.params.name === 'Patient' && 'status' in body) {

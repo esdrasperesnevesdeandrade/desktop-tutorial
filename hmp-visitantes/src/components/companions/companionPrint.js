@@ -43,6 +43,36 @@ const signerBlock = (doc) => {
     <div class="line">${esc(doc.social_worker_name || '')}<br/>Assistente Social${doc.social_worker_cress ? ` — CRESS ${esc(doc.social_worker_cress)}` : ''}</div>`;
 };
 
+// Estilos dos documentos (reutilizados na impressão e na geração de PDF)
+export const DOC_STYLES = `
+  body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0;padding:24px}
+  h1{font-size:15pt;text-align:center;margin:0 0 4px}
+  h2{font-size:13pt;text-align:center;margin:0 0 18px;text-decoration:underline}
+  .sub{text-align:center;font-size:9pt;margin-bottom:16px}
+  .box{border:1px solid #000;padding:10px 12px;margin-bottom:12px}
+  .box-title{font-weight:bold;font-size:10pt;margin-bottom:6px;text-transform:uppercase}
+  .row{display:flex;gap:16px;flex-wrap:wrap;font-size:10pt;margin:3px 0}
+  .row b{font-weight:bold}
+  p{font-size:10.5pt;line-height:1.55;text-align:justify}
+  .sigs{display:flex;gap:40px;margin-top:40px}
+  .sig{flex:1;text-align:center;font-size:9.5pt}
+  .sig img{height:70px;max-width:100%;object-fit:contain;display:block;margin:0 auto}
+  .sig .line{border-top:1px solid #000;padding-top:4px;margin-top:4px}
+  table{width:100%;border-collapse:collapse;font-size:9pt}
+  th,td{border:1px solid #000;padding:4px 6px;text-align:left}
+  th{background:#eee}
+  .foot{font-size:8pt;margin-top:24px;text-align:right}
+`;
+
+// Nome de arquivo padrão do termo: CODIGO_ATENDIMENTO_LEITO_NOME_PACIENTE_TERMO_DE_ACOMPANHANTE.pdf
+export function termFileName(term) {
+  const clean = (v) => String(v || '')
+    .normalize('NFD').replace(/[̀-ͯ]/g, '')        // tira acentos
+    .replace(/[^A-Za-z0-9 ]/g, '').trim().replace(/\s+/g, '_').toUpperCase();
+  const parts = [term.attendance_number || term.patient_code, term.room, term.patient_name].map(clean).filter(Boolean);
+  return `${parts.join('_')}_TERMO_DE_ACOMPANHANTE.pdf`;
+}
+
 function openPrint(title, body, extraCss = '') {
   const w = window.open('', '', 'width=900,height=1000');
   if (!w) {
@@ -50,24 +80,7 @@ function openPrint(title, body, extraCss = '') {
     return;
   }
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
-    <style>
-      body{font-family:Arial,Helvetica,sans-serif;color:#000;margin:0;padding:24px}
-      h1{font-size:15pt;text-align:center;margin:0 0 4px}
-      h2{font-size:13pt;text-align:center;margin:0 0 18px;text-decoration:underline}
-      .sub{text-align:center;font-size:9pt;margin-bottom:16px}
-      .box{border:1px solid #000;padding:10px 12px;margin-bottom:12px}
-      .box-title{font-weight:bold;font-size:10pt;margin-bottom:6px;text-transform:uppercase}
-      .row{display:flex;gap:16px;flex-wrap:wrap;font-size:10pt;margin:3px 0}
-      .row b{font-weight:bold}
-      p{font-size:10.5pt;line-height:1.55;text-align:justify}
-      .sigs{display:flex;gap:40px;margin-top:40px}
-      .sig{flex:1;text-align:center;font-size:9.5pt}
-      .sig img{height:70px;max-width:100%;object-fit:contain;display:block;margin:0 auto}
-      .sig .line{border-top:1px solid #000;padding-top:4px;margin-top:4px}
-      table{width:100%;border-collapse:collapse;font-size:9pt}
-      th,td{border:1px solid #000;padding:4px 6px;text-align:left}
-      th{background:#eee}
-      .foot{font-size:8pt;margin-top:24px;text-align:right}
+    <style>${DOC_STYLES}
       @media print{body{padding:10mm}}
       ${extraCss}
     </style></head><body>${body}</body></html>`);
@@ -109,10 +122,10 @@ export function printCompanionLabel(patient, cfg = {}) {
 }
 
 // Termo de autorização de acompanhante assinado
-export function printTerm(term) {
+export function buildTermBody(term) {
   const reason = term.authorization_reason === 'Outro' && term.other_reason
     ? `Outro: ${term.other_reason}` : term.authorization_reason;
-  const body = `
+  return `
     <h1>${HOSPITAL_NAME}</h1>
     <div class="sub">Serviço Social</div>
     <h2>TERMO DE AUTORIZAÇÃO E RESPONSABILIDADE DE ACOMPANHANTE</h2>
@@ -161,7 +174,10 @@ export function printTerm(term) {
       </div>
     </div>
     <div class="foot">Assinado em ${formatDateTime(term.signed_at || term.created_date)}</div>`;
-  openPrint(`Termo - ${term.companion_name}`, body);
+}
+
+export function printTerm(term) {
+  openPrint(`Termo - ${term.companion_name}`, buildTermBody(term));
 }
 
 // Declaração de acompanhamento (comprovante de que a pessoa acompanhou o paciente)

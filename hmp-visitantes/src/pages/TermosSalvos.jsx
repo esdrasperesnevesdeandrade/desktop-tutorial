@@ -9,12 +9,12 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
-import { FolderOpen, Search, Printer, Pencil, Trash2, Eye, Loader2, Plus } from "lucide-react";
+import { FolderOpen, Search, Printer, Download, Trash2, Eye, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
 import { formatDoc } from "@/components/companions/docType";
-import TermForm from "@/components/companions/TermForm";
 import { printTerm, formatDateTime } from "@/components/companions/companionPrint";
+import { downloadTermPdf } from "@/components/companions/termPdf";
 
 
 export default function TermosSalvos() {
@@ -23,7 +23,7 @@ export default function TermosSalvos() {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [viewing, setViewing] = useState(null);
-  const [editing, setEditing] = useState(null);
+  const [pdfBusy, setPdfBusy] = useState(null);
 
   const { data: terms = [], isLoading } = useQuery({
     queryKey: ['companion-terms'],
@@ -31,20 +31,18 @@ export default function TermosSalvos() {
   });
 
 
-  const updateTerm = useMutation({
-    mutationFn: ({ id, data }) => base44.entities.CompanionTerm.update(id, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['companion-terms'] });
-      toast.success('Termo atualizado');
-      setEditing(null);
-    },
-    onError: (e) => toast.error(`Erro: ${e.message}`),
-  });
 
   const deleteTerm = useMutation({
     mutationFn: (id) => base44.entities.CompanionTerm.delete(id),
     onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['companion-terms'] }); toast.success('Termo excluído'); },
   });
+
+  const baixarPdf = async (term) => {
+    setPdfBusy(term.id);
+    try { await downloadTermPdf(term); }
+    catch (e) { toast.error('Não foi possível gerar o PDF: ' + e.message); }
+    finally { setPdfBusy(null); }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -63,10 +61,6 @@ export default function TermosSalvos() {
     });
   }, [terms, search, dateFrom, dateTo]);
 
-  const saveEdit = (form) => {
-    const { id, created_date, updated_date, created_by, ...data } = form;
-    updateTerm.mutate({ id: editing.id, data });
-  };
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-teal-50/30">
@@ -131,8 +125,10 @@ export default function TermosSalvos() {
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1">
                           <Button variant="ghost" size="icon" title="Visualizar" onClick={() => setViewing(t)}><Eye className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" title="Imprimir / gerar PDF" onClick={() => printTerm(t)}><Printer className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" title="Editar" onClick={() => setEditing(t)}><Pencil className="h-4 w-4" /></Button>
+                          <Button variant="ghost" size="icon" title="Baixar PDF" onClick={() => baixarPdf(t)} disabled={pdfBusy === t.id}>
+                            {pdfBusy === t.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+                          </Button>
+                          <Button variant="ghost" size="icon" title="Imprimir" onClick={() => printTerm(t)}><Printer className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" title="Excluir"
                             onClick={() => { if (confirm(`Excluir o termo de ${t.companion_name}? Esta ação não pode ser desfeita.`)) deleteTerm.mutate(t.id); }}>
                             <Trash2 className="h-4 w-4 text-red-500" />
@@ -184,9 +180,10 @@ export default function TermosSalvos() {
                     </div>
                   </div>
                 )}
+                <p className="text-[11px] text-slate-400">Termo finalizado — não pode ser alterado. Use Baixar PDF ou Imprimir.</p>
                 <div className="flex justify-end gap-2">
-                  <Button variant="outline" className="gap-1.5" onClick={() => { setEditing(viewing); setViewing(null); }}>
-                    <Pencil className="h-4 w-4" /> Editar
+                  <Button variant="outline" className="gap-1.5" onClick={() => baixarPdf(viewing)} disabled={pdfBusy === viewing.id}>
+                    {pdfBusy === viewing.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} Baixar PDF
                   </Button>
                   <Button className="bg-teal-600 hover:bg-teal-700 gap-1.5" onClick={() => printTerm(viewing)}>
                     <Printer className="h-4 w-4" /> Imprimir
@@ -195,22 +192,6 @@ export default function TermosSalvos() {
               </div>
             );
           })()}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-w-3xl">
-          <DialogHeader><DialogTitle>Editar Termo</DialogTitle></DialogHeader>
-          {editing && (
-            <TermForm
-              key={editing.id}
-              initial={editing}
-              isLoading={updateTerm.isPending}
-              submitLabel="Salvar alterações"
-              onCancel={() => setEditing(null)}
-              onSubmit={saveEdit}
-            />
-          )}
         </DialogContent>
       </Dialog>
     </div>
