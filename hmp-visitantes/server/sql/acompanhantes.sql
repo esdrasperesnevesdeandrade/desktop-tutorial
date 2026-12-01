@@ -1,32 +1,28 @@
--- ACOMPANHANTES ATUAIS cadastrados na PORTARIA do MV.
+-- ACOMPANHANTES PRESENTES cadastrados na PORTARIA do MV (HMP).
 --
--- >>> ESTE ARQUIVO PRECISA SER AJUSTADO PELA TI / DBA DO HOSPITAL. <<<
--- Os nomes das tabelas e colunas da Portaria variam conforme a versão do MV.
--- Enquanto a linha "-- CONFIGURAR" existir neste arquivo, a sincronização de
--- acompanhantes fica DESLIGADA (só os pacientes são sincronizados).
+-- Fonte: view DBAMV.VDIC_MOVIMENTA_VISITA_ACOM (movimentação de visitantes e
+-- acompanhantes da Portaria; por baixo usa a tabela DBAMV.MVTO_VISITA_ACOM).
+-- Considera somente:
+--   - registros do tipo ACOMPANHANTE (visitantes ficam de fora)
+--   - sem saída registrada (DATA_SAIDA vazia) = acompanhante presente
+--   - de pacientes internados sem alta
 --
--- A consulta deve devolver UMA linha por acompanhante PRESENTE (sem saída registrada)
--- de pacientes internados, com estes apelidos (aliases):
---   CD_ATENDIMENTO   -> atendimento do paciente (liga com pacientes.sql)
---   NM_ACOMPANHANTE  -> nome do acompanhante
---   NR_DOCUMENTO     -> CPF/RG
---   DS_PARENTESCO    -> grau de parentesco (pode ser NULL)
---   NR_TELEFONE      -> telefone (pode ser NULL)
---   DT_ENTRADA       -> data/hora da entrada do acompanhante
--- Se houver mais de um por atendimento, o sistema considera o de DT_ENTRADA mais recente.
+-- Colunas esperadas pelo sistema (mantenha os apelidos):
+--   CD_ATENDIMENTO, NM_ACOMPANHANTE, NR_DOCUMENTO, DS_PARENTESCO, NR_TELEFONE, DT_ENTRADA
+-- Se houver mais de um por atendimento, o sistema usa o de DT_ENTRADA mais recente.
 -- Não coloque ";" no final.
---
--- Exemplo (TROQUE "tabela_acompanhante_portaria" e as colunas pelos nomes reais do seu MV):
--- CONFIGURAR
 SELECT
-  ac.cd_atendimento     AS cd_atendimento,
-  ac.nm_acompanhante    AS nm_acompanhante,
-  ac.nr_documento       AS nr_documento,
-  ac.ds_parentesco      AS ds_parentesco,
-  ac.nr_telefone        AS nr_telefone,
-  ac.dt_entrada         AS dt_entrada
-FROM tabela_acompanhante_portaria ac
-JOIN atendime a ON a.cd_atendimento = ac.cd_atendimento
-WHERE a.tp_atendimento = 'I'
+  v.atendimento_do_paciente                         AS cd_atendimento,
+  v.nome_visitante_acompanhante                     AS nm_acompanhante,
+  v.numero_documento                                AS nr_documento,
+  v.descricao_tipo_parentesco                       AS ds_parentesco,
+  v.telefone                                        AS nr_telefone,
+  TO_DATE(TO_CHAR(v.data_entrada, 'YYYY-MM-DD') || ' ' ||
+          TO_CHAR(NVL(v.hora_entrada, v.data_entrada), 'HH24:MI:SS'),
+          'YYYY-MM-DD HH24:MI:SS')                  AS dt_entrada
+FROM dbamv.vdic_movimenta_visita_acom v
+JOIN dbamv.atendime a ON a.cd_atendimento = v.atendimento_do_paciente
+WHERE UPPER(v.desc_visitante_acompanhante) LIKE 'ACOMP%'
+  AND v.data_saida IS NULL
+  AND a.tp_atendimento = 'I'
   AND a.dt_alta IS NULL
-  AND ac.dt_saida IS NULL
