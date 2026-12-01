@@ -7,10 +7,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const db = require('./db');
+const licenca = require('./licenca');
+const { lerPublico } = require('./caminhos');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
-const PUBLIC_DIR = path.join(__dirname, 'public');
 const SESSION_DAYS = 30;
 
 const MIME = {
@@ -197,9 +198,43 @@ rota('POST', '/api/auth/logout', { publica: true, livre: true }, (req, res) => {
   send(res, 200, { ok: true });
 });
 
-// Situação do sistema (bloqueio / licença) — pública para a tela de bloqueio
-rota('GET', '/api/status', { publica: true, livre: true }, (req, res) => {
-  send(res, 200, db.situacao());
+// ---------- ativação vinculada ao computador ----------
+let ativadoCache = null;
+function estaAtivado() {
+  if (ativadoCache === null) ativadoCache = licenca.chaveValida(db.getConfig('ativacao_chave'));
+  return ativadoCache;
+}
+
+// Situação do sistema (ativação / bloqueio / licença) — pública para as telas de bloqueio e ativação
+rota('GET', '/api/status', { publica: true, livre: true, ativacao: true }, (req, res) => {
+  const ativado = estaAtivado();
+  send(res, 200, {
+    ...db.situacao(),
+    ativado,
+    codigo_computador: ativado ? undefined : licenca.codigoDoComputador(),
+    precisa_senha_dono: ativado ? undefined : !db.getConfig('dono_senha_hash'),
+  });
+});
+
+rota('POST', '/api/ativacao', { publica: true, livre: true, ativacao: true }, async (req, res) => {
+  if (estaAtivado()) return erro(res, 409, 'O sistema já está ativado neste computador.');
+  const b = await lerCorpo(req);
+  const chave = licenca.normalizarChave(b.chave);
+  if (!licenca.chaveValida(chave)) {
+    console.warn('[ativação] chave inválida para este computador');
+    return erro(res, 400, 'Chave de ativação inválida para este computador. Confira se ela foi gerada para o código mostrado na tela.');
+  }
+  // Na primeira ativação, quem ativa (o proprietário) também define a senha do Painel do Proprietário.
+  if (!db.getConfig('dono_senha_hash')) {
+    const senha = typeof b.senha_dono === 'string' ? b.senha_dono : '';
+    if (senha.length < 8) return erro(res, 400, 'Defina a senha do Painel do Proprietário (mínimo de 8 caracteres).');
+    db.setConfig('dono_senha_hash', hashSenha(senha));
+  }
+  db.setConfig('ativacao_chave', chave);
+  db.setConfig('ativado_em', new Date().toISOString());
+  ativadoCache = true;
+  console.log(`[ativação] sistema ativado no computador ${licenca.codigoDoComputador()}`);
+  send(res, 200, { ok: true });
 });
 
 // Armários
@@ -306,30 +341,33 @@ rota('POST', '/api/users/:id/role', { admin: true }, async (req, res, { params, 
 });
 
 // ---------- Painel do Proprietário ----------
-const dono = require('./dono')({ rota, send, erro, lerCorpo, cookies, texto, conferirSenha, db });
+const dono = require('./dono')({ rota, send, erro, lerCorpo, cookies, texto, conferirSenha, hashSenha, db,
+  ativacao: () => ({ ativado: estaAtivado(), codigo: licenca.codigoDoComputador(), ativado_em: db.getConfig('ativado_em') }) });
 
 // ---------- servidor ----------
 
 function servirArquivo(req, res, pathname) {
   if (pathname === '/proprietario' || pathname === '/proprietario/') pathname = '/proprietario.html';
-  let arquivo = path.normalize(path.join(PUBLIC_DIR, pathname));
-  if (!arquivo.startsWith(PUBLIC_DIR)) {
+  let nome = pathname.replace(/^\/+/, '');
+  if (nome.includes('..') || nome.includes('\\')) {
     res.writeHead(403);
     return res.end();
   }
-  if (!path.extname(arquivo) || !fs.existsSync(arquivo)) {
+  let conteudo = nome ? lerPublico(nome) : null;
+  if (!conteudo) {
     // SPA: qualquer rota sem extensão devolve o index.html
-    if (path.extname(pathname)) {
+    if (path.extname(nome)) {
       res.writeHead(404);
       return res.end('Não encontrado');
     }
-    arquivo = path.join(PUBLIC_DIR, 'index.html');
+    nome = 'index.html';
+    conteudo = lerPublico(nome);
   }
   res.writeHead(200, {
-    'Content-Type': MIME[path.extname(arquivo)] || 'application/octet-stream',
+    'Content-Type': MIME[path.extname(nome)] || 'application/octet-stream',
     'Cache-Control': 'no-cache',
   });
-  fs.createReadStream(arquivo).pipe(res);
+  res.end(req.method === 'HEAD' ? undefined : conteudo);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -346,6 +384,8 @@ const server = http.createServer(async (req, res) => {
           if (!r.publica && !dono.sessaoValida(req)) return erro(res, 401, 'Entre com a senha do proprietário.');
           return await r.fn(req, res, { params, url });
         }
+        if (!r.ativacao && !estaAtivado())
+          return send(res, 423, { erro: 'Sistema não ativado neste computador.', nao_ativado: true });
         if (!r.livre) {
           const sit = db.situacao();
           if (sit.bloqueado) return send(res, 423, { erro: sit.mensagem, bloqueado: true, ...sit });
@@ -369,37 +409,41 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-if (require.main === module) {
+// Arquivo com o número do processo (usado para saber se já está rodando e para parar)
+const PID_FILE = db.arquivo === ':memory:' ? null : path.join(path.dirname(db.arquivo), 'servidor.pid');
+
+function iniciar({ aoIniciar, portaOcupada } = {}) {
+  server.on('error', (e) => {
+    if (e.code === 'EADDRINUSE') {
+      console.error(`\n  A porta ${PORT} já está em uso: o sistema provavelmente já está rodando.`);
+      console.error(`  Abra http://localhost:${PORT} no navegador.\n`);
+      if (portaOcupada) return portaOcupada();
+      process.exit(1);
+    }
+    throw e;
+  });
   server.listen(PORT, HOST, () => {
     console.log('');
     console.log('  Guarda Volumes HMP rodando!');
     console.log(`  Abra no navegador: http://localhost:${PORT}`);
     console.log(`  Banco de dados:    ${db.arquivo}`);
     console.log(`  Painel do dono:    http://localhost:${PORT}/proprietario`);
-    if (!db.getConfig('dono_senha_hash'))
-      console.log('  ATENÇÃO: defina a senha do proprietário com: npm run dono -- senha SUA_SENHA');
+    console.log(`  Ativado:           ${estaAtivado() ? 'sim' : 'NÃO — código do computador ' + licenca.codigoDoComputador()}`);
     console.log('  Para parar: Ctrl + C');
     console.log(`  Iniciado em ${new Date().toLocaleString('pt-BR')}`);
     console.log('');
-    // Arquivo com o número do processo, usado pelo parar.vbs e pelo iniciar.vbs
-    if (db.arquivo !== ':memory:') {
-      const pidFile = path.join(path.dirname(db.arquivo), 'servidor.pid');
-      fs.writeFileSync(pidFile, String(process.pid));
+    if (PID_FILE) {
+      fs.writeFileSync(PID_FILE, String(process.pid));
       const limpar = () => {
-        try { if (fs.readFileSync(pidFile, 'utf8') === String(process.pid)) fs.unlinkSync(pidFile); } catch {}
+        try { if (fs.readFileSync(PID_FILE, 'utf8') === String(process.pid)) fs.unlinkSync(PID_FILE); } catch {}
       };
       process.on('exit', limpar);
       for (const sinal of ['SIGINT', 'SIGTERM', 'SIGBREAK']) process.on(sinal, () => process.exit(0));
     }
-  });
-  server.on('error', (e) => {
-    if (e.code === 'EADDRINUSE') {
-      console.error(`\n  A porta ${PORT} já está em uso: o sistema provavelmente já está rodando.`);
-      console.error(`  Abra http://localhost:${PORT} no navegador.\n`);
-      process.exit(1);
-    }
-    throw e;
+    if (aoIniciar) aoIniciar(`http://localhost:${PORT}`);
   });
 }
 
-module.exports = { server, tempoDeUso, hashSenha };
+if (require.main === module) iniciar();
+
+module.exports = { server, iniciar, tempoDeUso, hashSenha, PORT, PID_FILE };

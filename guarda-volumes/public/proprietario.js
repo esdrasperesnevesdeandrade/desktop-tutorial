@@ -53,9 +53,8 @@ async function iniciar() {
     return telaMensagem('Acesso não permitido', e.message);
   }
   if (!s.configurado) {
-    return telaMensagem('Painel ainda não configurado',
-      'Defina a senha do proprietário no computador onde o sistema está instalado, abrindo o terminal na pasta do sistema e rodando:',
-      'npm run dono -- senha SUA_SENHA_FORTE');
+    return telaMensagem('Sistema ainda não ativado',
+      'A senha do Painel do Proprietário é criada junto com a ativação. Abra o sistema neste endereço, sem o /proprietario, e faça a ativação.');
   }
   if (!s.logado) return telaLogin();
   await carregar();
@@ -125,7 +124,8 @@ function desenhar() {
   $app.innerHTML = `
   <header class="dono-top"><div class="container">
     <div><h1>${ic('shieldUser')} Painel do Proprietário</h1><p>GuardaVolumes HMP · ${esc(location.host)}</p></div>
-    <button class="btn btn-sm" id="sair">${ic('logout', 'ic-sm')}Sair</button>
+    <div style="display:flex;gap:.5rem"><button class="btn btn-sm" id="trocar-senha">${ic('lock', 'ic-sm')}Trocar minha senha</button>
+    <button class="btn btn-sm" id="sair">${ic('logout', 'ic-sm')}Sair</button></div>
   </div></header>
   <div class="page"><div class="container">
 
@@ -163,6 +163,9 @@ function desenhar() {
           <div class="campo"><label for="contato">Contato exibido no aviso e no bloqueio</label>
             <div class="form-row"><div><input class="input" id="contato" maxlength="200" placeholder="Ex.: (81) 99999-9999 / seu@email.com" value="${esc(s.contato || '')}"></div>
             <button class="btn btn-outline" id="salvar-contato">Salvar</button></div></div>
+          <p style="font-size:.8125rem;margin-bottom:1rem">${dados.ativacao && dados.ativacao.ativado
+            ? `<span class="status-pill pill-ok">Ativado neste computador</span> <span class="muted">código ${esc(dados.ativacao.codigo)}${dados.ativacao.ativado_em ? ' · desde ' + fmt(dados.ativacao.ativado_em) : ''}</span>`
+            : `<span class="status-pill pill-bloq">Não ativado</span> <span class="muted">código ${esc(dados.ativacao ? dados.ativacao.codigo : '')}</span>`}</p>
           <div class="mini">
             <div><b>${dados.armarios_ocupados}</b><span>armários ocupados</span></div>
             <div><b>${dados.total_usos}</b><span>usos registrados</span></div>
@@ -196,6 +199,7 @@ function desenhar() {
           <td class="cell-date">${fmt(u.criado_em)}</td>
           <td><div class="acoes">
             ${u.status !== 'aprovado' ? `<button class="btn btn-outline btn-sm" data-acao="aprovar" data-id="${u.id}">Aprovar</button>` : `<button class="btn btn-outline btn-sm" data-acao="recusar" data-id="${u.id}" title="Impede o acesso desta pessoa">Suspender</button>`}
+            <button class="btn btn-outline btn-sm" data-acao="senha" data-id="${u.id}" title="Definir uma nova senha para esta pessoa">Senha</button>
             <button class="btn btn-outline btn-sm" style="color:var(--red-600)" data-acao="excluir" data-id="${u.id}">Excluir</button>
           </div></td></tr>`).join('')}</tbody></table>
       </div></div>
@@ -209,6 +213,14 @@ function desenhar() {
 function ligar() {
   const $ = (id) => document.getElementById(id);
   $('sair').onclick = async () => { await api('/api/dono/logout', 'POST').catch(() => {}); iniciar(); };
+  $('trocar-senha').onclick = () => {
+    const atual = prompt('Senha atual do proprietário:');
+    if (atual === null) return;
+    const nova = prompt('Nova senha (mínimo de 8 caracteres):');
+    if (nova === null) return;
+    if (prompt('Repita a nova senha:') !== nova) return toast('As senhas não conferem.', 'error');
+    acao(() => api('/api/dono/senha', 'POST', { atual, nova }), 'Senha do proprietário alterada.');
+  };
 
   const acao = async (fn, ok) => {
     try { await fn(); if (ok) toast(ok); await carregar(); } catch (e) { toast(e.message, 'error'); }
@@ -241,6 +253,11 @@ function ligar() {
       if (b.dataset.acao === 'recusar') {
         if (u.status === 'aprovado' && !confirm(`Suspender o acesso de ${u.full_name}?`)) return;
         acao(() => api(`/api/dono/usuarios/${id}/recusar`, 'POST'), u.status === 'aprovado' ? `${u.full_name} suspenso(a).` : `Cadastro de ${u.full_name} recusado.`);
+      }
+      if (b.dataset.acao === 'senha') {
+        const nova = prompt(`Nova senha para ${u.full_name} (mínimo de 6 caracteres):`);
+        if (nova === null) return;
+        acao(() => api(`/api/dono/usuarios/${id}/senha`, 'POST', { senha: nova }), `Senha de ${u.full_name} redefinida. Informe a nova senha a essa pessoa.`);
       }
       if (b.dataset.acao === 'excluir') {
         if (!confirm(`Excluir a conta de ${u.full_name}? O histórico de uso dos armários não é afetado.`)) return;

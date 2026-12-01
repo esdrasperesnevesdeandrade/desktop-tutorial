@@ -33,7 +33,7 @@ function montarFiltro(lista) {
   return bl;
 }
 
-module.exports = function ({ rota, send, erro, lerCorpo, cookies, texto, conferirSenha, db }) {
+module.exports = function ({ rota, send, erro, lerCorpo, cookies, texto, conferirSenha, hashSenha, db, ativacao }) {
   const filtro = montarFiltro(process.env.DONO_IPS);
   const tentativas = new Map(); // ip -> { n, desde }
 
@@ -78,7 +78,7 @@ module.exports = function ({ rota, send, erro, lerCorpo, cookies, texto, conferi
 
     const hash = db.getConfig('dono_senha_hash');
     if (!hash)
-      return erro(res, 409, 'A senha do proprietário ainda não foi definida neste computador. Rode: npm run dono -- senha SUA_SENHA');
+      return erro(res, 409, 'A senha do proprietário é definida na ativação do sistema. Ative o sistema primeiro.');
 
     const b = await lerCorpo(req);
     if (!conferirSenha(String(b.senha || ''), hash)) {
@@ -113,6 +113,7 @@ module.exports = function ({ rota, send, erro, lerCorpo, cookies, texto, conferi
     const usos = db.prepare('SELECT COUNT(*) AS n FROM usos').get().n;
     send(res, 200, {
       situacao: db.situacao(),
+      ativacao: ativacao ? ativacao() : null,
       mensagem_personalizada: db.getConfig('mensagem_bloqueio') || '',
       usuarios,
       pendentes: usuarios.filter((u) => u.status === 'pendente').length,
@@ -148,6 +149,28 @@ module.exports = function ({ rota, send, erro, lerCorpo, cookies, texto, conferi
   rota('DELETE', '/api/dono/usuarios/:id', { dono: true }, (req, res, { params }) => {
     const r = db.prepare('DELETE FROM usuarios WHERE id = ?').run(Number(params.id));
     if (!r.changes) return erro(res, 404, 'Usuário não encontrado.');
+    send(res, 200, { ok: true });
+  });
+
+  rota('POST', '/api/dono/usuarios/:id/senha', { dono: true }, async (req, res, { params }) => {
+    const b = await lerCorpo(req);
+    const senha = typeof b.senha === 'string' ? b.senha : '';
+    if (senha.length < 6) return erro(res, 400, 'A nova senha precisa ter pelo menos 6 caracteres.');
+    const id = Number(params.id);
+    const r = db.prepare('UPDATE usuarios SET senha_hash = ? WHERE id = ?').run(hashSenha(senha), id);
+    if (!r.changes) return erro(res, 404, 'Usuário não encontrado.');
+    db.prepare('DELETE FROM sessoes WHERE usuario_id = ?').run(id);
+    send(res, 200, { ok: true });
+  });
+
+  rota('POST', '/api/dono/senha', { dono: true }, async (req, res) => {
+    const b = await lerCorpo(req);
+    if (!conferirSenha(String(b.atual || ''), db.getConfig('dono_senha_hash')))
+      return erro(res, 400, 'A senha atual está incorreta.');
+    const nova = typeof b.nova === 'string' ? b.nova : '';
+    if (nova.length < 8) return erro(res, 400, 'A nova senha precisa ter pelo menos 8 caracteres.');
+    db.setConfig('dono_senha_hash', hashSenha(nova));
+    db.prepare('DELETE FROM sessoes_dono WHERE token <> ?').run(cookies(req).gv_dono || '');
     send(res, 200, { ok: true });
   });
 

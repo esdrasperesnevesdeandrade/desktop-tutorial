@@ -13,8 +13,8 @@ process.emitWarning = emitir;
 
 const TOTAL_ARMARIOS = 104;
 
-const arquivo =
-  process.env.DB_FILE || path.join(__dirname, 'dados', 'guarda-volumes.db');
+const { PASTA_DADOS } = require('./caminhos');
+const arquivo = process.env.DB_FILE || path.join(PASTA_DADOS, 'guarda-volumes.db');
 if (arquivo !== ':memory:') fs.mkdirSync(path.dirname(arquivo), { recursive: true });
 
 const db = new DatabaseSync(arquivo);

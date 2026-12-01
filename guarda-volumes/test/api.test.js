@@ -3,8 +3,14 @@ process.env.DB_FILE = ':memory:';
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { server, tempoDeUso, hashSenha } = require('../server');
-const db = require('../db');
+const crypto = require('node:crypto');
+const { server, tempoDeUso } = require('../server');
+const licenca = require('../licenca');
+
+// Par de chaves só para os testes (a chave privada real fica com o proprietário)
+const par = crypto.generateKeyPairSync('ed25519');
+const PRIV_TESTE = par.privateKey.export({ type: 'pkcs8', format: 'pem' });
+licenca._usarChavePublicaDeTeste(par.publicKey.export({ type: 'spki', format: 'pem' }));
 
 let base;
 test.before(() => new Promise((r) => server.listen(0, '127.0.0.1', () => { base = `http://127.0.0.1:${server.address().port}`; r(); })));
@@ -38,6 +44,36 @@ const admin = cliente();
 const bruno = cliente();
 const dono = cliente();
 
+test('ativação vinculada ao computador', async () => {
+  const anon = cliente();
+  const st = (await anon('GET', '/api/status')).body;
+  assert.equal(st.ativado, false);
+  assert.match(st.codigo_computador, /^[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+  assert.equal(st.codigo_computador, licenca.codigoDoComputador());
+  assert.equal(st.precisa_senha_dono, true);
+
+  // nada funciona antes de ativar
+  assert.equal((await anon('POST', '/api/auth/register', { full_name: 'X', email: 'x@x.com', password: '123456' })).status, 423);
+  assert.equal((await anon('GET', '/api/lockers')).status, 423);
+
+  // chave de outro computador não serve
+  const outra = licenca.gerarChave('AAAA-BBBB-CCCC-DDDD', PRIV_TESTE);
+  assert.equal((await anon('POST', '/api/ativacao', { chave: outra, senha_dono: 'senha-do-dono' })).status, 400);
+  // chave assinada com outra chave privada não serve
+  const falsa = crypto.generateKeyPairSync('ed25519').privateKey.export({ type: 'pkcs8', format: 'pem' });
+  assert.equal((await anon('POST', '/api/ativacao', { chave: licenca.gerarChave(st.codigo_computador, falsa), senha_dono: 'senha-do-dono' })).status, 400);
+
+  const certa = licenca.gerarChave(st.codigo_computador.toLowerCase(), PRIV_TESTE);
+  // primeira ativação exige definir a senha do proprietário
+  assert.equal((await anon('POST', '/api/ativacao', { chave: certa })).status, 400);
+  // a chave aceita espaços/quebras de linha ao colar
+  const comEspacos = certa.slice(0, 30) + '\n ' + certa.slice(30);
+  const ok = await anon('POST', '/api/ativacao', { chave: comEspacos, senha_dono: 'senha-do-dono' });
+  assert.equal(ok.status, 200);
+  assert.equal((await anon('GET', '/api/status')).body.ativado, true);
+  assert.equal((await anon('POST', '/api/ativacao', { chave: certa })).status, 409);
+});
+
 test('primeira conta vira admin aprovado; as demais ficam pendentes', async () => {
   assert.equal((await cliente()('GET', '/api/lockers')).status, 401);
 
@@ -57,11 +93,8 @@ test('primeira conta vira admin aprovado; as demais ficam pendentes', async () =
 });
 
 test('painel do proprietário: senha, aprovação de cadastro', async () => {
-  // sem senha definida
-  assert.equal((await dono('GET', '/api/dono/sessao')).body.configurado, false);
-  assert.equal((await dono('POST', '/api/dono/login', { senha: 'qualquer' })).status, 409);
-
-  db.setConfig('dono_senha_hash', hashSenha('senha-do-dono'));
+  // a senha foi definida na ativação
+  assert.equal((await dono('GET', '/api/dono/sessao')).body.configurado, true);
   assert.equal((await dono('GET', '/api/dono/resumo')).status, 401);
   assert.equal((await dono('POST', '/api/dono/login', { senha: 'errada' })).status, 401);
   assert.equal((await dono('POST', '/api/dono/login', { senha: 'senha-do-dono' })).status, 200);

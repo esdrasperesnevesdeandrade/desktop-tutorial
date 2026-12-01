@@ -96,6 +96,10 @@ async function render() {
   const telasAuth = { '/login': telaLogin, '/register': telaCadastro, '/forgot-password': telaEsqueci };
 
   try { estado.situacao = await api('/api/status'); } catch { estado.situacao = null; }
+  if (estado.situacao && estado.situacao.ativado === false) {
+    document.title = 'Ativar sistema · GuardaVolumes HMP';
+    return telaAtivacao(estado.situacao);
+  }
   if (estado.situacao && estado.situacao.bloqueado) {
     document.title = 'Sistema bloqueado · GuardaVolumes HMP';
     return telaBloqueado(estado.situacao);
@@ -187,6 +191,53 @@ function telaBloqueado(s) {
     <button class="btn btn-outline" style="margin-top:1rem" id="tentar">Tentar novamente</button>
   </div></div>`;
   document.getElementById('tentar').onclick = render;
+}
+
+function telaAtivacao(s) {
+  fecharModal();
+  $app.innerHTML = `<div class="auth"><div class="auth-card ativacao">
+    <div class="auth-logo"><img src="/logo.png" alt="Hospital Memorial de Pernambuco"></div>
+    <h1>Ativar o sistema</h1>
+    <p class="sub">Este computador ainda não está ativado. Envie o código abaixo ao responsável pelo sistema para receber a chave de ativação.</p>
+    <div class="codigo-box">
+      <span class="codigo-label">Código deste computador</span>
+      <div class="codigo-linha"><code id="codigo">${esc(s.codigo_computador)}</code>
+        <button class="btn btn-outline btn-sm" id="copiar" type="button">Copiar</button></div>
+    </div>
+    <div id="auth-msg"></div>
+    <form id="f-ativar" novalidate>
+      <div><label for="chave">Chave de ativação</label>
+        <textarea class="input chave-input" id="chave" rows="3" placeholder="Cole aqui a chave recebida" spellcheck="false" autocomplete="off" required></textarea></div>
+      ${s.precisa_senha_dono ? `
+      <div class="dono-senha">
+        <p><strong>Senha do Painel do Proprietário</strong><br><span>Só o responsável pelo sistema deve preencher. Ela dá acesso à aprovação de cadastros e ao bloqueio.</span></p>
+        ${campo('senha-dono', 'Senha do proprietário', 'password', 'lock', 'Mínimo de 8 caracteres', 'autocomplete="new-password" minlength="8"')}
+        ${campo('senha-dono2', 'Repita a senha', 'password', 'lock', 'Repita a senha', 'autocomplete="new-password"')}
+      </div>` : ''}
+      <button class="btn btn-dark" type="submit">Ativar</button>
+    </form>
+  </div></div>`;
+  document.getElementById('copiar').onclick = async (e) => {
+    try { await navigator.clipboard.writeText(s.codigo_computador); e.target.textContent = 'Copiado!'; }
+    catch { const r = document.createRange(); r.selectNode(document.getElementById('codigo')); getSelection().removeAllRanges(); getSelection().addRange(r); }
+  };
+  document.getElementById('f-ativar').onsubmit = async (e) => {
+    e.preventDefault();
+    const corpo = { chave: document.getElementById('chave').value };
+    if (s.precisa_senha_dono) {
+      const a = document.getElementById('senha-dono').value, b2 = document.getElementById('senha-dono2').value;
+      if (a.length < 8) return msgAuth('A senha do proprietário precisa ter pelo menos 8 caracteres.');
+      if (a !== b2) return msgAuth('As senhas do proprietário não conferem.');
+      corpo.senha_dono = a;
+    }
+    const b = e.target.querySelector('button[type=submit]');
+    b.disabled = true; b.textContent = 'Ativando...';
+    try {
+      await api('/api/ativacao', { method: 'POST', body: corpo });
+      toast('Sistema ativado neste computador!');
+      ir('/');
+    } catch (err) { msgAuth(err.message); b.disabled = false; b.textContent = 'Ativar'; }
+  };
 }
 
 function cabecalho(titulo, sub) {
@@ -731,11 +782,7 @@ function telaCadastro() {
 }
 
 function telaEsqueci() {
-  telaAuth('Esqueceu a senha?', 'Como o sistema roda neste computador, a senha é trocada pelo administrador.', `
-    <div class="alert" style="text-align:left;flex-direction:column;gap:.5rem">
-      <div>Peça ao administrador para abrir o terminal na pasta do sistema e rodar:</div>
-      <code style="background:#f1f5f9;padding:.5rem;border-radius:.375rem;font-size:.8125rem;word-break:break-all">npm run usuario -- senha seu@email.com NovaSenha</code>
-    </div>`,
+  telaAuth('Esqueceu a senha?', 'Peça ao responsável pelo sistema para redefinir a sua senha. Ele faz isso pelo Painel do Proprietário.', '',
     `<span></span><a href="/login" data-link>Voltar para o login</a>`);
 }
 

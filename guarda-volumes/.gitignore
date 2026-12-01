@@ -3,3 +3,8 @@ node_modules/
 *.db
 *.db-shm
 *.db-wal
+build/node_modules/
+build/cache/
+build/dist/
+*.pem
+chaves-geradas.txt
