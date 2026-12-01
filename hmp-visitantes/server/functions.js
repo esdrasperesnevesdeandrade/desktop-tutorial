@@ -34,10 +34,14 @@ async function withOracle(fn) {
     oracledb.__thickInit = true;
   }
   const { ORACLE_HOST, ORACLE_PORT = '1521', ORACLE_SERVICE_NAME, ORACLE_USER, ORACLE_PASSWORD } = process.env;
+  // Desiste em ORACLE_TIMEOUT segundos (padrão 15) em vez de ficar parado se a rede não alcança o servidor
+  const timeout = Number(process.env.ORACLE_TIMEOUT || 15);
   const connection = await oracledb.getConnection({
     user: ORACLE_USER,
     password: ORACLE_PASSWORD,
-    connectString: `(DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=${ORACLE_HOST})(PORT=${ORACLE_PORT}))(CONNECT_DATA=(SERVICE_NAME=${ORACLE_SERVICE_NAME})))`,
+    connectString: `(DESCRIPTION=(CONNECT_TIMEOUT=${timeout})(TRANSPORT_CONNECT_TIMEOUT=${timeout})(ADDRESS=(PROTOCOL=TCP)(HOST=${ORACLE_HOST})(PORT=${ORACLE_PORT}))(CONNECT_DATA=(SERVICE_NAME=${ORACLE_SERVICE_NAME})))`,
+    connectTimeout: timeout,
+    transportConnectTimeout: timeout,
   });
   try {
     return await fn(connection, oracledb);
