@@ -220,6 +220,11 @@ app.delete(`/api/entities/${AUTH_ENTITY}/:id`, (req, res) => {
 
 app.post('/api/entities/:name', entity, (req, res) => {
   let body = req.body || {};
+  if (req.params.name === 'Patient') {
+    // Com o MV ligado, pacientes vêm só da sincronização
+    if (oracleConfigured()) return res.status(403).json({ error: 'Os pacientes vêm do MV. Use Sincronizar agora.' });
+    body = { ...body, status: 'internado' };
+  }
   if (SIGNED.has(req.params.name)) {
     if (!canSign(req.user)) {
       return res.status(403).json({ error: 'Só assistentes sociais com assinatura cadastrada podem emitir este documento' });
@@ -237,6 +242,11 @@ app.put('/api/entities/:name/:id', entity, (req, res) => {
     }
     body = stripSigner(body); // a assinatura original não muda ao editar
   }
+  // Alta/internação: só o MV decide (a sincronização muda o status, nunca o usuário)
+  if (req.params.name === 'Patient' && 'status' in body) {
+    const { status, ...rest } = body;
+    body = rest;
+  }
   // Correção de dados do acompanhante: registra quem corrigiu
   if (req.params.name === 'Patient' && body.companion_overrides) {
     body = { ...body, companion_edited_by: req.user.name, companion_edited_by_username: req.user.username };
@@ -246,6 +256,9 @@ app.put('/api/entities/:name/:id', entity, (req, res) => {
 });
 
 app.delete('/api/entities/:name/:id', entity, (req, res) => {
+  if (req.params.name === 'Patient' && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Só o administrador pode excluir paciente. A alta vem do MV.' });
+  }
   if (SIGNED.has(req.params.name) && !canSign(req.user) && req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Só o Serviço Social pode excluir este documento' });
   }
@@ -286,7 +299,7 @@ if (fs.existsSync(dist)) {
 }
 
 app.listen(PORT, () => {
-  console.log(`HMP Visitantes rodando em http://localhost:${PORT}`);
+  console.log(`AcompanhaHMP rodando em http://localhost:${PORT}`);
   console.log(`Banco de dados: ${db.dbFile}`);
 });
 

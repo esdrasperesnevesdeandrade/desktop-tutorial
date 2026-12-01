@@ -14,6 +14,7 @@ import { toBrasiliaISOString } from '@/components/utils/timezone';
 
 
 export default function TermoAcompanhante() {
+  const presetPatientId = new URLSearchParams(window.location.search).get('patientId');
   const queryClient = useQueryClient();
   const [saved, setSaved] = useState(null);
   const [formKey, setFormKey] = useState(0);
@@ -96,6 +97,7 @@ export default function TermoAcompanhante() {
             <TermForm
               key={formKey}
               initial={EMPTY_TERM}
+              presetPatientId={presetPatientId}
               isLoading={createTerm.isPending}
               submitLabel="Assinar e salvar termo"
               onSubmit={(form, opts) => createTerm.mutate({ form, ...opts })}

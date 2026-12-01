@@ -91,8 +91,8 @@ export default function Home() {
                 <Hospital className="h-6 w-6 text-white" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-slate-900">Visitantes e Acompanhantes</h1>
-                <p className="text-sm text-slate-500">Hospital Memorial de Pernambuco - HMP</p>
+                <h1 className="text-xl font-bold text-slate-900 tracking-tight">Acompanha<span className="text-teal-600">HMP</span></h1>
+                <p className="text-sm text-slate-500">Visitantes e Acompanhantes • Hospital Memorial de Pernambuco</p>
               </div>
             </div>
             <div className="flex items-center gap-3">

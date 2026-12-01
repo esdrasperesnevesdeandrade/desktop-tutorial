@@ -13,11 +13,13 @@ import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Stethoscope, Plus, Search, Pencil, Trash2, Loader2, LogOut, RotateCcw, HeartPulse } from "lucide-react";
+import { Stethoscope, Plus, Search, Pencil, Trash2, Loader2, HeartPulse } from "lucide-react";
 import { toast } from "sonner";
 import UnitBadge from "@/components/UnitBadge";
 import { unitColor } from "@/components/unitColors";
 import PageHeader from "@/components/PageHeader";
+import { useAuth } from "@/lib/AuthContext";
+import { useAppConfig } from "@/components/useAppConfig";
 
 const UNITS = ['SRAG1', 'SRAG2', 'NEURO', 'CIRURGICO', 'UTI'];
 
@@ -27,6 +29,8 @@ const EMPTY = {
 };
 
 export default function Patients() {
+  const { isAdmin } = useAuth();
+  const fromMv = useAppConfig().oracleConfigured;
   const queryClient = useQueryClient();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('internado');
@@ -87,12 +91,19 @@ export default function Patients() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-teal-50/30">
       <PageHeader icon={Stethoscope} title="Gerenciar Pacientes" subtitle={`${filtered.length} pacientes`}>
-        <Button onClick={openNew} className="bg-teal-600 hover:bg-teal-700 gap-1.5">
-          <Plus className="h-4 w-4" /> Novo Paciente
-        </Button>
+        {!fromMv && (
+          <Button onClick={openNew} className="bg-teal-600 hover:bg-teal-700 gap-1.5">
+            <Plus className="h-4 w-4" /> Novo Paciente
+          </Button>
+        )}
       </PageHeader>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-4">
+        {fromMv && (
+          <div className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+            Pacientes, leitos, internações e <b>altas vêm do MV</b> pela sincronização. Aqui dá para completar dados como cuidados paliativos e telefone.
+          </div>
+        )}
         <Card className="p-4 border-0 shadow-md flex flex-col sm:flex-row gap-3">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -155,21 +166,12 @@ export default function Patients() {
                           <Button variant="ghost" size="icon" title="Editar" onClick={() => openEdit(p)}>
                             <Pencil className="h-4 w-4" />
                           </Button>
-                          {p.status === 'alta' ? (
-                            <Button variant="ghost" size="icon" title="Reinternar"
-                              onClick={() => update.mutate({ id: p.id, data: { status: 'internado' } })}>
-                              <RotateCcw className="h-4 w-4 text-teal-600" />
-                            </Button>
-                          ) : (
-                            <Button variant="ghost" size="icon" title="Dar alta"
-                              onClick={() => { if (confirm(`Dar alta para ${p.name}?`)) update.mutate({ id: p.id, data: { status: 'alta' } }); }}>
-                              <LogOut className="h-4 w-4 text-amber-600" />
+                          {isAdmin && (
+                            <Button variant="ghost" size="icon" title="Excluir (só administrador)"
+                              onClick={() => { if (confirm(`Excluir ${p.name}? Esta ação não pode ser desfeita.`)) remove.mutate(p.id); }}>
+                              <Trash2 className="h-4 w-4 text-red-500" />
                             </Button>
                           )}
-                          <Button variant="ghost" size="icon" title="Excluir"
-                            onClick={() => { if (confirm(`Excluir ${p.name}? Esta ação não pode ser desfeita.`)) remove.mutate(p.id); }}>
-                            <Trash2 className="h-4 w-4 text-red-500" />
-                          </Button>
                         </div>
                       </td>
                     </tr>

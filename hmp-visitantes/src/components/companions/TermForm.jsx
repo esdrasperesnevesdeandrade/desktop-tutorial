@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ export const EMPTY_TERM = {
 };
 
 // Formulário do termo, usado para criar (TermoAcompanhante) e editar (TermosSalvos)
-export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isLoading, submitLabel = 'Salvar termo' }) {
+export default function TermForm({ initial = EMPTY_TERM, presetPatientId = null, onSubmit, onCancel, isLoading, submitLabel = 'Salvar termo' }) {
   const [form, setForm] = useState({ ...EMPTY_TERM, ...initial });
   const [patientSearch, setPatientSearch] = useState('');
   const [registerCompanion, setRegisterCompanion] = useState(!initial?.id);
@@ -60,6 +60,16 @@ export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isL
     }));
     setPatientSearch('');
   };
+
+  // Veio do cartão do paciente: já seleciona o paciente (uma vez, quando a lista carregar)
+  const [presetDone, setPresetDone] = useState(false);
+  useEffect(() => {
+    if (presetDone || !presetPatientId || initial?.id || !patients.length) return;
+    const p = patients.find(x => x.id === presetPatientId);
+    if (p) pickPatient(p);
+    setPresetDone(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [patients, presetPatientId]);
 
   const valid = (initial?.id || canSign) && form.patient_id && form.companion_name && form.authorization_reason && form.signature_data
     && (form.authorization_reason !== 'Outro' || form.other_reason);

@@ -15,7 +15,7 @@ export default function PatientCard({ patient, visitors = [] }) {
   const swap = hasPendingSwap(patient);
 
   const handleClick = () => {
-    navigate(createPageUrl(`PatientVisitors?patientId=${patient.id}`));
+    navigate(createPageUrl(`TermoAcompanhante?patientId=${patient.id}`));
   };
 
   return (
@@ -71,7 +71,7 @@ export default function PatientCard({ patient, visitors = [] }) {
           </div>
 
           <div className="flex items-center text-teal-600 gap-1">
-            <span className="text-sm font-medium">Gerenciar</span>
+            <span className="text-sm font-medium">Gerar termo</span>
             <ChevronRight className="h-4 w-4" />
           </div>
         </div>

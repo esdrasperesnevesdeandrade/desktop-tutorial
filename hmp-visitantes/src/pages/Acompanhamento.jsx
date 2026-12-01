@@ -12,7 +12,7 @@ import PageHeader from "@/components/PageHeader";
 import UnitBadge from "@/components/UnitBadge";
 import { unitColor, isActivePatient } from "@/components/unitColors";
 import SwapAlert, { hasPendingSwap } from "@/components/companions/SwapAlert";
-import { useSwapAuthorizations, authorizationFor, SCOPE_LABEL } from "@/components/companions/useSwapAuthorizations";
+import { useSwapAuthorizations, authorizationFor, authorizationStatus, SCOPE_LABEL } from "@/components/companions/useSwapAuthorizations";
 import { formatDate } from "@/components/companions/companionPrint";
 
 // Pacientes com troca de acompanhante autorizada pelo Serviço Social.
@@ -26,6 +26,7 @@ export default function Acompanhamento() {
   const { data: patients = [], isLoading } = useQuery({
     queryKey: ['patients'],
     queryFn: () => base44.entities.Patient.list('-created_date', 1000),
+    refetchInterval: 60000, // reavalia a cada minuto (altas e transferências chegam do MV)
   });
   const { auths, isLoading: loadingAuths } = useSwapAuthorizations();
 
@@ -33,6 +34,10 @@ export default function Acompanhamento() {
     .filter(isActivePatient)
     .map(p => ({ p, auth: authorizationFor(p, auths) }))
     .filter(x => x.auth), [patients, auths]);
+
+  const activeAuths = auths.filter(a => a.active !== false);
+  const emptyBeds = activeAuths.filter(a => a.scope === 'leito' && authorizationStatus(a, patients.filter(isActivePatient)).empty).length;
+  const withCompanion = authorized.filter(x => x.p.has_companion).length;
 
   const units = [...new Set(authorized.map(x => x.p.unit).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
@@ -57,6 +62,22 @@ export default function Acompanhamento() {
       </PageHeader>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <Card className="p-4 border-0 shadow-md">
+            <p className="text-2xl font-bold text-slate-900">{authorized.length}</p>
+            <p className="text-xs text-slate-500">Internados em leitos autorizados</p>
+          </Card>
+          <Card className="p-4 border-0 shadow-md">
+            <p className="text-2xl font-bold text-slate-900">{withCompanion}</p>
+            <p className="text-xs text-slate-500">Com acompanhante agora</p>
+          </Card>
+          <Card className="p-4 border-0 shadow-md">
+            <p className="text-2xl font-bold text-slate-900">{emptyBeds}</p>
+            <p className="text-xs text-slate-500">Leitos autorizados vazios (não aparecem abaixo)</p>
+          </Card>
+        </div>
+        <p className="text-[11px] text-slate-400 -mt-2">Atualiza sozinho a cada minuto. Mostra apenas pacientes internados; a alta vem do MV.</p>
+
         <Card className="p-4 border-0 shadow-md space-y-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />

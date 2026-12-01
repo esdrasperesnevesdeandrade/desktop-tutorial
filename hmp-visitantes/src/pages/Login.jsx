@@ -64,8 +64,8 @@ export default function Login() {
             <Hospital className="h-7 w-7 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-900">Visitantes e Acompanhantes</h1>
-            <p className="text-sm text-slate-500">Hospital Memorial de Pernambuco - HMP</p>
+            <h1 className="text-3xl font-bold text-slate-900 tracking-tight">Acompanha<span className="text-teal-600">HMP</span></h1>
+            <p className="text-sm text-slate-500">Visitantes e Acompanhantes • Hospital Memorial de Pernambuco</p>
           </div>
         </div>
 

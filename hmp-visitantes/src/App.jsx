@@ -10,6 +10,7 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import Login from '@/pages/Login';
+import Credit from '@/components/Credit';
 
 const { Pages, Layout, mainPage } = pagesConfig;
 const mainPageKey = mainPage ?? Object.keys(Pages)[0];
@@ -93,6 +94,7 @@ function App() {
           <AuthenticatedApp />
         </Router>
         <Toaster />
+        <Credit />
         <VisualEditAgent />
       </QueryClientProvider>
     </AuthProvider>

@@ -16,7 +16,7 @@ import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
 import UnitBadge from "@/components/UnitBadge";
 import { unitColor, isActivePatient } from "@/components/unitColors";
-import { useSwapAuthorizations, authorizationFor, SCOPE_LABEL } from "@/components/companions/useSwapAuthorizations";
+import { useSwapAuthorizations, authorizationFor, authorizationStatus, SCOPE_LABEL } from "@/components/companions/useSwapAuthorizations";
 import { formatDateTime } from "@/components/companions/companionPrint";
 
 const SCOPE_ICON = { unidade: Building2, leito: BedDouble, paciente: User };
@@ -42,6 +42,7 @@ export default function AutorizacoesTroca() {
   const { data: patients = [] } = useQuery({
     queryKey: ['patients'],
     queryFn: () => base44.entities.Patient.list('-created_date', 1000),
+    refetchInterval: 60000,
   });
   const active = patients.filter(isActivePatient);
   const allUnits = [...new Set(active.map(p => p.unit).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
@@ -147,6 +148,14 @@ export default function AutorizacoesTroca() {
                         <span className="font-semibold text-slate-900">{describe(a)}</span>
                         {revoked && <Badge className="bg-red-100 text-red-700 border-0">Revogada</Badge>}
                       </div>
+                      {!revoked && (() => {
+                        const st = authorizationStatus(a, active);
+                        return (
+                          <p className={`text-xs font-medium ${st.ended ? 'text-slate-500' : st.empty ? 'text-amber-700' : 'text-emerald-700'}`}>
+                            Agora: {st.text}
+                          </p>
+                        );
+                      })()}
                       <p className="text-sm text-slate-700"><span className="text-slate-500">Motivo:</span> {a.reason}</p>
                       <p className="text-xs text-slate-400">
                         Autorizado por {a.authorized_by}{a.authorized_by_cress ? ` (CRESS ${a.authorized_by_cress})` : ''} em {formatDateTime(a.authorized_at || a.created_date)}

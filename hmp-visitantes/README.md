@@ -1,4 +1,8 @@
-# HMP — Visitantes e Acompanhantes (versão local)
+# AcompanhaHMP
+
+*Sistema desenvolvido por Esdras Peres Neves de Andrade.*
+
+Visitantes e acompanhantes do Hospital Memorial de Pernambuco (versão local).
 
 Sistema de visitantes e acompanhantes do Hospital Memorial de Pernambuco, rodando **no seu computador ou servidor**,
 sem depender do Base44.
