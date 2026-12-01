@@ -5,13 +5,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Bell, CheckCheck, Trash2, Loader2, ScanSearch, Check, LogOut, UserX, Clock, FileWarning } from "lucide-react";
+import { ArrowLeftRight, Bell, CheckCheck, Trash2, Loader2, ScanSearch, Check, LogOut, UserX, Clock, FileWarning } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
 import { useAuth } from "@/lib/AuthContext";
 import { formatDateTime } from "@/components/companions/companionPrint";
 
 const TYPE = {
+  troca_acompanhante: { label: 'Troca de acompanhante', icon: ArrowLeftRight, cls: 'bg-amber-100 text-amber-800' },
   alta_transferencia: { label: 'Alta / transferência', icon: LogOut, cls: 'bg-blue-100 text-blue-700' },
   acompanhante_ausente: { label: 'Acompanhante ausente', icon: UserX, cls: 'bg-amber-100 text-amber-700' },
   visitante_prolongado: { label: 'Visita prolongada', icon: Clock, cls: 'bg-orange-100 text-orange-700' },

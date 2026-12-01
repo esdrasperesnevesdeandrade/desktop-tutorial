@@ -15,6 +15,8 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Stethoscope, Plus, Search, Pencil, Trash2, Loader2, LogOut, RotateCcw, HeartPulse } from "lucide-react";
 import { toast } from "sonner";
+import UnitBadge from "@/components/UnitBadge";
+import { unitColor } from "@/components/unitColors";
 import PageHeader from "@/components/PageHeader";
 
 const UNITS = ['SRAG1', 'SRAG2', 'NEURO', 'CIRURGICO', 'UTI'];
@@ -101,6 +103,7 @@ export default function Patients() {
             <SelectContent>
               <SelectItem value="internado">Internados</SelectItem>
               <SelectItem value="alta">Com alta</SelectItem>
+              <SelectItem value="unidade_inativa">Unidades desativadas</SelectItem>
               <SelectItem value="todos">Todos</SelectItem>
             </SelectContent>
           </Select>
@@ -129,7 +132,7 @@ export default function Patients() {
                   )}
                   {filtered.map(p => (
                     <tr key={p.id} className="border-t border-slate-100 hover:bg-slate-50/60">
-                      <td className="px-4 py-3 font-semibold text-slate-900">{p.room}</td>
+                      <td className={`px-4 py-3 font-semibold text-slate-900 border-l-4 ${unitColor(p.unit).borderL}`}>{p.room}</td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-slate-900 flex items-center gap-1.5">
                           {p.name}
@@ -139,12 +142,12 @@ export default function Patients() {
                         </div>
                         {p.health_insurance && <div className="text-xs text-slate-500">{p.health_insurance}</div>}
                       </td>
-                      <td className="px-4 py-3 text-slate-600">{p.unit}</td>
+                      <td className="px-4 py-3"><UnitBadge unit={p.unit} /></td>
                       <td className="px-4 py-3 text-slate-600">{p.code || '-'}</td>
                       <td className="px-4 py-3 text-slate-600">{p.has_companion ? p.companion_name : '-'}</td>
                       <td className="px-4 py-3">
                         <Badge className={p.status === 'alta' ? 'bg-slate-100 text-slate-600 border-0' : 'bg-teal-100 text-teal-700 border-0'}>
-                          {p.status === 'alta' ? 'Alta' : 'Internado'}
+                          {p.status === 'alta' ? 'Alta' : p.status === 'unidade_inativa' ? 'Unidade desativada' : 'Internado'}
                         </Badge>
                       </td>
                       <td className="px-4 py-3">

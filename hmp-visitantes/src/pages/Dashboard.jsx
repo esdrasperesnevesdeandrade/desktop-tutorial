@@ -9,6 +9,7 @@ import {
   ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, LineChart, Line, PieChart, Pie, Cell, Legend,
 } from 'recharts';
 import PageHeader from "@/components/PageHeader";
+import { isActivePatient } from "@/components/unitColors";
 
 const COLORS = ['#0d9488', '#f59e0b', '#3b82f6', '#8b5cf6', '#ef4444', '#10b981', '#64748b'];
 const dayKey = (d) => new Date(d).toISOString().slice(0, 10);
@@ -26,7 +27,7 @@ export default function Dashboard() {
 
   const inRange = (d) => { const k = dayKey(d); return k >= from && k <= to; };
 
-  const internados = patients.filter(p => p.status !== 'alta');
+  const internados = patients.filter(isActivePatient);
   const periodCheckins = visitLogs.filter(l => l.type === 'check_in' && inRange(l.created_date));
   const periodTerms = terms.filter(t => inRange(t.signed_at || t.created_date));
 

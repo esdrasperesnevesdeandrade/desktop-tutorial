@@ -88,6 +88,15 @@ export const base44 = {
     removeSignature: (id) => request('DELETE', `/api/users/${id}/signature`),
   },
 
+  sync: {
+    getUnits: () => request('GET', '/api/sync/units'),
+    setUnits: (active) => request('PUT', '/api/sync/units', { active }),
+  },
+
+  patients: {
+    swapSeen: (id) => request('POST', `/api/patients/${id}/swap-seen`),
+  },
+
   appLogs: {
     logUserInApp: async () => {},
   },

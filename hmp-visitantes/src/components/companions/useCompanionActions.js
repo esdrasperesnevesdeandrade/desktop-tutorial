@@ -12,6 +12,8 @@ export function useCompanionActions() {
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['patients'] });
     queryClient.invalidateQueries({ queryKey: ['companion-logs'] });
+    queryClient.invalidateQueries({ queryKey: ['notifications'] });
+    queryClient.invalidateQueries({ queryKey: ['notifications-badge'] });
   };
 
   const log = (patient, type, data, previous) => base44.entities.CompanionLog.create({
@@ -40,9 +42,23 @@ export function useCompanionActions() {
         });
         return mode;
       }
-      await base44.entities.Patient.update(patient.id, { ...fields, has_companion: true });
+      const swap = mode === 'troca' ? {
+        companion_swapped_at: new Date().toISOString(),
+        companion_previous_name: patient.companion_name || '',
+        companion_swap_new_name: fields.companion_name || '',
+        companion_swap_seen: false,
+      } : {};
+      await base44.entities.Patient.update(patient.id, { ...fields, ...swap, has_companion: true });
       if (mode === 'entrada') await log(patient, 'entrada', data);
-      if (mode === 'troca') await log(patient, 'troca', data, patient.companion_name);
+      if (mode === 'troca') {
+        await log(patient, 'troca', data, patient.companion_name);
+        await base44.entities.Notification.create({
+          type: 'troca_acompanhante', priority: 'alta', is_read: false,
+          title: `Troca de acompanhante — Leito ${patient.room} (${patient.unit})`,
+          message: `Paciente ${patient.name}: saiu ${patient.companion_name || '(sem nome)'} e entrou ${fields.companion_name}. Origem: registro no sistema.`,
+          related_entity_type: 'patient', related_entity_id: patient.id,
+        });
+      }
       return mode;
     },
     onSuccess: (mode) => {

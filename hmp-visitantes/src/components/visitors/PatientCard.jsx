@@ -3,12 +3,16 @@ import { Badge } from "@/components/ui/badge";
 import { User, MapPin, Users, ChevronRight, UserCheck } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { createPageUrl } from "@/utils";
+import { unitColor } from "@/components/unitColors";
+import SwapAlert, { hasPendingSwap } from "@/components/companions/SwapAlert";
 
 export default function PatientCard({ patient, visitors = [] }) {
   const navigate = useNavigate();
   const patientVisitors = visitors.filter(v => String(v.patient_id) === String(patient.id));
   const activeVisitors = patientVisitors.filter(v => v.is_checked_in);
   const hasActiveVisitor = activeVisitors.length > 0;
+  const color = unitColor(patient.unit);
+  const swap = hasPendingSwap(patient);
 
   const handleClick = () => {
     navigate(createPageUrl(`PatientVisitors?patientId=${patient.id}`));
@@ -17,19 +21,19 @@ export default function PatientCard({ patient, visitors = [] }) {
   return (
     <Card
       onClick={handleClick}
-      className="group hover:shadow-xl transition-all duration-300 overflow-hidden border-0 shadow-md cursor-pointer"
+      className={`group hover:shadow-xl transition-all duration-300 overflow-hidden border-0 border-l-[6px] ${color.borderL} shadow-md cursor-pointer ${swap ? 'ring-2 ring-amber-400' : ''}`}
     >
       <div className="p-5">
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="h-12 w-12 rounded-xl bg-gradient-to-br from-teal-500 to-teal-600 flex items-center justify-center shadow-lg shadow-teal-500/20">
+            <div className={`h-12 w-12 rounded-xl ${color.solid} flex items-center justify-center shadow-lg`}>
               <User className="h-6 w-6 text-white" />
             </div>
             <div>
               <h3 className="font-semibold text-slate-900 text-lg">{patient.name}</h3>
               <div className="flex items-center gap-1 text-slate-500 text-sm">
                 <MapPin className="h-3.5 w-3.5" />
-                <span>Leito {patient.room} • {patient.unit}</span>
+                <span>Leito <b className="text-slate-700">{patient.room}</b> • <span className={color.text}>{patient.unit}</span></span>
               </div>
             </div>
           </div>
@@ -43,6 +47,8 @@ export default function PatientCard({ patient, visitors = [] }) {
             {hasActiveVisitor ? "Visitante presente" : "Livre"}
           </Badge>
         </div>
+
+        {patient.companion_swapped_at && <div className="mb-3"><SwapAlert patient={patient} /></div>}
 
         <div className={`mb-3 flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${patient.has_companion ? 'bg-blue-50 text-blue-800' : 'bg-slate-50 text-slate-400'}`}>
           <UserCheck className="h-4 w-4 shrink-0" />

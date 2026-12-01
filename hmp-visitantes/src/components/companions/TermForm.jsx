@@ -13,6 +13,7 @@ import { AUTHORIZATION_REASONS } from "./companionPrint";
 import { useAppConfig } from "@/components/useAppConfig";
 import { useAuth } from '@/lib/AuthContext';
 import SignerCard from './SignerCard';
+import { isActivePatient } from '@/components/unitColors';
 
 export const EMPTY_TERM = {
   patient_id: '', patient_name: '', patient_code: '', attendance_number: '', room: '', unit: '',
@@ -39,7 +40,7 @@ export default function TermForm({ initial = EMPTY_TERM, onSubmit, onCancel, isL
     const q = patientSearch.trim().toLowerCase();
     if (!q) return [];
     return patients
-      .filter(p => p.status !== 'alta')
+      .filter(isActivePatient)
       .filter(p => p.name?.toLowerCase().includes(q) || String(p.room || '').toLowerCase().includes(q) || String(p.code || '').includes(q))
       .slice(0, 8);
   }, [patients, patientSearch]);

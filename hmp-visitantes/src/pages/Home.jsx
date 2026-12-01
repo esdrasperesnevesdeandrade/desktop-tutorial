@@ -12,6 +12,8 @@ import {
   UserCog, FileSignature, FolderOpen, BarChart3, FileText, RefreshCw, Stethoscope, ScrollText, UsersRound, LogOut
 } from "lucide-react";
 import PatientCard from "@/components/visitors/PatientCard";
+import { unitColor, isActivePatient } from "@/components/unitColors";
+import { hasPendingSwap } from "@/components/companions/SwapAlert";
 import NotificationBadge from "../components/NotificationBadge";
 import { useAuth } from "@/lib/AuthContext";
 
@@ -43,7 +45,9 @@ export default function Home() {
     queryFn: () => base44.entities.Visitor.list('-created_date', 2000),
   });
 
-  const internados = useMemo(() => patients.filter(p => p.status !== 'alta'), [patients]);
+  const internados = useMemo(() => patients.filter(isActivePatient), [patients]);
+  const [onlySwaps, setOnlySwaps] = useState(false);
+  const pendingSwaps = internados.filter(hasPendingSwap);
 
   const units = useMemo(() => {
     const set = new Set(internados.map(p => p.unit).filter(Boolean));
@@ -54,13 +58,14 @@ export default function Home() {
     const q = search.trim().toLowerCase();
     return internados
       .filter(p => unit === 'TODAS' || p.unit === unit)
+      .filter(p => !onlySwaps || hasPendingSwap(p))
       .filter(p => !q ||
         p.name?.toLowerCase().includes(q) ||
         String(p.room || '').toLowerCase().includes(q) ||
         String(p.code || '').toLowerCase().includes(q) ||
         p.companion_name?.toLowerCase().includes(q))
       .sort((a, b) => String(a.room).localeCompare(String(b.room), 'pt-BR', { numeric: true }));
-  }, [internados, search, unit]);
+  }, [internados, search, unit, onlySwaps]);
 
   const visitorsInside = visitors.filter(v => v.is_checked_in).length;
   const withCompanion = internados.filter(p => p.has_companion).length;
@@ -136,21 +141,42 @@ export default function Home() {
             />
           </div>
           <div className="flex gap-2 flex-wrap">
-            {units.map(u => (
-              <button
-                key={u}
-                onClick={() => setUnit(u)}
-                className={`text-xs px-3 py-1.5 rounded-full transition-colors ${
-                  unit === u
-                    ? 'bg-teal-600 text-white shadow'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-                }`}
-              >
-                {u === 'TODAS' ? 'Todas as unidades' : u}
-              </button>
-            ))}
+            {units.map(u => {
+              const c = unitColor(u);
+              const n = u === 'TODAS' ? internados.length : internados.filter(p => p.unit === u).length;
+              const on = unit === u;
+              return (
+                <button
+                  key={u}
+                  onClick={() => setUnit(u)}
+                  className={`text-xs px-3 py-1.5 rounded-full transition-all inline-flex items-center gap-1.5 ${
+                    u === 'TODAS'
+                      ? (on ? 'bg-teal-600 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200')
+                      : (on ? `${c.solid} shadow` : `${c.chip} hover:brightness-95`)
+                  }`}
+                >
+                  {u !== 'TODAS' && <span className={`h-2 w-2 rounded-full ${on ? 'bg-white' : c.bar}`} />}
+                  {u === 'TODAS' ? 'Todas as unidades' : u}
+                  <span className="opacity-70">({n})</span>
+                </button>
+              );
+            })}
           </div>
         </Card>
+
+        {pendingSwaps.length > 0 && (
+          <button
+            onClick={() => setOnlySwaps(v => !v)}
+            className={`w-full text-left rounded-xl border-2 px-4 py-3 flex items-center gap-3 transition ${onlySwaps ? 'border-amber-500 bg-amber-100' : 'border-amber-300 bg-amber-50 hover:bg-amber-100'}`}
+          >
+            <span className="h-3 w-3 rounded-full bg-amber-500 animate-ping" />
+            <span className="text-sm text-amber-900 flex-1">
+              <b>{pendingSwaps.length} troca(s) de acompanhante</b> aguardando ciência
+              {' — '}{pendingSwaps.slice(0, 3).map(p => `Leito ${p.room}`).join(', ')}{pendingSwaps.length > 3 ? '...' : ''}
+            </span>
+            <span className="text-xs font-semibold text-amber-800">{onlySwaps ? 'Mostrar todos' : 'Ver só estes'}</span>
+          </button>
+        )}
 
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold text-slate-900">Pacientes</h2>
@@ -178,9 +204,10 @@ export default function Home() {
             }, {})).sort(([a], [b]) => a.localeCompare(b, 'pt-BR')).map(([unitName, list]) => (
               <section key={unitName}>
                 <div className="flex items-center gap-2 mb-3">
-                  <h3 className="text-sm font-semibold uppercase tracking-wide text-teal-700">{unitName}</h3>
+                  <span className={`h-3 w-3 rounded-full ${unitColor(unitName).bar}`} />
+                  <h3 className={`text-sm font-semibold uppercase tracking-wide ${unitColor(unitName).text}`}>{unitName}</h3>
                   <span className="text-xs text-slate-500">{list.length} leito(s) ocupado(s) • {list.filter(p => p.has_companion).length} com acompanhante</span>
-                  <div className="flex-1 border-t border-slate-200 ml-2" />
+                  <div className={`flex-1 h-0.5 ml-2 rounded ${unitColor(unitName).bar} opacity-30`} />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {list.map(p => (

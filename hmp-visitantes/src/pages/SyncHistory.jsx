@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { RefreshCw, Loader2, CopyMinus, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
+import SyncUnitsCard from "@/components/SyncUnitsCard";
 import { formatDateTime } from "@/components/companions/companionPrint";
 
 const STATUS = {
@@ -64,10 +65,11 @@ export default function SyncHistory() {
       </PageHeader>
 
       <main className="max-w-6xl mx-auto px-4 py-6 space-y-4">
+        <SyncUnitsCard />
         {last && (
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {[
-              ['No Oracle', last.total_oracle], ['Criados', last.created], ['Atualizados', last.updated],
+              ['Nas unidades ativas', last.total_oracle], ['Criados', last.created], ['Atualizados', last.updated],
               ['Altas', last.discharged], ['Erros', last.errors],
             ].map(([l, v]) => (
               <Card key={l} className="p-4 border-0 shadow-md">

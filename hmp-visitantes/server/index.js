@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import * as db from './db.js';
 import * as auth from './auth.js';
-import { FUNCTIONS, syncPatients, companionsFromMv, oracleConfigured } from './functions.js';
+import { FUNCTIONS, syncPatients, companionsFromMv, oracleConfigured, getSetting, setSetting, activeUnits } from './functions.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -70,6 +70,37 @@ app.get('/api/config', (_req, res) => {
     companionsSource: companionsFromMv() ? 'mv' : 'local',
     syncIntervalMinutes: Number(process.env.SYNC_INTERVAL_MINUTES ?? 30),
   });
+});
+
+// ---------- Enfermarias ativas na sincronização ----------
+app.get('/api/sync/units', (_req, res) => {
+  const seen = getSetting('mv_units_seen', []);
+  const local = [...new Set(db.list('Patient').map(p => p.unit).filter(Boolean))];
+  const all = [...new Set([...seen, ...local])].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  res.json({ all, active: activeUnits() });
+});
+
+app.put('/api/sync/units', auth.requireAdmin, async (req, res) => {
+  const active = Array.isArray(req.body?.active) ? req.body.active.map(String) : [];
+  setSetting('sync_active_units', active, 'Enfermarias ativas na sincronização');
+  // Aplica na hora: oculta/mostra pacientes das unidades já no banco local
+  const isActive = (u) => !active.length || active.includes(u);
+  for (const p of db.list('Patient')) {
+    if (p.status === 'internado' && !isActive(p.unit)) db.update('Patient', p.id, { status: 'unidade_inativa' });
+    else if (p.status === 'unidade_inativa' && isActive(p.unit)) db.update('Patient', p.id, { status: 'internado' });
+  }
+  res.json({ active });
+});
+
+// Ciente da troca de acompanhante
+app.post('/api/patients/:id/swap-seen', (req, res) => {
+  const p = db.get('Patient', req.params.id);
+  if (!p) return res.status(404).json({ error: 'Paciente não encontrado' });
+  res.json(db.update('Patient', p.id, {
+    companion_swap_seen: true,
+    companion_swap_seen_by: req.user.name,
+    companion_swap_seen_at: new Date().toISOString(),
+  }));
 });
 
 // ---------- Usuários (administrador) ----------

@@ -10,6 +10,9 @@ import { createPageUrl } from "@/utils";
 import {
   UserCheck, Search, LogIn, LogOut, ArrowLeftRight, Printer, Loader2, FileSignature, UserX, Settings2, Pencil, ShieldCheck,
 } from "lucide-react";
+import { unitColor, isActivePatient } from "@/components/unitColors";
+import UnitBadge from "@/components/UnitBadge";
+import SwapAlert, { hasPendingSwap } from "@/components/companions/SwapAlert";
 import PageHeader from "@/components/PageHeader";
 import MvNotice from "@/components/companions/MvNotice";
 import { useAppConfig } from "@/components/useAppConfig";
@@ -21,7 +24,8 @@ import { loadLabelConfig, LABEL_DEFAULTS } from '@/components/utils/labelConfig'
 
 export default function Acompanhantes() {
   const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('todos'); // todos | com | sem
+  const [filter, setFilter] = useState('todos'); // todos | com | sem | troca
+  const [unit, setUnit] = useState('TODAS');
   const [dialog, setDialog] = useState(null); // { mode, patient }
   const [cfg, setCfg] = useState(LABEL_DEFAULTS);
   const { save, checkout, undoCorrections } = useCompanionActions();
@@ -37,17 +41,20 @@ export default function Acompanhantes() {
   const list = useMemo(() => {
     const q = search.trim().toLowerCase();
     return patients
-      .filter(p => p.status !== 'alta')
-      .filter(p => filter === 'todos' || (filter === 'com' ? p.has_companion : !p.has_companion))
+      .filter(isActivePatient)
+      .filter(p => unit === 'TODAS' || p.unit === unit)
+      .filter(p => filter === 'todos' || (filter === 'troca' ? hasPendingSwap(p) : filter === 'com' ? p.has_companion : !p.has_companion))
       .filter(p => !q ||
         p.name?.toLowerCase().includes(q) ||
         String(p.room || '').toLowerCase().includes(q) ||
         p.companion_name?.toLowerCase().includes(q) ||
         p.companion_document?.toLowerCase().includes(q))
       .sort((a, b) => String(a.room).localeCompare(String(b.room), 'pt-BR', { numeric: true }));
-  }, [patients, search, filter]);
+  }, [patients, search, filter, unit]);
 
-  const internados = patients.filter(p => p.status !== 'alta');
+  const internados = patients.filter(isActivePatient);
+  const units = [...new Set(internados.map(p => p.unit).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  const swaps = internados.filter(hasPendingSwap).length;
   const com = internados.filter(p => p.has_companion).length;
 
   const submit = (data) => {
@@ -81,7 +88,7 @@ export default function Acompanhantes() {
             <Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Buscar paciente, leito, acompanhante ou documento..." className="pl-9" />
           </div>
           <div className="flex gap-2">
-            {[['todos', 'Todos'], ['com', 'Com acompanhante'], ['sem', 'Sem acompanhante']].map(([v, l]) => (
+            {[['todos', 'Todos'], ['com', 'Com acompanhante'], ['sem', 'Sem acompanhante'], ...(swaps ? [['troca', `Trocas (${swaps})`]] : [])].map(([v, l]) => (
               <button key={v} onClick={() => setFilter(v)}
                 className={`text-xs px-3 py-1.5 rounded-full whitespace-nowrap ${filter === v ? 'bg-teal-600 text-white shadow' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`}>
                 {l}
@@ -90,15 +97,28 @@ export default function Acompanhantes() {
           </div>
         </Card>
 
+        <div className="flex gap-2 flex-wrap">
+          {['TODAS', ...units].map(u => {
+            const c = unitColor(u); const on = unit === u;
+            return (
+              <button key={u} onClick={() => setUnit(u)}
+                className={`text-xs px-3 py-1.5 rounded-full inline-flex items-center gap-1.5 ${u === 'TODAS' ? (on ? 'bg-teal-600 text-white shadow' : 'bg-slate-100 text-slate-600') : (on ? `${c.solid} shadow` : c.chip)}`}>
+                {u !== 'TODAS' && <span className={`h-2 w-2 rounded-full ${on ? 'bg-white' : c.bar}`} />}
+                {u === 'TODAS' ? 'Todas as unidades' : u}
+              </button>
+            );
+          })}
+        </div>
+
         {isLoading ? (
           <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-teal-600" /></div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
             {list.map(p => (
-              <Card key={p.id} className="p-5 border-0 shadow-md flex flex-col gap-4">
+              <Card key={p.id} className={`p-5 border-0 border-l-[6px] ${unitColor(p.unit).borderL} shadow-md flex flex-col gap-4 ${hasPendingSwap(p) ? 'ring-2 ring-amber-400' : ''}`}>
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-xs text-slate-500">Leito {p.room} • {p.unit}</div>
+                    <div className="flex items-center gap-2 flex-wrap text-xs text-slate-500">Leito <b className="text-slate-800 text-sm">{p.room}</b> <UnitBadge unit={p.unit} /></div>
                     <h3 className="font-semibold text-slate-900 truncate">{p.name}</h3>
                   </div>
                   <Badge className={p.has_companion ? 'bg-teal-100 text-teal-700 border-0' : 'bg-slate-100 text-slate-500 border-0'}>
@@ -106,6 +126,7 @@ export default function Acompanhantes() {
                   </Badge>
                 </div>
 
+                <SwapAlert patient={p} />
                 {p.has_companion ? (
                   <div className="rounded-lg bg-teal-50/60 border border-teal-100 px-3 py-2 text-sm">
                     <div className="font-medium text-slate-900">{p.companion_name}</div>

@@ -9,6 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Settings2, Search, Pencil, Trash2, Printer, Loader2, LogOut, History, Users, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { unitColor, isActivePatient } from "@/components/unitColors";
+import UnitBadge from "@/components/UnitBadge";
+import SwapAlert from "@/components/companions/SwapAlert";
 import PageHeader from "@/components/PageHeader";
 import MvNotice from "@/components/companions/MvNotice";
 import { useAppConfig } from "@/components/useAppConfig";
@@ -54,7 +57,7 @@ export default function GerenciarAcompanhantes() {
   const companions = useMemo(() => {
     const q = search.trim().toLowerCase();
     return patients
-      .filter(p => p.has_companion && p.status !== 'alta')
+      .filter(p => p.has_companion && isActivePatient(p))
       .filter(p => !q ||
         p.name?.toLowerCase().includes(q) ||
         p.companion_name?.toLowerCase().includes(q) ||
@@ -124,10 +127,11 @@ export default function GerenciarAcompanhantes() {
                     )}
                     {companions.map(p => (
                       <tr key={p.id} className="border-t border-slate-100 hover:bg-slate-50/60">
-                        <td className="px-4 py-3 font-semibold text-slate-900">{p.room}<div className="text-xs font-normal text-slate-500">{p.unit}</div></td>
+                        <td className={`px-4 py-3 font-semibold text-slate-900 border-l-4 ${unitColor(p.unit).borderL}`}>{p.room}<div className="mt-1"><UnitBadge unit={p.unit} /></div></td>
                         <td className="px-4 py-3 text-slate-700">{p.name}</td>
                         <td className="px-4 py-3 font-medium text-slate-900">
                           {p.companion_name}
+                          {p.companion_swapped_at && <div className="mt-1"><SwapAlert patient={p} compact /></div>}
                           {p.companion_overrides && (
                           <div className="mt-1 text-[11px] text-purple-700 flex items-center gap-1 flex-wrap">
                             <ShieldCheck className="h-3 w-3" /> Corrigido pelo Serviço Social{p.companion_edited_by && ` — ${p.companion_edited_by}`}

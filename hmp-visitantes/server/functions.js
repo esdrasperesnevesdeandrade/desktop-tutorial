@@ -167,6 +167,27 @@ const withOverrides = (c, overrides) => {
 };
 
 // Aplica os acompanhantes do MV nos pacientes locais e registra entrada/troca/saída no histórico
+// Marca no paciente que houve troca de acompanhante (fica em destaque até alguém clicar em "Ciente")
+export const swapMark = (previous, current) => ({
+  companion_swapped_at: new Date().toISOString(),
+  companion_previous_name: previous || '',
+  companion_swap_new_name: current || '',
+  companion_swap_seen: false,
+});
+
+// Cria a notificação de troca de acompanhante
+export function notifySwap(patient, previous, current, origem) {
+  db.create('Notification', {
+    type: 'troca_acompanhante',
+    priority: 'alta',
+    title: `Troca de acompanhante — Leito ${patient.room} (${patient.unit})`,
+    message: `Paciente ${patient.name}: saiu ${previous || '(sem nome)'} e entrou ${current || '(sem nome)'}. Origem: ${origem}.`,
+    related_entity_type: 'patient',
+    related_entity_id: patient.id,
+    is_read: false,
+  });
+}
+
 export function applyCompanions(companions) {
   let changed = 0;
   const patients = db.list('Patient', { query: { status: 'internado' } });
@@ -194,7 +215,10 @@ export function applyCompanions(companions) {
     if (c && !p.has_companion) {
       db.update('Patient', p.id, fresh); log('entrada', c); changed++;
     } else if (c && !sameCompanion(p, c)) {
-      db.update('Patient', p.id, fresh); log('troca', c, p.companion_name); changed++;
+      db.update('Patient', p.id, { ...fresh, ...swapMark(p.companion_name, c.companion_name) });
+      log('troca', c, p.companion_name);
+      notifySwap(p, p.companion_name, c.companion_name, 'Portaria do MV');
+      changed++;
     } else if (c) {
       // Mesmo acompanhante: atualiza com o MV, preservando as correções da assistente social
       const effective = withOverrides(c, p.companion_overrides);
@@ -215,13 +239,49 @@ export function applyCompanions(companions) {
 }
 
 // Sincroniza pacientes (e acompanhantes, se configurado) do MV com o banco local
+// Configurações guardadas na tabela AdminSettings
+export function getSetting(key, fallback = null) {
+  const row = db.list('AdminSettings', { query: { key } })[0];
+  if (!row) return fallback;
+  try { return JSON.parse(row.value); } catch { return row.value; }
+}
+export function setSetting(key, value, label) {
+  const row = db.list('AdminSettings', { query: { key } })[0];
+  const data = { key, value: JSON.stringify(value), label: label || key };
+  return row ? db.update('AdminSettings', row.id, data) : db.create('AdminSettings', data);
+}
+
+// Unidades escolhidas na tela de Sincronização. Lista vazia = todas ativas.
+export const activeUnits = () => {
+  const list = getSetting('sync_active_units', []);
+  return Array.isArray(list) ? list : [];
+};
+
 export async function syncPatients() {
   const startTime = Date.now();
   try {
     const oracle = await oraclePatients();
-    const mvPatients = oracle.patients;
+    const allMv = oracle.patients;
+
+    // Guarda todas as unidades vistas no MV (para a tela de escolher as ativas)
+    const seen = new Set(getSetting('mv_units_seen', []));
+    allMv.forEach(p => seen.add(p.unit));
+    setSetting('mv_units_seen', [...seen].sort(), 'Unidades encontradas no MV');
+
+    const active = activeUnits();
+    const isActiveUnit = (u) => !active.length || active.includes(u);
+    const mvPatients = allMv.filter(p => isActiveUnit(p.unit));
+    const inactiveCodes = new Set(allMv.filter(p => !isActiveUnit(p.unit)).map(p => p.code));
+
     const localPatients = db.list('Patient');
-    let created = 0, updated = 0, errors = 0, discharged = 0;
+    let created = 0, updated = 0, errors = 0, discharged = 0, hidden = 0;
+
+    // Pacientes de unidades desativadas: ficam ocultos (não é alta)
+    for (const p of localPatients) {
+      if (p.code && inactiveCodes.has(p.code) && p.status !== 'unidade_inativa') {
+        db.update('Patient', p.id, { status: 'unidade_inativa' }); hidden++;
+      }
+    }
 
     for (const op of mvPatients) {
       try {
@@ -242,7 +302,7 @@ export async function syncPatients() {
 
     const codes = new Set(mvPatients.map(p => p.code));
     for (const p of localPatients) {
-      if (p.status === 'internado' && p.code && !codes.has(p.code)) {
+      if (p.status === 'internado' && p.code && !codes.has(p.code) && !inactiveCodes.has(p.code)) {
         try { db.update('Patient', p.id, { status: 'alta' }); discharged++; } catch { errors++; }
       }
     }
@@ -253,7 +313,7 @@ export async function syncPatients() {
     if (comp?.success) companionsChanged = applyCompanions(comp.companions);
     else if (comp) { companionsNote = `Acompanhantes: ${comp.error}`; errors++; }
 
-    const summary = { total_oracle: mvPatients.length, created, updated, discharged, errors, companions_changed: companionsChanged };
+    const summary = { total_oracle: mvPatients.length, total_mv: allMv.length, hidden_inactive: hidden, created, updated, discharged, errors, companions_changed: companionsChanged };
     db.create('SyncHistory', {
       ...summary,
       status: errors > 0 ? 'partial' : 'success',
