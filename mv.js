@@ -128,6 +128,17 @@ function explicar(e) {
   return m.split('\n')[0].slice(0, 300);
 }
 
+// Grava o mv.config.json a partir da tela "Configurar MV". Mantém o que não veio
+// (consultas personalizadas, e a senha quando o campo vem em branco).
+function salvarConfig(d) {
+  let c = {};
+  try { c = JSON.parse(fs.readFileSync(ARQ_CONFIG, 'utf8').replace(/^\uFEFF/, '')); } catch (e) {}
+  const novo = { ...c, ativo: true, simulacao: false, usuario: d.usuario, conexao: d.conexao };
+  if (d.senha) novo.senha = d.senha;
+  if (d.clienteOracle) novo.clienteOracle = d.clienteOracle; else delete novo.clienteOracle;
+  fs.writeFileSync(ARQ_CONFIG, JSON.stringify(novo, null, 2));
+}
+
 async function fechar() { if (pool) { try { await pool.close(0); } catch (e) {} pool = null; } }
 
-module.exports = { lerConfig, buscar, fechar, explicar };
+module.exports = { lerConfig, buscar, fechar, explicar, salvarConfig };

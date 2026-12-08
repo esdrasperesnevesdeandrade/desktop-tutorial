@@ -8,6 +8,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const mv = require('./mv');
+const auth = require('./auth');
 
 const PORT = Number(process.env.PORT) || 3001;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -52,8 +53,9 @@ function mesclar(antigo, novo) {
 }
 
 // ---- MV ----
-const cfgMV = mv.lerConfig();
-const usaMV = cfgMV.ativo || cfgMV.simulacao;
+let cfgMV = mv.lerConfig();
+let usaMV = cfgMV.ativo || cfgMV.simulacao;
+let timerMV = null;
 let estadoMV = { ativo: usaMV, simulacao: cfgMV.simulacao, ultimaSync: null, erro: usaMV ? null : cfgMV.erroConfig, internados: [] };
 
 async function sincronizarMV() {
@@ -86,6 +88,15 @@ async function sincronizarMV() {
   }
 }
 
+function agendarMV() {
+  clearInterval(timerMV);
+  estadoMV = { ...estadoMV, ativo: usaMV, simulacao: cfgMV.simulacao, erro: usaMV ? null : cfgMV.erroConfig };
+  if (!usaMV) return;
+  sincronizarMV(); timerMV = setInterval(sincronizarMV, cfgMV.intervaloSegundos * 1000);
+}
+
+const txt = v => (typeof v === 'string' ? v.trim() : '');
+
 const valido = p => p && typeof p === 'object' && typeof p.id === 'string' && p.id.length <= 64 &&
   typeof p.nome === 'string' && Array.isArray(p.itens) && Array.isArray(p.acompanhantes) && Array.isArray(p.historico);
 
@@ -98,8 +109,8 @@ function corpo(req) {
   });
 }
 
-function enviar(res, status, dados, tipo = 'application/json; charset=utf-8') {
-  res.writeHead(status, { 'Content-Type': tipo, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+function enviar(res, status, dados, tipo = 'application/json; charset=utf-8', extra = {}) {
+  res.writeHead(status, { 'Content-Type': tipo, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', ...extra });
   res.end(typeof dados === 'string' || Buffer.isBuffer(dados) ? dados : JSON.stringify(dados));
 }
 
@@ -108,6 +119,71 @@ const servidor = http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html'))
       return enviar(res, 200, fs.readFileSync(PAGINA), 'text/html; charset=utf-8');
+
+    // ---- login ----
+    const ip = req.socket.remoteAddress;
+    if (req.method === 'GET' && url.pathname === '/api/sessao')
+      return enviar(res, 200, { usuario: auth.sessao(req), primeiroAcesso: auth.nenhumUsuario() });
+
+    if (req.method === 'POST' && url.pathname === '/api/entrar') {
+      const d = await corpo(req), r = auth.entrar(d.usuario, d.senha, ip);
+      if (r.erro) return enviar(res, 401, { erro: r.erro });
+      console.log(`[login] ${r.usuario.usuario} entrou`);
+      return enviar(res, 200, { usuario: r.usuario }, undefined, { 'Set-Cookie': auth.cookie(r.token) });
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/sair') {
+      auth.sair(req);
+      return enviar(res, 200, { ok: true }, undefined, { 'Set-Cookie': auth.cookieSair() });
+    }
+
+    // Primeiro uso: o primeiro cadastro vira o administrador. Depois, o cadastro fica pendente até o admin autorizar.
+    if (req.method === 'POST' && url.pathname === '/api/cadastro') {
+      const d = await corpo(req), primeiro = auth.nenhumUsuario();
+      const r = auth.criar({ usuario: d.usuario, nome: d.nome, senha: d.senha, perfil: primeiro ? 'admin' : 'porteiro', status: primeiro ? 'ativo' : 'pendente' });
+      if (r.erro) return enviar(res, 400, { erro: r.erro });
+      console.log(`[usuários] ${primeiro ? 'Administrador criado' : 'Pedido de acesso'}: ${r.usuario.usuario}`);
+      return enviar(res, 200, { ok: true, primeiro });
+    }
+
+    // Daqui para baixo, só com login.
+    const eu = auth.sessao(req);
+    if (url.pathname.startsWith('/api/') && !eu) return enviar(res, 401, { erro: 'Faça login.' });
+    const soAdmin = () => eu.perfil !== 'admin' && (enviar(res, 403, { erro: 'Somente o administrador.' }), true);
+
+    if (req.method === 'POST' && url.pathname === '/api/minha-senha') {
+      const d = await corpo(req), r = auth.trocarPropriaSenha(eu.id, d.atual, d.nova);
+      return r.erro ? enviar(res, 400, { erro: r.erro }) : enviar(res, 200, { ok: true });
+    }
+
+    // ---- administração de usuários ----
+    if (url.pathname === '/api/usuarios') {
+      if (soAdmin()) return;
+      if (req.method === 'GET') return enviar(res, 200, auth.lista());
+      if (req.method === 'POST') {
+        const d = await corpo(req);
+        const r = auth.criar({ usuario: d.usuario, nome: d.nome, senha: d.senha, perfil: d.perfil, status: 'ativo', aprovadoPor: eu.nome });
+        if (r.erro) return enviar(res, 400, { erro: r.erro });
+        console.log(`[usuários] ${eu.usuario} criou ${r.usuario.usuario}`);
+        return enviar(res, 200, r);
+      }
+    }
+    const mu = url.pathname.match(/^\/api\/usuarios\/([^/]+)$/);
+    if (mu) {
+      if (soAdmin()) return;
+      const id = decodeURIComponent(mu[1]);
+      if (req.method === 'PATCH') {
+        const d = await corpo(req);
+        const r = auth.alterar(id, { perfil: d.perfil, status: d.status, senha: d.senha }, eu);
+        if (r.erro) return enviar(res, 400, { erro: r.erro });
+        console.log(`[usuários] ${eu.usuario} alterou ${r.usuario.usuario}`);
+        return enviar(res, 200, r);
+      }
+      if (req.method === 'DELETE') {
+        const r = auth.remover(id);
+        return r.erro ? enviar(res, 400, { erro: r.erro }) : enviar(res, 200, r);
+      }
+    }
 
     if (req.method === 'GET' && url.pathname === '/api/pacientes')
       return enviar(res, 200, [...pacientes.values()]);
@@ -120,16 +196,48 @@ const servidor = http.createServer(async (req, res) => {
       return enviar(res, 200, estadoMV);
     }
 
+    // Configuração do MV: só administrador. A senha nunca volta para a tela.
+    if (url.pathname === '/api/mv/config') {
+      if (soAdmin()) return;
+      if (req.method === 'GET')
+        return enviar(res, 200, { usuario: cfgMV.usuario || '', conexao: cfgMV.conexao || '', clienteOracle: cfgMV.clienteOracle || '', senhaPreenchida: !!cfgMV.senha, simulacao: cfgMV.simulacao });
+      if (req.method === 'POST') {
+        const d = await corpo(req);
+        const dados = { usuario: txt(d.usuario), senha: typeof d.senha === 'string' ? d.senha : '', conexao: txt(d.conexao), clienteOracle: txt(d.clienteOracle) };
+        if (!dados.usuario || !dados.conexao || (!dados.senha && !cfgMV.senha)) return enviar(res, 400, { erro: 'Preencha usuário, senha e conexão.' });
+        let resultado = { ok: true, testado: false };
+        if (!d.semTestar) {
+          const teste = { ...cfgMV, ativo: true, simulacao: false, erroConfig: null, ...dados, senha: dados.senha || cfgMV.senha, clienteOracle: dados.clienteOracle || undefined };
+          await mv.fechar();
+          try {
+            const r = await mv.buscar(teste);
+            resultado = { ok: true, testado: true, internados: r.internados.length, altas: r.altas.length };
+          } catch (e) {
+            await mv.fechar();
+            return enviar(res, 200, { ok: false, erro: mv.explicar(e) });
+          }
+        }
+        mv.salvarConfig(dados); await mv.fechar();
+        cfgMV = mv.lerConfig(); usaMV = cfgMV.ativo || cfgMV.simulacao; agendarMV();
+        console.log(`[MV] Configuração salva por ${eu.usuario}.`);
+        return enviar(res, 200, resultado);
+      }
+    }
+
     const m = url.pathname.match(/^\/api\/pacientes\/([^/]+)$/);
     if (req.method === 'PUT' && m) {
       const id = decodeURIComponent(m[1]), p = await corpo(req);
       if (!valido(p) || p.id !== id) return enviar(res, 400, { erro: 'registro inválido' });
-      const final = mesclar(pacientes.get(id), p);
+      // Registra no histórico quem fez cada ação nova (pelo login, não pelo que a tela diz).
+      const antigo = pacientes.get(id), ja = new Set((antigo ? antigo.historico : []).map(h => h.t + '|' + h.msg));
+      p.historico = p.historico.map(h => (ja.has(h.t + '|' + h.msg) ? (antigo.historico.find(x => x.t === h.t && x.msg === h.msg) || h) : { ...h, por: eu.nome }));
+      const final = mesclar(antigo, p);
       pacientes.set(id, final); gravar();
-      return enviar(res, 200, { ok: true, paciente: final === p ? undefined : final });
+      return enviar(res, 200, { ok: true, paciente: final });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/restaurar') {
+      if (soAdmin()) return;
       const lista = await corpo(req);
       if (!Array.isArray(lista) || !lista.every(valido)) return enviar(res, 400, { erro: 'backup inválido' });
       if (fs.existsSync(ARQ)) fs.copyFileSync(ARQ, path.join(BKP, `antes-de-restaurar-${Date.now()}.json`));
@@ -168,10 +276,9 @@ if (process.argv.includes('--testar-mv')) {
     finally { await mv.fechar(); }
   })();
 } else servidor.listen(PORT, HOST, () => {
-  if (usaMV) {
-    console.log(`MV: ${cfgMV.simulacao ? 'SIMULAÇÃO (mv.simulacao.json)' : 'conectando em ' + cfgMV.conexao}, a cada ${cfgMV.intervaloSegundos}s`);
-    sincronizarMV(); setInterval(sincronizarMV, cfgMV.intervaloSegundos * 1000);
-  } else console.log('MV: desligado — ' + cfgMV.erroConfig);
+  if (usaMV) console.log(`MV: ${cfgMV.simulacao ? 'SIMULAÇÃO (mv.simulacao.json)' : 'conectando em ' + cfgMV.conexao}, a cada ${cfgMV.intervaloSegundos}s`);
+  else console.log('MV: desligado — ' + cfgMV.erroConfig + ' (ou use o botão "Configurar MV" na tela)');
+  agendarMV();
   console.log(`Guarda-volumes rodando em http://localhost:${PORT}`);
   console.log(`Dados em ${ARQ} (backup diário em ${BKP})`);
 });

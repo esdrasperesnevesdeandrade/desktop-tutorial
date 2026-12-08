@@ -20,6 +20,7 @@
 --alert:light-dark(#c2410c,#ff8a57);--alertbg:light-dark(#fde6dc,#3d1c10)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 .band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
@@ -78,13 +79,24 @@ dialog::backdrop{background:#0b1a1c99}
 .log{font-size:14px;color:var(--mut);margin:0;padding-left:18px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:90vw}
 #toast.on{opacity:1}
-.sync{font-size:13px;color:#d5ecee;margin-left:auto}.sync.old{color:#ffd9a8;font-weight:600}
+.sync{font-size:13px;color:#d5ecee;margin-left:auto}.sync.old{color:#ffd9a8;font-weight:600;cursor:pointer}
 .top .ghost{background:transparent;color:#fff;border-color:#ffffff66}
 .stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:18px}
 .stats div{font-size:14px;color:#d5ecee}.stats b{display:block;font-size:28px;line-height:1.1;color:#fff}
 .stats .hot b{color:#ffcfb8}
 kbd{font:inherit;font-size:12px;border:1px solid #ffffff66;border-radius:4px;padding:0 5px;margin-left:6px;opacity:.8}
 #print{display:none}
+.login{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:var(--teal)}
+.lcard{width:min(420px,100%);background:var(--bg);border-radius:12px;padding:28px 24px;box-shadow:0 20px 60px #0004}
+.lcard h1{font-size:34px;color:var(--teal)}.lcard form{display:grid;gap:12px;margin-top:18px}
+.lcard .lk{background:none;border:0;color:var(--teal);text-decoration:underline;padding:0;min-height:44px;font-weight:600}
+.msg{font-size:14px;padding:10px 12px;border-radius:8px;background:var(--alertbg);color:var(--alert)}.msg.ok{background:var(--tealbg);color:var(--teal)}.msg:empty{display:none}
+.who{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end;font-size:14px;color:#d5ecee;margin-bottom:8px}
+.who b{color:#fff}.top .who button{min-height:36px;padding:0 12px;font-size:14px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}.tabs button[aria-selected=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.ut td{vertical-align:middle}.ut select{min-height:36px;width:auto}.acts{display:flex;flex-wrap:wrap;gap:6px}
+.nu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;margin-top:10px}
+.log .por{color:var(--teal)}
 .mvl{display:grid;gap:6px;margin-top:12px;max-height:55dvh;overflow:auto}
 .mvi{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;font-weight:400;padding:10px 12px;min-height:56px}
 .mvi:hover{border-color:var(--teal);background:var(--tealbg)}.mvi b{display:block}.mvi span{font-size:13px;color:var(--mut)}
@@ -95,7 +107,24 @@ kbd{font:inherit;font-size:12px;border:1px solid #ffffff66;border-radius:4px;pad
 </style>
 </head>
 <body>
+<section id="login" class="login" hidden><div class="lcard">
+  <h1>Guarda-volumes</h1><p class="sub" id="lgSub">Portaria — entre com seu usuário.</p>
+  <div class="msg" id="lgMsg" role="alert" style="margin-top:14px"></div>
+  <form id="lgForm"><label>Usuário<input name="usuario" autocomplete="username" required autocapitalize="none"></label>
+    <label>Senha<input name="senha" type="password" autocomplete="current-password" required></label>
+    <button class="pri">Entrar</button>
+    <button type="button" class="lk" id="lgPedir">Não tem acesso? Solicitar ao administrador</button></form>
+  <form id="cdForm" hidden><label>Nome completo<input name="nome" required autocomplete="name"></label>
+    <label>Usuário (para entrar)<input name="usuario" required autocapitalize="none" autocomplete="username" placeholder="ex.: joao.silva"></label>
+    <label>Senha (mínimo 6 caracteres)<input name="senha" type="password" minlength="6" required autocomplete="new-password"></label>
+    <label>Repita a senha<input name="senha2" type="password" minlength="6" required autocomplete="new-password"></label>
+    <button class="pri" id="cdOk">Solicitar acesso</button>
+    <button type="button" class="lk" id="cdVoltar">Já tenho acesso — entrar</button></form>
+</div></section>
+
+<div id="app" hidden>
 <header class="band top"><div class="wrap">
+  <div class="who"><span>Olá, <b id="eu"></b></span><button class="ghost" id="admBtn" hidden>Administração</button><button class="ghost" id="senhaBtn">Trocar senha</button><button class="ghost" id="sairBtn">Sair</button></div>
   <h1>Guarda-volumes</h1>
   <p class="sub">Portaria — armários dos pacientes internados, com os pertences do paciente e dos acompanhantes.</p>
   <div class="bar">
@@ -122,6 +151,8 @@ kbd{font:inherit;font-size:12px;border:1px solid #ffffff66;border-radius:4px;pad
   <details class="hist"><summary>Armários liberados (histórico)</summary><div class="scroll"><table class="stack"><thead><tr><th>Armário</th><th>Paciente</th><th>Alta</th><th>Liberado em</th></tr></thead><tbody id="histT"></tbody></table></div></details>
 </div></main>
 
+</div>
+
 <dialog id="ficha"><div class="dh"><div><h2 id="fT" style="margin:0"></h2><div id="fS" class="small"></div></div><button class="sm" id="fClose" aria-label="Fechar">Fechar</button></div><div class="db" id="fB"></div></dialog>
 
 <dialog id="ask"><form method="dialog" id="askForm">
@@ -133,6 +164,20 @@ kbd{font:inherit;font-size:12px;border:1px solid #ffffff66;border-radius:4px;pad
 <dialog id="mvDlg"><div class="dh"><div><h2 style="margin:0">Pacientes internados no MV</h2><div class="small" id="mvSub"></div></div><button class="sm" id="mvClose">Fechar</button></div>
 <div class="db"><input id="mvBusca" type="search" placeholder="Buscar por nome, leito, atendimento ou prontuário" aria-label="Buscar no MV" autocomplete="off"><div class="mvl" id="mvLista"></div>
 <div class="row"><button id="mvManual">Cadastrar sem o MV</button><button id="mvSync">Atualizar lista do MV</button></div></div></dialog>
+<dialog id="admDlg"><div class="dh"><div><h2 style="margin:0">Administração</h2><div class="small">Usuários do sistema e conexão com o MV</div></div><button type="button" class="sm" id="admClose">Fechar</button></div>
+<div class="db"><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="usu" aria-selected="true">Usuários</button><button type="button" role="tab" data-tab="mv" aria-selected="false">Conexão com o MV</button></div>
+<div id="tabUsu"><div id="admPend"></div><h2>Usuários</h2><div class="scroll"><table class="ut stack"><thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="admUsu"></tbody></table></div>
+<h2 style="margin-top:22px">Criar usuário</h2><form class="nu" id="nuForm" autocomplete="off"><label>Nome<input name="nome" required></label><label>Usuário<input name="usuario" required autocapitalize="none"></label><label>Senha inicial<input name="senha" type="password" minlength="6" required autocomplete="new-password"></label><label>Perfil<select name="perfil"><option value="porteiro">Porteiro</option><option value="admin">Administrador</option></select></label><button class="pri">Criar</button></form>
+<div class="msg" id="admMsg" style="margin-top:12px"></div></div>
+<form id="cfgForm" autocomplete="off" hidden><p class="small" style="margin-top:0">O sistema só lê o MV (consulta). Peça ao TI um usuário Oracle só de leitura.</p><div class="fields">
+<label>Usuário do banco *<input name="usuario" required></label>
+<label>Senha *<input name="senha" type="password" id="cfgSenha"></label>
+<label>Conexão (IP:porta/serviço) *<input name="conexao" required placeholder="ex.: 10.0.0.5:1521/PRD"></label>
+<label>Pasta do Oracle Instant Client (só para Oracle 11g ou mais antigo)<input name="clienteOracle" placeholder="ex.: C:/oracle/instantclient_21_13"></label>
+</div>
+<div id="cfgRes" class="small" style="margin-top:14px" aria-live="polite"></div>
+<div class="row"><button class="pri" id="cfgTest">Testar e salvar</button><button type="button" id="cfgSem">Salvar sem testar</button></div>
+</form></div></dialog>
 <div id="toast" role="status"></div>
 <div id="print"></div>
 
@@ -145,18 +190,19 @@ const rel=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?`
 const fmt=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const LS='guardavolumes.pacientes.v1',LB='guardavolumes.ultimoBackup';
-let state=new Map(), api=false, mvInfo=null, nPend=-1, openId=null, filtro='';
+let state=new Map(), api=false, me=null, mvInfo=null, nPend=-1, openId=null, filtro='';
 const chains={};
 
-try{const c=JSON.parse(localStorage.getItem(LS)||'[]');for(const p of c)state.set(p.id,p)}catch(e){}
-const persistLocal=()=>{try{localStorage.setItem(LS,JSON.stringify([...state.values()]))}catch(e){}};
+// Dados de pacientes não ficam guardados no navegador (computador da portaria pode ser compartilhado).
+try{localStorage.removeItem(LS)}catch(e){}
+const persistLocal=()=>{};
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),3200)}
 
 function save(p,msg){
   if(msg)p.historico.unshift({t:Date.now(),msg});
   p.atualizado=Date.now();state.set(p.id,p);persistLocal();render();
-  if(api){const body=JSON.stringify(p);chains[p.id]=(chains[p.id]||Promise.resolve()).then(()=>fetch('api/pacientes/'+encodeURIComponent(p.id),{method:'PUT',headers:{'Content-Type':'application/json'},body})).then(async x=>{if(!x.ok)throw 0;const j=await x.json();if(j.paciente){state.set(j.paciente.id,j.paciente);persistLocal();render();toast('Este paciente recebeu alta no MV enquanto a ficha estava aberta.')}setSync()}).catch(()=>{setSync('Servidor não respondeu — salvo só neste navegador',1);toast('Não foi possível gravar no servidor. O registro ficou salvo neste navegador.')})}
+  if(api){const body=JSON.stringify(p);chains[p.id]=(chains[p.id]||Promise.resolve()).then(()=>fetch('api/pacientes/'+encodeURIComponent(p.id),{method:'PUT',headers:{'Content-Type':'application/json'},body})).then(async x=>{if(x.status===401)return mostrarLogin(false,'Sua sessão expirou. Entre de novo.');if(!x.ok)throw 0;const j=await x.json();if(j.paciente){const eraAlta=j.paciente.status!==p.status;state.set(j.paciente.id,j.paciente);render();if(eraAlta)toast('Este paciente recebeu alta no MV enquanto a ficha estava aberta.')}setSync()}).catch(()=>{setSync('Servidor não respondeu — a última alteração pode não ter sido gravada',1);toast('Não foi possível gravar no servidor. Confira se o sistema está aberto e faça a alteração de novo.');carregar()})}
 }
 const get=id=>clone(state.get(id));
 
@@ -185,8 +231,8 @@ function setSync(msg,bad){
   const sy=$('#sync');let lb=0;try{lb=+localStorage.getItem(LB)||0}catch(e){}
   if(msg){sy.textContent=msg;sy.classList.toggle('old',!!bad);return}
   if(api){let t='Gravado no servidor local',bad=false;
-    if(mvInfo&&!mvInfo.ativo&&mvInfo.erro){t+=' · MV desligado: '+mvInfo.erro;bad=true}
-    else if(mvInfo&&mvInfo.ativo){if(mvInfo.erro){t+=' · MV com erro: '+mvInfo.erro;bad=true}else if(mvInfo.ultimaSync)t+=` · MV${mvInfo.simulacao?' (simulação)':''} atualizado ${rel(mvInfo.ultimaSync)}`;else t+=' · conectando ao MV…'}
+    if(mvInfo&&!mvInfo.ativo&&mvInfo.erro){t+=me&&me.perfil==='admin'?' · MV desligado — clique aqui para configurar':' · MV desligado — avise o administrador';bad=true}
+    else if(mvInfo&&mvInfo.ativo){if(mvInfo.erro){t+=' · MV com erro (clique para ver): '+mvInfo.erro;bad=true}else if(mvInfo.ultimaSync)t+=` · MV${mvInfo.simulacao?' (simulação)':''} atualizado ${rel(mvInfo.ultimaSync)}`;else t+=' · conectando ao MV…'}
     sy.textContent=t;sy.classList.toggle('old',bad);return}
   sy.textContent='Salvo só neste navegador · '+(lb?'último backup '+rel(lb):'nenhum backup ainda');sy.classList.toggle('old',state.size>0&&Date.now()-lb>864e5);
 }
@@ -234,7 +280,7 @@ function renderFicha(){
     </div>
     <h2 style="margin-top:22px">Pertences no armário</h2>${grupos}
     ${!fin?`<form class="add" id="fAdd"><select name="dono" aria-label="Dono">${donos.filter(d=>d==='paciente'||(p.acompanhantes.find(a=>a.id===d)||{}).ativo).map(d=>`<option value="${esc(d)}">${esc(d==='paciente'?'Paciente':donoNome(p,d))}</option>`).join('')}</select><input name="desc" placeholder="Descrição do pertence (ex.: mochila preta)" required aria-label="Descrição"><input name="qtd" type="number" min="1" value="1" inputmode="numeric" aria-label="Quantidade"><button class="pri">Guardar</button></form>`:''}
-    <h2 style="margin-top:22px">Histórico</h2><ul class="log">${p.historico.map(h=>`<li>${fmt(h.t)} — ${esc(h.msg)}</li>`).join('')}</ul>`;
+    <h2 style="margin-top:22px">Histórico</h2><ul class="log">${p.historico.map(h=>`<li>${fmt(h.t)} — ${esc(h.msg)}${h.por?` <span class="por">(${esc(h.por)})</span>`:''}</li>`).join('')}</ul>`;
 }
 
 /* ---- diálogo de perguntas ---- */
@@ -368,20 +414,129 @@ $('#restF').addEventListener('change',e=>{const f=e.target.files[0];e.target.val
 document.addEventListener('keydown',e=>{if((e.key==='n'||e.key==='N')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();novoPaciente()}});
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 async function carregar(){
-  try{const x=await fetch('api/pacientes',{cache:'no-store'});if(!x.ok)throw 0;const lista=await x.json();
-    if(!api&&!lista.length&&state.size){api=true;for(const p of state.values())save(clone(p));return}
+  if(!me)return;
+  try{const x=await fetch('api/pacientes',{cache:'no-store'});if(x.status===401)return mostrarLogin(false,'Sua sessão expirou. Entre de novo.');if(!x.ok)throw 0;const lista=await x.json();
     api=true;
     try{const m=await fetch('api/mv',{cache:'no-store'});if(m.ok)mvInfo=await m.json()}catch(e){}
+    if(me&&me.perfil==='admin')try{const u=await fetch('api/usuarios',{cache:'no-store'});if(u.ok){const l=await u.json(),n=l.filter(x=>x.status==='pendente').length;$('#admBtn').textContent='Administração'+(n?` (${n} pedido${n>1?'s':''})`:'');if(n>(carregar.np||0)&&carregar.ok)toast(`Novo pedido de acesso aguardando autorização.`);carregar.np=n}}catch(e){}
     const ae=document.activeElement;
     if($('#ask').open||($('#ficha').contains(ae)&&ae.value))return setSync();
     if(!carregar.ok){carregar.ok=1;nPend=-1}
     state=new Map(lista.map(p=>[p.id,p]));persistLocal();render();
     if($('#mvDlg').open&&mvInfo)listaMV();
-  }catch(e){if(api)setSync('Servidor não respondeu — salvo só neste navegador',1)}
+  }catch(e){setSync('Servidor não respondeu — confira se o sistema está aberto',1)}
 }
-if(location.protocol.startsWith('http'))carregar();
-setInterval(()=>{if(api)carregar();else if(!document.querySelector('dialog[open]'))render()},15000);
+setInterval(()=>{if(me)carregar()},15000);
 $('#mvBusca').addEventListener('input',listaMV);
+async function carregarCfg(){
+  const f=$('#cfgForm'),r=$('#cfgRes');r.textContent='';r.style.color='';
+  try{const x=await fetch('api/mv/config',{cache:'no-store'});const j=await x.json();if(!x.ok)return toast(j.erro||'Não foi possível abrir a configuração.');
+    f.usuario.value=j.usuario;f.conexao.value=j.conexao;f.clienteOracle.value=j.clienteOracle;f.senha.value='';
+    $('#cfgSenha').placeholder=j.senhaPreenchida?'já salva — deixe em branco para manter':'';$('#cfgSenha').required=!j.senhaPreenchida;
+  }catch(e){return toast('Servidor não respondeu.')}
+}
+async function salvarCfg(semTestar){
+  const f=$('#cfgForm'),r=$('#cfgRes');if(!f.reportValidity())return;
+  const btns=f.querySelectorAll('button');btns.forEach(b=>b.disabled=true);r.style.color='';r.textContent=semTestar?'Salvando…':'Testando a conexão com o MV… (pode levar até 1 minuto)';
+  try{
+    const x=await fetch('api/mv/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:f.usuario.value,senha:f.senha.value,conexao:f.conexao.value,clienteOracle:f.clienteOracle.value,semTestar})});
+    const j=await x.json();
+    if(!x.ok||!j.ok){r.style.color='var(--alert)';r.textContent='Não conectou: '+(j.erro||'erro desconhecido');return}
+    r.style.color='var(--teal)';r.textContent=j.testado?`Conectado! ${j.internados} internados encontrados no MV. Configuração salva.`:'Configuração salva (sem teste).';
+    if(j.testado&&!j.internados)r.textContent+=' Atenção: a consulta não trouxe internados — peça ao TI para conferir as tabelas.';
+    f.senha.value='';carregar();
+  }catch(e){r.style.color='var(--alert)';r.textContent='Servidor não respondeu.'}
+  finally{btns.forEach(b=>b.disabled=false)}
+}
+$('#cfgForm').addEventListener('submit',e=>{e.preventDefault();salvarCfg(false)});
+$('#cfgSem').addEventListener('click',()=>salvarCfg(true));
+$('#sync').addEventListener('click',()=>{if(me&&me.perfil==='admin'&&mvInfo&&(!mvInfo.ativo||mvInfo.erro))abrirAdm('mv')});
+
+/* ---- login ---- */
+const post=(u,b,m='POST')=>fetch(u,{method:m,headers:{'Content-Type':'application/json'},body:b===undefined?undefined:JSON.stringify(b)}).then(async x=>({ok:x.ok,st:x.status,j:await x.json().catch(()=>({}))}));
+let primeiro=false;
+function mostrarLogin(prim,msg,ok){
+  me=null;api=false;state=new Map();primeiro=!!prim;
+  for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  $('#app').hidden=true;$('#login').hidden=false;
+  $('#lgMsg').textContent=msg||'';$('#lgMsg').classList.toggle('ok',!!ok);
+  $('#lgForm').hidden=primeiro;$('#cdForm').hidden=!primeiro;
+  $('#lgSub').textContent=primeiro?'Primeiro acesso: crie o usuário administrador. Ele autoriza os outros usuários e configura o MV.':'Portaria — entre com seu usuário.';
+  $('#cdOk').textContent=primeiro?'Criar administrador':'Solicitar acesso';$('#cdVoltar').hidden=primeiro;
+  document.title='Guarda-volumes — entrar';
+  setTimeout(()=>{const i=$(primeiro?'#cdForm input':'#lgForm input');if(i)i.focus()},0);
+}
+function entrarApp(u){
+  me=u;$('#login').hidden=true;$('#app').hidden=false;
+  $('#eu').textContent=u.nome+(u.perfil==='admin'?' (administrador)':'');
+  $('#admBtn').hidden=u.perfil!=='admin';$('#rest').hidden=u.perfil!=='admin';
+  nPend=-1;carregar.ok=0;render();carregar();
+}
+async function iniciar(){
+  if(!location.protocol.startsWith('http')){$('#login').hidden=false;$('#lgForm').hidden=true;$('#lgMsg').textContent='Abra o sistema pelo iniciar.bat (endereço http://localhost:3001), não direto pelo arquivo.';return}
+  try{const {j}=await post('api/sessao',undefined,'GET');if(j.usuario)entrarApp(j.usuario);else mostrarLogin(j.primeiroAcesso)}
+  catch(e){mostrarLogin(false,'O servidor não respondeu. Confira se a janela do iniciar.bat está aberta.')}
+}
+$('#lgForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  const {ok,j}=await post('api/entrar',{usuario:f.usuario.value,senha:f.senha.value}).catch(()=>({j:{erro:'Servidor não respondeu.'}}));
+  f.senha.value='';if(!ok){$('#lgMsg').classList.remove('ok');$('#lgMsg').textContent=j.erro||'Não foi possível entrar.';return}
+  $('#lgMsg').textContent='';entrarApp(j.usuario)});
+$('#cdForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target,m=$('#lgMsg');m.classList.remove('ok');
+  if(f.senha.value!==f.senha2.value){m.textContent='As senhas não são iguais.';return}
+  const {ok,j}=await post('api/cadastro',{nome:f.nome.value,usuario:f.usuario.value,senha:f.senha.value}).catch(()=>({j:{erro:'Servidor não respondeu.'}}));
+  if(!ok){m.textContent=j.erro||'Não foi possível cadastrar.';return}
+  const u=f.usuario.value;f.reset();
+  mostrarLogin(false,j.primeiro?'Administrador criado. Entre com o usuário e a senha que você acabou de criar.':'Pedido enviado. Aguarde o administrador autorizar seu acesso.',true);
+  $('#lgForm').usuario.value=u;$('#lgForm').senha.focus()});
+$('#lgPedir').addEventListener('click',()=>{$('#lgForm').hidden=true;$('#cdForm').hidden=false;$('#lgMsg').textContent='';$('#cdForm input').focus()});
+$('#cdVoltar').addEventListener('click',()=>mostrarLogin(false));
+$('#sairBtn').addEventListener('click',async()=>{await post('api/sair').catch(()=>{});mostrarLogin(false,'Você saiu do sistema.',true)});
+$('#senhaBtn').addEventListener('click',async()=>{
+  const r=await ask('Trocar minha senha',[{name:'atual',label:'Senha atual',req:1,type:'password'},{name:'nova',label:'Nova senha (mínimo 6)',req:1,type:'password'},{name:'nova2',label:'Repita a nova senha',req:1,type:'password'}],'Trocar senha');
+  if(!r)return;if(r.nova!==r.nova2)return toast('As senhas novas não são iguais.');
+  const {ok,j}=await post('api/minha-senha',{atual:r.atual,nova:r.nova});
+  if(!ok)return toast(j.erro||'Não foi possível trocar a senha.');
+  mostrarLogin(false,'Senha trocada. Entre de novo com a nova senha.',true)});
+
+/* ---- administração ---- */
+let usuarios=[];
+async function abrirAdm(tab='usu'){aba(tab);await listarUsu();await carregarCfg();if(!$('#admDlg').open)$('#admDlg').showModal()}
+function aba(t){for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);$('#tabUsu').hidden=t!=='usu';$('#cfgForm').hidden=t!=='mv'}
+async function listarUsu(){const {ok,j}=await post('api/usuarios',undefined,'GET');if(ok)usuarios=j;renderUsu()}
+const ST={ativo:'Ativo',pendente:'Aguardando autorização',bloqueado:'Bloqueado'};
+function renderUsu(){
+  const pend=usuarios.filter(u=>u.status==='pendente');
+  $('#admPend').innerHTML=pend.length?`<h2>Pedidos de acesso (${pend.length})</h2>${pend.map(u=>`<div class="al troca"><div><b>${esc(u.nome)}</b><span>usuário ${esc(u.usuario)} · pediu ${fmt(u.criadoEm)}</span></div><div class="acts"><button class="sm pri" data-ua="aprovar" data-id="${esc(u.id)}">Autorizar como porteiro</button><button class="sm" data-ua="aprovarAdm" data-id="${esc(u.id)}">Autorizar como admin</button><button class="sm" data-ua="recusar" data-id="${esc(u.id)}">Recusar</button></div></div>`).join('')}<div style="height:18px"></div>`:'';
+  $('#admUsu').innerHTML=usuarios.filter(u=>u.status!=='pendente').map(u=>`<tr><td>${esc(u.nome)}${u.id===me.id?' <span class="pill">você</span>':''}</td><td>${esc(u.usuario)}</td>
+    <td><select data-perfil="${esc(u.id)}" aria-label="Perfil"><option value="porteiro" ${u.perfil==='porteiro'?'selected':''}>Porteiro</option><option value="admin" ${u.perfil==='admin'?'selected':''}>Administrador</option></select></td>
+    <td><span class="pill ${u.status==='ativo'?'':'off'}">${ST[u.status]}</span></td><td>${u.ultimoAcesso?fmt(u.ultimoAcesso):'—'}</td>
+    <td><div class="acts">${u.id!==me.id?`<button class="sm" data-ua="${u.status==='ativo'?'bloquear':'ativar'}" data-id="${esc(u.id)}">${u.status==='ativo'?'Bloquear':'Ativar'}</button>`:''}<button class="sm" data-ua="senha" data-id="${esc(u.id)}">Nova senha</button>${u.id!==me.id?`<button class="sm" data-ua="remover" data-id="${esc(u.id)}">Remover</button>`:''}</div></td></tr>`).join('');
+}
+async function acaoUsu(id,corpo,metodo='PATCH'){
+  const {ok,j}=await post('api/usuarios/'+encodeURIComponent(id),corpo,metodo);
+  const m=$('#admMsg');m.classList.toggle('ok',ok);m.textContent=ok?'Alteração salva.':(j.erro||'Não foi possível salvar.');
+  await listarUsu();
+  if(ok&&id===me.id&&corpo&&(corpo.perfil==='porteiro'||corpo.status))iniciar();
+}
+$('#admDlg').addEventListener('click',async e=>{
+  const t=e.target.closest('[data-tab]');if(t)return aba(t.dataset.tab);
+  const b=e.target.closest('[data-ua]');if(!b)return;const id=b.dataset.id,u=usuarios.find(x=>x.id===id);if(!u)return;
+  const a=b.dataset.ua;
+  if(a==='aprovar')return acaoUsu(id,{status:'ativo',perfil:'porteiro'});
+  if(a==='aprovarAdm')return acaoUsu(id,{status:'ativo',perfil:'admin'});
+  if(a==='bloquear')return acaoUsu(id,{status:'bloqueado'});
+  if(a==='ativar')return acaoUsu(id,{status:'ativo'});
+  if(a==='recusar'||a==='remover'){const r=await ask(a==='recusar'?'Recusar pedido':'Remover usuário',[],a==='recusar'?'Recusar':'Remover',`${u.nome} (${u.usuario}) não poderá mais entrar.`);if(r)acaoUsu(id,undefined,'DELETE');return}
+  if(a==='senha'){const r=await ask('Nova senha para '+u.nome,[{name:'senha',label:'Nova senha (mínimo 6)',req:1,type:'password'}],'Salvar senha','Passe a nova senha pessoalmente. A pessoa pode trocar depois em “Trocar senha”.');if(r)acaoUsu(id,{senha:r.senha})}
+});
+$('#admDlg').addEventListener('change',e=>{const s=e.target.closest('[data-perfil]');if(s)acaoUsu(s.dataset.perfil,{perfil:s.value})});
+$('#nuForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
+  const {ok,j}=await post('api/usuarios',{nome:f.nome.value,usuario:f.usuario.value,senha:f.senha.value,perfil:f.perfil.value});
+  const m=$('#admMsg');m.classList.toggle('ok',ok);m.textContent=ok?`Usuário ${j.usuario.usuario} criado.`:(j.erro||'Não foi possível criar.');
+  if(ok)f.reset();listarUsu()});
+$('#admBtn').addEventListener('click',()=>abrirAdm());
+$('#admClose').addEventListener('click',()=>$('#admDlg').close());
+iniciar();
 $('#mvClose').addEventListener('click',()=>$('#mvDlg').close());
 $('#mvManual').addEventListener('click',()=>{$('#mvDlg').close();novoManual()});
 $('#mvSync').addEventListener('click',async()=>{try{const x=await fetch('api/mv/sincronizar',{method:'POST'});if(x.ok)mvInfo=await x.json()}catch(e){}listaMV();carregar()});

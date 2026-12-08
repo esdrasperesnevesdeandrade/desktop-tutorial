@@ -20,6 +20,20 @@ Deixe a janela do servidor aberta enquanto usa o sistema.
 
 Outra porta: `PORT=3002 node server.js` (no Windows: `set PORT=3002` e depois `node server.js`).
 
+## Login e administração
+
+- **Primeiro acesso:** ao abrir o sistema pela primeira vez, a tela pede para criar o
+  **administrador**.
+- **Novos usuários:** a pessoa clica em "Solicitar acesso" na tela de login. O pedido fica
+  aguardando até o administrador autorizar em **Administração** (como porteiro ou como admin).
+  O administrador também pode criar usuários direto, bloquear, trocar a senha ou remover.
+- **Administração** (só admin): usuários e **conexão com o MV**. Restaurar backup também é só do admin.
+- Cada registro no histórico mostra quem fez (pelo login).
+- Senhas guardadas só como hash em `dados/usuarios.json`. A sessão dura 12 horas; reiniciar o
+  servidor pede login de novo. 5 senhas erradas seguidas bloqueiam por 1 minuto.
+- Esqueceu a senha do único admin? Pare o sistema, apague `dados/usuarios.json` e abra de novo:
+  ele pede para criar o administrador (os pacientes não são apagados).
+
 ## Integração com o MV
 
 O sistema lê do banco do MV (Oracle) **só com SELECT** — nunca grava nada no MV:
@@ -34,10 +48,11 @@ O sistema lê do banco do MV (Oracle) **só com SELECT** — nunca grava nada no
 
 1. Peça ao TI um **usuário Oracle só de leitura** com acesso a `DBAMV.ATENDIME`,
    `DBAMV.PACIENTE`, `DBAMV.LEITO` e `DBAMV.UNID_INT`, e o endereço do banco.
-2. Copie `mv.config.exemplo.json` para `mv.config.json` e preencha usuário, senha e
-   conexão (formato `IP:1521/SERVICO`). Esse arquivo não vai para o Git.
-3. Teste a conexão: `node server.js --testar-mv`.
-4. Rode o sistema normalmente (`iniciar.bat`). Ele consulta o MV a cada 60 segundos.
+2. Entre como administrador, abra **Administração > Conexão com o MV**, preencha usuário,
+   senha e conexão (formato `IP:1521/SERVICO`) e clique em **Testar e salvar**.
+   A tela salva o `mv.config.json` (que não vai para o Git) e mostra quantos internados achou.
+3. O sistema consulta o MV a cada 60 segundos. Se algo falhar, o motivo aparece no topo da tela
+   e no `diagnostico.bat`.
 
 As consultas usadas estão em `mv.js`. Cada hospital pode ter regras próprias
 (por exemplo, tipos de atendimento diferentes de `'I'`); para trocar sem mexer no código,
