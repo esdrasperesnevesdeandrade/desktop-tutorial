@@ -10,6 +10,7 @@ export const MANAGEABLE_PAGES = [
   { key: 'PatientVisitors', label: 'Visitantes do Paciente' },
   { key: 'TermoAcompanhante', label: 'Termo do Acompanhante' },
   { key: 'TermosSalvos', label: 'Termos Salvos' },
+  { key: 'TermoAnestesico', label: 'Consentimento Anestésico' },
   { key: 'Dashboard', label: 'Dashboard' },
   { key: 'Relatorios', label: 'Relatórios' },
   { key: 'Notificacoes', label: 'Notificações' },

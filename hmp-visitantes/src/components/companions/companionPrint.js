@@ -33,7 +33,7 @@ export const AUTHORIZATION_REASONS = [
   'Outro',
 ];
 
-const esc = (s) => String(s ?? '')
+export const esc = (s) => String(s ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 // Sempre no horário de Recife/Brasília, mesmo se o computador estiver em outro fuso
@@ -115,7 +115,7 @@ export function termFileName(term) {
   return `${parts.join('_')}_TERMO_DE_ACOMPANHANTE.pdf`;
 }
 
-function openPrint(title, body, extraCss = '') {
+export function openPrint(title, body, extraCss = '') {
   const w = window.open('', '', 'width=900,height=1000');
   if (!w) {
     alert('Libere as janelas pop-up do navegador para imprimir.');
@@ -178,7 +178,7 @@ const REGRAS = [
 const hoje = () => new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Recife', day: '2-digit', month: 'long', year: 'numeric' });
 
 // Logo do cabeçalho timbrado (uploaded ou emblema padrão)
-function lhLogo() {
+export function lhLogo() {
   const logo = HOSPITAL_LOGO || EMBLEM;
   return HOSPITAL_LOGO
     ? `<img src="${logo}" />`

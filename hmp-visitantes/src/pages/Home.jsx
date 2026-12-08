@@ -9,7 +9,7 @@ import { Link } from "react-router-dom";
 import { createPageUrl } from "@/utils";
 import {
   Hospital, Search, Users, UserCheck, BedDouble, Loader2,
-  UserCog, FileSignature, FolderOpen, BarChart3, FileText, RefreshCw, Stethoscope, UsersRound, LogOut, ArrowLeftRight, ShieldCheck
+  UserCog, FileSignature, FolderOpen, BarChart3, FileText, RefreshCw, Stethoscope, UsersRound, LogOut, ArrowLeftRight, ShieldCheck, Syringe
 } from "lucide-react";
 import PatientCard from "@/components/visitors/PatientCard";
 import { unitColor, isActivePatient } from "@/components/unitColors";
@@ -25,6 +25,7 @@ const MENU = [
   { page: 'GerenciarAcompanhantes', label: 'Gerenciar Acompanhantes', icon: UserCog },
   { page: 'TermoAcompanhante', label: 'Termo', icon: FileSignature },
   { page: 'TermosSalvos', label: 'Termos Salvos', icon: FolderOpen },
+  { page: 'TermoAnestesico', label: 'Consentimento Anestésico', icon: Syringe },
   { page: 'Dashboard', label: 'Dashboard', icon: BarChart3 },
   { page: 'Relatorios', label: 'Relatórios', icon: FileText },
   { page: 'SyncHistory', label: 'Sincronização', icon: RefreshCw },

@@ -7,7 +7,7 @@ import path from 'node:path';
 
 // Usuários NÃO ficam aqui: têm tabela própria em auth.js (com senha criptografada).
 const ENTITIES = [
-  'AdminSettings', 'CompanionDeclaration', 'CompanionLog', 'CompanionTerm', 'Notification',
+  'AdminSettings', 'AnesthesiaTerm', 'CompanionDeclaration', 'CompanionLog', 'CompanionTerm', 'Notification',
   'Patient', 'SectorVisitorLog', 'SwapAuthorization', 'SyncHistory', 'VisitLog', 'Visitor',
 ];
 

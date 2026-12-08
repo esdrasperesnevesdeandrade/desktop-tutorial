@@ -255,6 +255,11 @@ const signer = (u) => ({
 });
 const canSign = (u) => auth.publicUser(u).can_sign;
 
+// Termo de consentimento anestésico: assinado pelo paciente/responsável na tela.
+// Fica finalizado (não se edita); o servidor grava quem registrou. Só o admin exclui.
+const ANESTHESIA = 'AnesthesiaTerm';
+const REGISTRAR_FIELDS = ['registered_by', 'registered_by_name', 'registered_by_username', 'signed_at'];
+
 // Autorizações de troca de acompanhante: só Serviço Social/admin criam e veem o motivo
 const SOCIAL = (u) => ['assistente_social', 'admin'].includes(u?.role);
 const AUTH_ENTITY = 'SwapAuthorization';
@@ -325,12 +330,17 @@ app.post('/api/entities/:name', entity, (req, res) => {
     }
     body = { ...stripSigner(body), ...signer(req.user) };
   }
+  if (req.params.name === ANESTHESIA) {
+    if (!body.patient_name || !body.signature_data) return res.status(400).json({ error: 'Informe o paciente e a assinatura' });
+    body = Object.fromEntries(Object.entries(body).filter(([k]) => !REGISTRAR_FIELDS.includes(k)));
+    body = { ...body, registered_by: req.user.id, registered_by_name: req.user.name, registered_by_username: req.user.username, signed_at: new Date().toISOString() };
+  }
   res.status(201).json(db.create(req.params.name, body));
 });
 
 app.put('/api/entities/:name/:id', entity, (req, res) => {
   let body = req.body || {};
-  if (SIGNED.has(req.params.name)) {
+  if (SIGNED.has(req.params.name) || req.params.name === ANESTHESIA) {
     // Documentos assinados são finais: não podem ser alterados
     return res.status(403).json({ error: 'Documento finalizado não pode ser alterado' });
   }
@@ -350,6 +360,9 @@ app.put('/api/entities/:name/:id', entity, (req, res) => {
 app.delete('/api/entities/:name/:id', entity, (req, res) => {
   if (req.params.name === 'Patient' && req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Só o administrador pode excluir paciente. A alta vem do MV.' });
+  }
+  if (req.params.name === ANESTHESIA && req.user.role !== 'admin') {
+    return res.status(403).json({ error: 'Só o administrador pode excluir o termo de consentimento' });
   }
   if (SIGNED.has(req.params.name) && !canSign(req.user) && req.user.role !== 'admin') {
     return res.status(403).json({ error: 'Só o Serviço Social pode excluir este documento' });

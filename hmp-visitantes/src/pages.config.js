@@ -59,6 +59,7 @@ import Patients from './pages/Patients';
 import Relatorios from './pages/Relatorios';
 import SyncHistory from './pages/SyncHistory';
 import TermoAcompanhante from './pages/TermoAcompanhante';
+import TermoAnestesico from './pages/TermoAnestesico';
 import TermosSalvos from './pages/TermosSalvos';
 import Usuarios from './pages/Usuarios';
 
@@ -76,6 +77,7 @@ export const PAGES = {
     "Relatorios": Relatorios,
     "SyncHistory": SyncHistory,
     "TermoAcompanhante": TermoAcompanhante,
+    "TermoAnestesico": TermoAnestesico,
     "TermosSalvos": TermosSalvos,
     "Usuarios": Usuarios,
 }

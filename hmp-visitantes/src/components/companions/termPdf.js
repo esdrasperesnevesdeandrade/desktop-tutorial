@@ -6,12 +6,17 @@ import { buildTermBody, termFileName, DOC_STYLES } from './companionPrint';
 // Nome do arquivo: CODIGO_ATENDIMENTO_LEITO_NOME_PACIENTE_TERMO_DE_ACOMPANHANTE.pdf
 const MARGIN = 15; // mm de margem em todos os lados
 
-export async function downloadTermPdf(term) {
+export function downloadTermPdf(term) {
+  return downloadHtmlPdf(buildTermBody(term), termFileName(term));
+}
+
+// Gera e baixa qualquer documento timbrado (HTML) em PDF A4
+export async function downloadHtmlPdf(bodyHtml, fileName, extraCss = '') {
   // Renderiza o documento fora da tela, na largura util da A4 (descontando as margens)
   const CONTENT_PX = 720; // largura do conteudo em px
   const holder = document.createElement('div');
   holder.style.cssText = `position:fixed;left:-10000px;top:0;width:${CONTENT_PX}px;background:#fff;padding:0`;
-  holder.innerHTML = `<style>${DOC_STYLES}</style><div style="width:${CONTENT_PX}px">${buildTermBody(term)}</div>`;
+  holder.innerHTML = `<style>${DOC_STYLES}${extraCss}</style><div style="width:${CONTENT_PX}px">${bodyHtml}</div>`;
   document.body.appendChild(holder);
   try {
     const canvas = await html2canvas(holder, { scale: 2, backgroundColor: '#ffffff', useCORS: true });
@@ -34,7 +39,7 @@ export async function downloadTermPdf(term) {
         if (restante > 0) { pdf.addPage(); y = MARGIN - (imgH - restante); }
       }
     }
-    pdf.save(termFileName(term));
+    pdf.save(fileName);
   } finally {
     document.body.removeChild(holder);
   }
