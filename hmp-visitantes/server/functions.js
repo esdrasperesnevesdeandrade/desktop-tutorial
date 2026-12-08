@@ -397,3 +397,47 @@ export async function testOracle() {
 }
 
 export const FUNCTIONS = { oraclePatients, syncPatients, removeDuplicates, testOracle };
+
+// Data/hora do Oracle (DATE sem fuso, já no horário do hospital) -> "AAAA-MM-DDTHH:MM"
+const localDateTime = (v) => {
+  if (!(v instanceof Date) || isNaN(v)) return '';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${v.getFullYear()}-${p(v.getMonth() + 1)}-${p(v.getDate())}T${p(v.getHours())}:${p(v.getMinutes())}`;
+};
+
+// Cirurgias (avisos) de um atendimento no MV, para o Termo de Consentimento Anestésico.
+// Uma entrada por aviso, com o cirurgião (ou o primeiro médico, se não houver cirurgião).
+export async function oracleSurgeries(atendimento) {
+  if (!oracleConfigured()) return { available: false, reason: 'MV não configurado neste computador', surgeries: [] };
+  const { sql, configured } = readSql('cirurgias.sql');
+  if (!configured) return { available: false, reason: 'Consulta de cirurgias ainda não configurada (cirurgias.sql)', surgeries: [] };
+  return withOracle(async (conn, oracledb) => {
+    const result = await conn.execute(sql, { atendimento: String(atendimento) }, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+    const porAviso = new Map();
+    for (const r of result.rows) {
+      const k = str(r.CD_AVISO) || `${localDateTime(r.DT_CIRURGIA)}|${str(r.DS_CIRURGIA)}`;
+      if (!porAviso.has(k)) {
+        porAviso.set(k, {
+          cd_aviso: str(r.CD_AVISO), surgery_datetime: localDateTime(r.DT_CIRURGIA),
+          surgery_description: str(r.DS_CIRURGIA), anesthesia_description: str(r.DS_ANESTESIA).replace(/\s+$/, ''),
+          medicos: [],
+        });
+      }
+      const a = porAviso.get(k);
+      if (!a.anesthesia_description && str(r.DS_ANESTESIA)) a.anesthesia_description = str(r.DS_ANESTESIA);
+      if (str(r.NM_PRESTADOR)) a.medicos.push({ nome: str(r.NM_PRESTADOR), crm: str(r.NR_CRM), atividade: str(r.DS_ATIVIDADE).toUpperCase() });
+    }
+    const surgeries = [...porAviso.values()].map(({ medicos, ...a }) => {
+      const cir = medicos.find(m => /CIRURGI/.test(m.atividade)) || medicos.find(m => !/ANEST/.test(m.atividade)) || medicos[0];
+      const anest = medicos.find(m => /ANEST/.test(m.atividade));
+      // "PORTE ANESTESICO " sem número (coluna vazia no MV) não serve
+      const anestesia = /^PORTE ANESTESICO\s*0*$/i.test(a.anesthesia_description) ? '' : a.anesthesia_description;
+      return {
+        ...a, anesthesia_description: anestesia,
+        surgeon_name: cir?.nome || '', surgeon_crm: cir?.crm || '',
+        anesthetist_name: anest?.nome || '', anesthetist_crm: anest?.crm || '',
+      };
+    });
+    return { available: true, surgeries };
+  });
+}

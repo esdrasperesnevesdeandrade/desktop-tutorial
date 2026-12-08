@@ -93,6 +93,10 @@ export const base44 = {
     setUnits: (active) => request('PUT', '/api/sync/units', { active }),
   },
 
+  mv: {
+    surgeries: (atendimento) => request('GET', `/api/mv/cirurgias/${encodeURIComponent(atendimento)}`),
+  },
+
   patients: {
     swapSeen: (id) => request('POST', `/api/patients/${id}/swap-seen`),
   },

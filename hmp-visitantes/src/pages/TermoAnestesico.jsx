@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Syringe, Search, Loader2, CheckCircle2, Printer, Download, Plus, Trash2 } from "lucide-react";
+import { Syringe, Search, Loader2, CheckCircle2, Printer, Download, Plus, Trash2, Database } from "lucide-react";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
 import SignaturePad from "@/components/companions/SignaturePad";
@@ -24,7 +24,7 @@ import {
 const EMPTY = {
   patient_id: '', patient_name: '', social_name: '', patient_code: '', attendance_number: '', room: '', unit: '',
   patient_birth_date: '', surgery_datetime: '', surgeon_name: '', surgeon_crm: '', anesthesia_description: '',
-  asa: '', anesthesia_types: [], anesthesia_other: '', transfusion: '',
+  asa: '', anesthesia_types: [], anesthesia_other: '', transfusion: '', mv_surgery_code: '', surgery_description: '',
   signer_type: 'paciente', signer_name: '', signer_relationship: '', signature_data: '',
 };
 
@@ -127,14 +127,47 @@ function AnesthesiaForm({ presetPatientId, onSubmit, isLoading }) {
       .slice(0, 8);
   }, [patients, search]);
 
+  // Cirurgias do paciente no MV (aviso de cirurgia), buscadas ao escolher o paciente
+  const [mv, setMv] = useState(null); // { loading, reason, surgeries }
+
+  const applySurgery = (s) => setForm(f => ({
+    ...f,
+    mv_surgery_code: s?.cd_aviso || '', surgery_description: s?.surgery_description || '',
+    surgery_datetime: s?.surgery_datetime || '',
+    surgeon_name: s?.surgeon_name || f.surgeon_name, surgeon_crm: s?.surgeon_crm || '',
+    anesthesia_description: s?.anesthesia_description || '',
+  }));
+
+  const loadSurgeries = async (p) => {
+    const atend = p.attendance_number || p.code;
+    if (!atend) { setMv(null); return; }
+    setMv({ loading: true, surgeries: [] });
+    try {
+      const r = await base44.mv.surgeries(atend);
+      setMv({ loading: false, reason: r.available ? '' : r.reason, surgeries: r.surgeries || [] });
+      const list = r.surgeries || [];
+      if (list.length) {
+        // A próxima cirurgia (a partir de hoje); se não houver, a mais recente
+        const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Recife' });
+        const futuras = list.filter(x => x.surgery_datetime && x.surgery_datetime.slice(0, 10) >= hoje)
+          .sort((a, b) => a.surgery_datetime.localeCompare(b.surgery_datetime));
+        applySurgery(futuras[0] || list[0]);
+      }
+    } catch (e) {
+      setMv({ loading: false, reason: e.message, surgeries: [] });
+    }
+  };
+
   const pick = (p) => {
     setForm(f => ({
       ...f,
       patient_id: p.id, patient_name: p.name, patient_code: p.code || '', attendance_number: p.attendance_number || p.code || '',
       room: p.room || '', unit: p.unit || '', patient_birth_date: p.birth_date || '',
-      surgeon_name: f.surgeon_name || p.doctor || '',
+      surgeon_name: p.doctor || '', surgeon_crm: '', anesthesia_description: '', surgery_datetime: '',
+      mv_surgery_code: '', surgery_description: '',
     }));
     setSearch('');
+    loadSurgeries(p);
   };
 
   const [presetDone, setPresetDone] = useState(false);
@@ -195,7 +228,31 @@ function AnesthesiaForm({ presetPatientId, onSubmit, isLoading }) {
 
       <section className="space-y-3">
         <h3 className="font-semibold text-slate-900">2. Cirurgia e anestesia</h3>
-        <p className="text-xs text-slate-500">Campos em branco saem em branco no termo, para preencher à mão se preferir.</p>
+        {mv?.loading && <p className="text-sm text-slate-500 flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Buscando a cirurgia no MV...</p>}
+        {mv && !mv.loading && mv.surgeries.length > 0 && (
+          <div className="rounded-lg border border-teal-200 bg-teal-50/50 px-4 py-3 text-sm space-y-2">
+            <div className="flex items-center gap-2 text-teal-800 font-medium"><Database className="h-4 w-4" /> Dados trazidos do aviso de cirurgia do MV</div>
+            {mv.surgeries.length > 1 && (
+              <Select value={form.mv_surgery_code || ''} onValueChange={(v) => applySurgery(mv.surgeries.find(x => x.cd_aviso === v))}>
+                <SelectTrigger className="bg-white"><SelectValue placeholder="Escolha a cirurgia" /></SelectTrigger>
+                <SelectContent>
+                  {mv.surgeries.map(x => (
+                    <SelectItem key={x.cd_aviso} value={x.cd_aviso}>
+                      {x.surgery_datetime ? `${x.surgery_datetime.slice(0, 10).split('-').reverse().join('/')} ${x.surgery_datetime.slice(11, 16)} — ` : ''}{x.surgery_description || `Aviso ${x.cd_aviso}`}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+            {mv.surgeries.length === 1 && form.surgery_description && <div className="text-slate-700">{form.surgery_description}</div>}
+          </div>
+        )}
+        {mv && !mv.loading && !mv.surgeries.length && (
+          <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+            {mv.reason ? `Não foi possível trazer a cirurgia do MV: ${mv.reason}` : 'Nenhum aviso de cirurgia encontrado no MV para este atendimento.'} Preencha à mão abaixo.
+          </p>
+        )}
+        <p className="text-xs text-slate-500">Confira os dados. Campos em branco saem em branco no termo, para preencher à mão se preferir.</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="sm:col-span-2">
             <Label>Médico(a) / Cirurgião(ã)</Label>

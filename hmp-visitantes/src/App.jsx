@@ -12,7 +12,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import Login from '@/pages/Login';
 import Credit from '@/components/Credit';
 import { canAccessPage } from '@/lib/pagesCatalog';
-import { setHospitalLogo } from '@/components/companions/companionPrint';
+import { loadHospitalLogo } from '@/components/companions/companionPrint';
 import { useEffect } from 'react';
 
 function NoAccess() {
@@ -41,7 +41,7 @@ const AuthenticatedApp = () => {
   useEffect(() => {
     if (!isAuthenticated) return;
     fetch('/api/config').then(r => r.json()).then(c => {
-      setHospitalLogo(c.hospitalLogo ? window.location.origin + c.hospitalLogo : '');
+      loadHospitalLogo(c.hospitalLogo || '');
     }).catch(() => {});
   }, [isAuthenticated]);
 

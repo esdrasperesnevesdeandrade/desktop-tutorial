@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Image as ImageIcon, Upload, Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { loadHospitalLogo } from "./companions/companionPrint";
+import HMP_LOGO from "@/assets/logo-hmp.png";
 
 // Logo do hospital que aparece no cabeçalho dos termos. Só administrador.
 export default function LogoCard() {
@@ -15,12 +17,12 @@ export default function LogoCard() {
 
   const up = useMutation({
     mutationFn: (file) => base44.settings.uploadLogo(file),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['app-config'] }); toast.success('Logo atualizado'); },
+    onSuccess: (r) => { loadHospitalLogo(r?.hospitalLogo || ''); queryClient.invalidateQueries({ queryKey: ['app-config'] }); toast.success('Logo atualizado'); },
     onError: (e) => toast.error(e.message),
   });
   const rm = useMutation({
     mutationFn: () => base44.settings.removeLogo(),
-    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['app-config'] }); toast.success('Logo removido'); },
+    onSuccess: () => { loadHospitalLogo(''); queryClient.invalidateQueries({ queryKey: ['app-config'] }); toast.success('Logo removido'); },
   });
 
   const onFile = (f) => {
@@ -34,11 +36,11 @@ export default function LogoCard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-semibold text-slate-900 flex items-center gap-2"><ImageIcon className="h-4 w-4" /> Logo do hospital</h3>
-          <p className="text-sm text-slate-500">Aparece no cabeçalho dos termos impressos e em PDF. Use PNG com fundo transparente.</p>
+          <p className="text-sm text-slate-500">Aparece no cabeçalho dos termos impressos e em PDF. Já vem com o logo do HMP; envie outro só se quiser trocar.</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="h-14 w-24 rounded-lg border border-slate-200 bg-slate-50 flex items-center justify-center overflow-hidden">
-            {logo ? <img src={logo} alt="Logo" className="max-h-12 max-w-full object-contain" /> : <span className="text-[11px] text-slate-400">emblema padrão</span>}
+            <img src={logo || HMP_LOGO} alt="Logo" className="max-h-12 max-w-full object-contain" />
           </div>
           <input type="file" accept="image/png,image/jpeg,image/svg+xml" className="hidden" ref={fileRef} onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
           <Button size="sm" variant="outline" className="gap-1.5" disabled={up.isPending} onClick={() => fileRef.current?.click()}>

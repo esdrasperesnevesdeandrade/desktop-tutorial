@@ -10,6 +10,7 @@
     "testar-oracle": "node --no-warnings server/testar-oracle.js",
     "lint": "eslint .",
     "descobrir-mv": "node --no-warnings server/descobrir-mv.js",
+    "descobrir-cirurgia": "node --no-warnings server/descobrir-mv.js cirurgia",
     "empacotar": "node empacotar.mjs"
   },
   "dependencies": {

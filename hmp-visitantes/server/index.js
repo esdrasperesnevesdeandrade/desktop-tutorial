@@ -12,7 +12,8 @@ import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import * as db from './db.js';
 import * as auth from './auth.js';
-import { FUNCTIONS, syncPatients, companionsFromMv, oracleConfigured, getSetting, setSetting, activeUnits } from './functions.js';
+import { FUNCTIONS, syncPatients, companionsFromMv, oracleConfigured, getSetting, setSetting, activeUnits, oracleSurgeries } from './functions.js';
+import { discoverTables } from './mvDiscover.js';
 import { licenseStatus, installLicense, machineId } from './license.js';
 import { createBackup, listBackups } from './backup.js';
 
@@ -178,6 +179,22 @@ app.get('/api/backup', auth.requireAdmin, (_req, res) => res.json(listBackups())
 app.post('/api/backup', auth.requireAdmin, (_req, res) => {
   try { res.json(createBackup()); }
   catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// ---------- Cirurgias do MV (Termo de Consentimento Anestésico) ----------
+app.get('/api/mv/cirurgias/:atendimento', async (req, res) => {
+  try { res.json(await oracleSurgeries(req.params.atendimento)); }
+  catch (e) { res.json({ available: false, reason: `Erro ao buscar no MV: ${e.message}`, surgeries: [] }); }
+});
+
+// Lista nomes de tabelas/colunas do MV (sem dados de pacientes) para ajustar as consultas
+app.get('/api/mv/descobrir/:tipo', auth.requireAdmin, async (req, res) => {
+  try {
+    const texto = await discoverTables(req.params.tipo);
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="mv-tabelas-${req.params.tipo === 'cirurgia' ? 'cirurgia' : 'portaria'}.txt"`);
+    res.send(texto);
+  } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // ---------- Logo do hospital (administrador) ----------

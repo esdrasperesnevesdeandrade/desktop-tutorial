@@ -3,7 +3,8 @@ import { base44 } from '@/api/base44Client';
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { RefreshCw, Loader2, CopyMinus, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
+import { RefreshCw, Loader2, CopyMinus, CheckCircle2, AlertTriangle, XCircle, FileSearch } from "lucide-react";
+import { useAuth } from "@/lib/AuthContext";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
 import SyncUnitsCard from "@/components/SyncUnitsCard";
@@ -17,6 +18,7 @@ const STATUS = {
 
 export default function SyncHistory() {
   const queryClient = useQueryClient();
+  const { isAdmin } = useAuth();
 
   const { data: history = [], isLoading } = useQuery({
     queryKey: ['sync-history'],
@@ -66,6 +68,15 @@ export default function SyncHistory() {
 
       <main className="max-w-6xl mx-auto px-4 py-6 space-y-4">
         <SyncUnitsCard />
+        {isAdmin && (
+          <Card className="p-4 border-0 shadow-md flex flex-wrap items-center justify-between gap-3">
+            <div className="text-sm">
+              <div className="font-semibold text-slate-900 flex items-center gap-2"><FileSearch className="h-4 w-4" /> Tabelas de cirurgia do MV</div>
+              <div className="text-slate-500">Se o termo anestésico não trouxer a cirurgia, baixe esta lista (só nomes de tabelas e colunas, sem dados de pacientes) e envie ao desenvolvedor.</div>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => window.open('/api/mv/descobrir/cirurgia', '_blank')}>Descobrir tabelas de cirurgia</Button>
+          </Card>
+        )}
         {last && (
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
             {[

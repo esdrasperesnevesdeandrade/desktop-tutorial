@@ -1,22 +1,35 @@
 import { formatDoc } from './docType';
+import HMP_LOGO from '@/assets/logo-hmp.png?inline';
 // Impressões ligadas a acompanhantes: etiqueta, termo, declaração e lista.
 // Cada função abre uma janela com o documento pronto e chama a impressão do navegador
 // (de lá dá para imprimir ou "Salvar como PDF").
 
 export const HOSPITAL_NAME = 'HOSPITAL MEMORIAL DE PERNAMBUCO - HMP';
 
-// Logo do hospital (definido pelo admin em Usuários). Se vazio, usa um emblema simples.
+// Logo do hospital. Padrão: logo do HMP embutido no sistema (não depende de rede).
+// O admin pode trocar em Usuários; o arquivo enviado é convertido em imagem embutida (data URL)
+// para sair sempre na impressão e no PDF.
 let HOSPITAL_LOGO = '';
 export function setHospitalLogo(url) { HOSPITAL_LOGO = url || ''; }
+export async function loadHospitalLogo(url) {
+  if (!url) { HOSPITAL_LOGO = ''; return; }
+  try {
+    const res = await fetch(url, { credentials: 'same-origin' });
+    if (!res.ok) throw new Error(String(res.status));
+    const blob = await res.blob();
+    HOSPITAL_LOGO = await new Promise((ok, fail) => {
+      const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = fail; r.readAsDataURL(blob);
+    });
+  } catch {
+    HOSPITAL_LOGO = ''; // usa o logo padrão do HMP
+  }
+}
+const currentLogo = () => HOSPITAL_LOGO || HMP_LOGO;
 
-// Emblema padrão (cruz médica) quando não há logo cadastrado
-const EMBLEM = `data:image/svg+xml;base64,${typeof btoa !== 'undefined' ? btoa(
-  `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="16" fill="#0d9488"/><rect x="34" y="18" width="12" height="44" rx="3" fill="#fff"/><rect x="18" y="34" width="44" height="12" rx="3" fill="#fff"/></svg>`
-) : ''}`;
 
 // Cabeçalho do documento com logo + nome do hospital
 function docHeader(subtitulo = 'Serviço Social') {
-  const logo = HOSPITAL_LOGO || EMBLEM;
+  const logo = currentLogo();
   return `<div class="hdr">
     <img class="logo" src="${logo}" />
     <div class="hdr-txt"><h1>${HOSPITAL_NAME}</h1><div class="sub">${subtitulo}</div></div>
@@ -86,9 +99,9 @@ export const DOC_STYLES = `
 
   /* ===== Papel timbrado do termo ===== */
   .page{position:relative;min-height:1040px}
-  .corner-tl{position:absolute;top:0;left:0;width:0;height:0;border-top:66px solid #0d9488;border-right:66px solid transparent}
-  .lh{display:flex;align-items:center;gap:16px;padding:6px 0 14px;margin-left:36px}
-  .lh img{height:60px;width:auto;object-fit:contain}
+  .corner-tl{position:absolute;top:0;left:0;width:36px;height:64px;background:#1d9a6c;border-radius:0 4px 4px 0}
+  .lh{display:flex;align-items:center;gap:16px;padding:4px 0 14px;margin-left:58px}
+  .lh img{height:56px;width:auto;object-fit:contain}
   .lh .nome{font-size:16pt;font-weight:800;color:#0f3d6e;line-height:1.1}
   .lh .nome span{color:#0d9488}
   .dados{display:flex;border:1px solid #cfd8e3;background:#f4f7fb;border-radius:4px;margin:6px 0 16px;font-size:9.5pt}
@@ -129,7 +142,10 @@ export function openPrint(title, body, extraCss = '') {
     </style></head><body>${body}</body></html>`);
   w.document.close();
   w.focus();
-  setTimeout(() => { w.print(); }, 350);
+  // Só imprime depois que todas as imagens (logo e assinaturas) carregarem
+  const imgs = [...w.document.images];
+  Promise.all(imgs.map(img => (img.complete ? null : new Promise(r => { img.onload = r; img.onerror = r; }))))
+    .then(() => setTimeout(() => w.print(), 150));
 }
 
 // Etiqueta do acompanhante (padrão 100x15 mm, configurável pelas configurações de etiqueta)
@@ -179,10 +195,7 @@ const hoje = () => new Date().toLocaleDateString('pt-BR', { timeZone: 'America/R
 
 // Logo do cabeçalho timbrado (uploaded ou emblema padrão)
 export function lhLogo() {
-  const logo = HOSPITAL_LOGO || EMBLEM;
-  return HOSPITAL_LOGO
-    ? `<img src="${logo}" />`
-    : `<img src="${logo}" /><div class="nome">Hospital Memorial<br>de <span>Pernambuco</span></div>`;
+  return `<img src="${currentLogo()}" />`;
 }
 
 // Termo de autorização de acompanhante assinado — papel timbrado

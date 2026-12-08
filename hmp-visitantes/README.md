@@ -41,6 +41,7 @@ As consultas ficam em arquivos, para a TI/DBA ajustar sem mexer no código:
 | Arquivo | O que busca | Situação |
 |---|---|---|
 | `server/sql/pacientes.sql` | Pacientes internados com leito, unidade, convênio e médico (tabelas `ATENDIME`, `PACIENTE`, `LEITO`, `UNID_INT`, `CONVENIO`, `PRESTADOR`) | Pronta — conferir com a TI |
+| `server/sql/cirurgias.sql` | Aviso de cirurgia do atendimento (data/hora, cirurgião, CRM, porte anestésico) para o Termo de Consentimento Anestésico (tabelas `AVISO_CIRURGIA`, `CIRURGIA_AVISO`, `CIRURGIA`, `PRESTADOR_AVISO`, `PRESTADOR`, `ATI_MED`) | Pronta — conferir com a TI (se der erro, use *Sincronização > Descobrir tabelas de cirurgia*) |
 | `server/sql/acompanhantes.sql` | Acompanhantes presentes cadastrados na Portaria | **Precisa ser configurada** com os nomes reais das tabelas da Portaria do seu MV |
 
 Enquanto `acompanhantes.sql` tiver a linha `-- CONFIGURAR`, a sincronização de acompanhantes fica desligada
