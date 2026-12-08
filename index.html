@@ -114,6 +114,7 @@ details.exc{margin-top:22px;border:1px dashed var(--line);border-radius:8px;padd
 @media print{body>*:not(#print){display:none!important}dialog{display:none!important}#print{display:block;color:#000;font:13px/1.5 system-ui,sans-serif}#print h1{font-size:22px}#print td,#print th{border-bottom:1px solid #999}.ass{margin-top:60px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.ass div{border-top:1px solid #000;padding-top:4px;text-align:center}}
 @media(max-width:600px){.add{grid-template-columns:1fr 70px}.add #fFoto{grid-column:1/-1}.add input[name=desc]{grid-column:1/-1;order:-1}.door{min-height:160px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.num{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.door{transition:none}.door:hover{transform:none}}
+.camAviso{background:#7c2d12;color:#fff7ed;border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px;line-height:1.45}.camAviso b{color:#fff}
 </style>
 </head>
 <body>
@@ -201,7 +202,8 @@ details.exc{margin-top:22px;border:1px dashed var(--line);border-radius:8px;padd
 </form></div></dialog>
 <dialog id="camDlg"><div class="dh"><div><h2 style="margin:0">Foto do pertence</h2><div class="small" id="camMsg"></div></div><button type="button" class="sm" id="camClose">Cancelar</button></div>
 <div class="db"><video id="camV" autoplay playsinline muted hidden></video>
-<div class="row"><button type="button" class="pri" id="camTirar" hidden>Tirar foto</button><button type="button" id="camArq">Escolher arquivo / câmera do aparelho</button></div>
+<div class="camAviso" id="camAviso" hidden></div>
+<div class="row"><button type="button" class="pri" id="camTirar" hidden>Tirar foto</button><select id="camSel" hidden aria-label="Câmera"></select><button type="button" id="camDeNovo" hidden>Tentar a câmera de novo</button><button type="button" id="camArq">Escolher arquivo / câmera do aparelho</button></div>
 <input type="file" id="camFile" accept="image/*" capture="environment" hidden></div></dialog>
 <dialog id="verDlg"><div class="dh"><h2 style="margin:0" id="verT">Foto</h2><button type="button" class="sm" id="verClose">Fechar</button></div><div class="db"><img id="verImg" alt=""></div></dialog>
 <div id="toast" role="status"></div>
@@ -469,18 +471,50 @@ async function enviarFoto(blob){
 let camStream=null,camFim=null;
 function pararCam(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}$('#camV').srcObject=null}
 // Abre a câmera (webcam ou do aparelho) ou o seletor de arquivo. Devolve o id da foto salva, ou null.
+function avisoCam(html){const a=$('#camAviso');a.innerHTML=html;a.hidden=!html}
+function motivoCam(e){
+  const n=e&&e.name;
+  if(n==='NotAllowedError'||n==='SecurityError')return '<b>A câmera foi bloqueada neste navegador.</b> Clique no ícone de câmera (ou no cadeado) à esquerda do endereço, escolha <b>Permitir</b> para a câmera e clique em “Tentar a câmera de novo”. Se o Windows bloquear: Configurações → Privacidade → Câmera → deixe ligado o acesso para aplicativos da área de trabalho.';
+  if(n==='NotFoundError'||n==='OverconstrainedError')return '<b>Nenhuma webcam encontrada neste computador.</b> Confira se ela está conectada no USB e clique em “Tentar a câmera de novo”.';
+  if(n==='NotReadableError'||n==='AbortError')return '<b>A webcam está sendo usada por outro programa</b> (Teams, Zoom, WhatsApp, Câmera do Windows ou outra aba). Feche-o e clique em “Tentar a câmera de novo”.';
+  return '<b>Não consegui abrir a câmera</b> ('+esc(n||e)+'). Clique em “Tentar a câmera de novo”.';
+}
+async function abrirCam(dispositivo){
+  const v=$('#camV');pararCam();v.hidden=true;$('#camTirar').hidden=true;$('#camDeNovo').hidden=true;avisoCam('');
+  if(!window.isSecureContext){
+    $('#camMsg').textContent='Sem cadeado a webcam fica bloqueada. Por enquanto, escolha um arquivo.';
+    avisoCam(`<b>Este endereço está sem cadeado (${esc(location.protocol.replace(':',''))}://${esc(location.host)}).</b> O navegador só libera a webcam com 🔒.<br>
+      No computador da portaria, inicie o sistema pelo <b>iniciar-rede.bat</b>. Depois, neste computador, abra <b>http://${esc(location.hostname)}:${esc(location.port||'3001')}</b>, instale o cadeado e entre por <b>https://${esc(location.hostname)}:${esc(location.port||'3001')}</b>.`);
+    return;
+  }
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    $('#camMsg').textContent='';avisoCam('<b>Este navegador não acessa a webcam.</b> Use o Google Chrome ou o Microsoft Edge atualizados.');return}
+  $('#camMsg').textContent='Ligando a câmera… se o navegador perguntar, clique em Permitir.';
+  const tentativas=dispositivo?[{deviceId:{exact:dispositivo}}]:[{facingMode:'environment',width:{ideal:1280}},true];
+  let erro=null;
+  for(const video of tentativas){
+    try{camStream=await navigator.mediaDevices.getUserMedia({video,audio:false});break}catch(e){erro=e;if(e.name==='NotAllowedError'||e.name==='NotReadableError')break}
+  }
+  if(!camFim){pararCam();return}
+  if(!camStream){$('#camMsg').textContent='Você ainda pode escolher um arquivo.';avisoCam(motivoCam(erro));$('#camDeNovo').hidden=false;return}
+  v.srcObject=camStream;v.hidden=false;$('#camTirar').hidden=false;$('#camMsg').textContent='Enquadre o pertence e clique em “Tirar foto”.';
+  try{
+    const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+    const atual=camStream.getVideoTracks()[0].getSettings().deviceId,sel=$('#camSel');
+    sel.innerHTML=cams.map((d,i)=>`<option value="${esc(d.deviceId)}"${d.deviceId===atual?' selected':''}>${esc(d.label||'Câmera '+(i+1))}</option>`).join('');
+    sel.hidden=cams.length<2;
+  }catch(e){}
+}
 function tirarFoto(){
-  return new Promise(async ok=>{
+  return new Promise(ok=>{
     camFim=id=>{camFim=null;pararCam();if($('#camDlg').open)$('#camDlg').close();ok(id)};
-    const v=$('#camV');v.hidden=true;$('#camTirar').hidden=true;$('#camMsg').textContent='';
+    $('#camSel').hidden=true;
     $('#camDlg').showModal();
-    if(window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
-      try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
-        v.srcObject=camStream;v.hidden=false;$('#camTirar').hidden=false;$('#camMsg').textContent='Enquadre o pertence e clique em “Tirar foto”.';return}
-      catch(e){$('#camMsg').textContent='Câmera não disponível ou não autorizada. Escolha um arquivo ou use a câmera do aparelho.'}
-    }else $('#camMsg').textContent='Use o botão abaixo para tirar a foto com o aparelho ou escolher um arquivo.';
+    abrirCam();
   });
 }
+$('#camDeNovo').addEventListener('click',()=>abrirCam());
+$('#camSel').addEventListener('change',e=>abrirCam(e.target.value));
 async function finalizarFoto(fonte){
   $('#camMsg').textContent='Salvando foto…';
   try{const b=await reduzir(fonte);const id=await enviarFoto(b);if(camFim)camFim(id)}
