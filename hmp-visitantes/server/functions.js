@@ -12,6 +12,10 @@ function readSql(file) {
   const raw = fs.readFileSync(path.join(SQL_DIR, file), 'utf-8');
   const configured = !/^\s*--\s*CONFIGURAR\s*$/m.test(raw);
   const sql = raw.split('\n').filter(l => !l.trim().startsWith('--')).join('\n').trim().replace(/;+\s*$/, '');
+  // Evita mandar ao Oracle um texto que não é consulta (ex.: SELECT apagado ou dentro de comentário)
+  if (configured && !/^(SELECT|WITH)\b/i.test(sql)) {
+    throw new Error(`O arquivo sql/${file} precisa começar com SELECT (confira se o SELECT não ficou numa linha de comentário "--")`);
+  }
   return { sql, configured };
 }
 

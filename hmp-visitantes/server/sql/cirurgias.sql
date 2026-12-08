@@ -4,19 +4,22 @@
 -- o número do atendimento em :atendimento. Não grava nada no MV.
 --
 -- Colunas esperadas pelo sistema (mantenha os apelidos):
---   CD_AVISO       código do aviso de cirurgia
---   DT_CIRURGIA    data/hora prevista da cirurgia
---   DS_CIRURGIA    nome da cirurgia (só para escolher na tela; não sai no termo)
---   NM_PRESTADOR   médico ligado ao aviso
---   NR_CRM         CRM do médico
---   DS_ATIVIDADE   atividade do médico no aviso (ex.: CIRURGIAO, ANESTESISTA)
---   DS_ANESTESIA   anestesia a realizar (ex.: PORTE ANESTESICO 03) — PRO_FAT.CD_POR_ANE do procedimento
---   DS_TIPO_ANESTESIA tipo de anestesia do aviso (GERAL, RAQUI, PERIDURAL, SEDACAO...) — marca os quadrinhos
--- Data: agenda do centro cirúrgico (AGE_CIR); se não houver, início da cirurgia ou data do aviso.
--- Testada no MV do HMP em 08/12/2026.
--- Pode vir mais de uma linha por aviso (um médico por linha): o sistema separa CIRURGIÃO e ANESTESISTA.
+--   CD_AVISO          código do aviso de cirurgia
+--   DT_CIRURGIA       data/hora da cirurgia: agenda do centro cirúrgico (AGE_CIR);
+--                     se não houver, início da cirurgia ou data do aviso
+--   DS_CIRURGIA       nome da cirurgia (só para escolher na tela; não sai no termo)
+--   NM_PRESTADOR      médico ligado ao aviso
+--   NR_CRM            CRM do médico
+--   DS_ATIVIDADE      atividade do médico no aviso (CIRURGIAO, ANESTESISTA...)
+--   DS_ANESTESIA      anestesia a realizar (ex.: PORTE ANESTESICO 03) — PRO_FAT.CD_POR_ANE
+--   DS_TIPO_ANESTESIA tipo de anestesia do aviso (GERAL, RAQUI, SEDACAO...) — marca os quadrinhos
+-- Vem uma linha por médico: o sistema separa cirurgião e anestesista.
 --
--- Se uma coluna da lista do SELECT
+-- Se uma coluna da lista de dados não existir no MV, o sistema a deixa em branco sozinho
+-- e continua (aparece um aviso na tela). Erros em FROM/JOIN/WHERE precisam de ajuste aqui.
+-- Testada no MV do HMP em 08/12/2026.
+-- Não coloque ";" no final.
+SELECT
   av.cd_aviso_cirurgia                         AS cd_aviso,
   COALESCE((SELECT MIN(ag.dt_inicio_age_cir) FROM dbamv.age_cir ag WHERE ag.cd_aviso_cirurgia = av.cd_aviso_cirurgia), av.dt_inicio_cirurgia, av.dt_aviso_cirurgia) AS dt_cirurgia,
   ci.ds_cirurgia                               AS ds_cirurgia,
