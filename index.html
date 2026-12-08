@@ -75,7 +75,7 @@ dialog::backdrop{background:#0b1a1c99}
 .it{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .it:first-of-type{border-top:0}.it.done{color:var(--mut)}.it.done s{opacity:.8}
 .small{font-size:13px;color:var(--mut)}
-.add{display:grid;grid-template-columns:1.2fr 2fr 80px auto;gap:8px;margin-top:10px}
+.add{display:grid;grid-template-columns:1.2fr 2fr 80px auto auto;gap:8px;margin-top:10px}
 .log{font-size:14px;color:var(--mut);margin:0;padding-left:18px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:90vw}
 #toast.on{opacity:1}
@@ -101,13 +101,18 @@ textarea{font:13px/1.45 ui-monospace,Consolas,monospace;padding:8px 10px;border:
 details.exc{margin-top:22px;border:1px dashed var(--line);border-radius:8px;padding:4px 14px 12px}details.exc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--mut)}
 .loc{font-weight:600;color:var(--teal)}.door .loc{font-size:13px}
 .sinal{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:8px;background:var(--warnbg);border-left:6px solid var(--warn);margin-bottom:10px}
+.th{width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in;flex:none;background:var(--card)}
+.it>div:first-child{display:flex;gap:10px;align-items:center}
+.fchip{grid-column:1/-1;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--teal)}.fchip img{width:44px;height:44px;object-fit:cover;border-radius:6px}
+#camV{width:100%;max-height:55dvh;background:#000;border-radius:8px}#verImg{width:100%;max-height:75dvh;object-fit:contain;background:#000;border-radius:8px}
+#print .pf{width:70px;height:70px;object-fit:cover}
 .arm input{min-height:38px}.arm td{padding:4px 6px}
 .mvl{display:grid;gap:6px;margin-top:12px;max-height:55dvh;overflow:auto}
 .mvi{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;font-weight:400;padding:10px 12px;min-height:56px}
 .mvi:hover{border-color:var(--teal);background:var(--tealbg)}.mvi b{display:block}.mvi span{font-size:13px;color:var(--mut)}
 .mvi em{font-style:normal;font-size:13px;font-weight:600;color:var(--teal);white-space:nowrap}
 @media print{body>*:not(#print){display:none!important}dialog{display:none!important}#print{display:block;color:#000;font:13px/1.5 system-ui,sans-serif}#print h1{font-size:22px}#print td,#print th{border-bottom:1px solid #999}.ass{margin-top:60px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.ass div{border-top:1px solid #000;padding-top:4px;text-align:center}}
-@media(max-width:600px){.add{grid-template-columns:1fr 70px}.add input[name=desc]{grid-column:1/-1;order:-1}.door{min-height:160px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.num{font-size:32px}}
+@media(max-width:600px){.add{grid-template-columns:1fr 70px}.add #fFoto{grid-column:1/-1}.add input[name=desc]{grid-column:1/-1;order:-1}.door{min-height:160px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.num{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.door{transition:none}.door:hover{transform:none}}
 </style>
 </head>
@@ -194,6 +199,11 @@ details.exc{margin-top:22px;border:1px dashed var(--line);border-radius:8px;padd
 <div id="cfgRes" class="small" style="margin-top:14px" aria-live="polite"></div>
 <div class="row"><button class="pri" id="cfgTest">Testar e salvar</button><button type="button" id="cfgSem">Salvar sem testar</button></div>
 </form></div></dialog>
+<dialog id="camDlg"><div class="dh"><div><h2 style="margin:0">Foto do pertence</h2><div class="small" id="camMsg"></div></div><button type="button" class="sm" id="camClose">Cancelar</button></div>
+<div class="db"><video id="camV" autoplay playsinline muted hidden></video>
+<div class="row"><button type="button" class="pri" id="camTirar" hidden>Tirar foto</button><button type="button" id="camArq">Escolher arquivo / câmera do aparelho</button></div>
+<input type="file" id="camFile" accept="image/*" capture="environment" hidden></div></dialog>
+<dialog id="verDlg"><div class="dh"><h2 style="margin:0" id="verT">Foto</h2><button type="button" class="sm" id="verClose">Fechar</button></div><div class="db"><img id="verImg" alt=""></div></dialog>
 <div id="toast" role="status"></div>
 <div id="print"></div>
 
@@ -206,7 +216,7 @@ const rel=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?`
 const fmt=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const LS='guardavolumes.pacientes.v1',LB='guardavolumes.ultimoBackup';
-let state=new Map(), api=false, me=null, armarios=[], armEdit=[], versoes=new Map(), mvInfo=null, nPend=-1, openId=null, filtro='';
+let fotoPend=null, state=new Map(), api=false, me=null, armarios=[], armEdit=[], versoes=new Map(), mvInfo=null, nPend=-1, openId=null, filtro='';
 const chains={};
 
 // Dados de pacientes não ficam guardados no navegador (computador da portaria pode ser compartilhado).
@@ -303,7 +313,7 @@ function renderFicha(){
     const warn=a&&!a.ativo&&pend;
     const head=d==='paciente'?`<b>Paciente</b> <span class="small">${esc(p.nome)}</span>`:`<b>${esc(a.nome)}</b> <span class="pill ${a.ativo?'':warn?'troca':'off'}">${a.ativo?'Acompanhante atual':warn?'Saiu — pertences no armário':'Saiu'}</span> <span class="pill off">${a.origem==='MV'?'do MV':'manual (exceção)'}</span><div class="small">${esc(a.parentesco||'')}${a.documento?' · doc. '+esc(a.documento):''} · entrou ${fmt(a.entrada)}${a.saida?' · saiu '+fmt(a.saida):''}</div>`;
     return `<div class="grp ${warn?'warn':''}"><div class="gh"><div>${head}</div>${pend?`<button class="sm" data-entregar-tudo="${esc(d)}">Entregar tudo (${pend})</button>`:''}</div>
-      ${its.length?its.map(i=>`<div class="it ${i.status==='entregue'?'done':''}"><div>${i.status==='entregue'?'<s>':''}${esc(i.qtd)}× ${esc(i.desc)}${i.status==='entregue'?'</s>':''}<div class="small">Guardado ${fmt(i.em)}${i.status==='entregue'?` · entregue a ${esc(i.entregueA)} em ${fmt(i.entregueEm)}`:''}</div></div>${i.status==='guardado'?`<button class="sm" data-entregar="${esc(i.id)}">Entregar</button>`:'<span class="pill off">Entregue</span>'}</div>`).join(''):'<div class="small" style="padding-top:6px">Nenhum pertence guardado.</div>'}</div>`}).join('');
+      ${its.length?its.map(i=>`<div class="it ${i.status==='entregue'?'done':''}"><div>${i.foto?`<img class="th" src="api/fotos/${esc(i.foto)}" alt="Foto: ${esc(i.desc)}" loading="lazy" data-ver="${esc(i.foto)}" data-desc="${esc(i.desc)}">`:''}<div>${i.status==='entregue'?'<s>':''}${esc(i.qtd)}× ${esc(i.desc)}${i.status==='entregue'?'</s>':''}<div class="small">Guardado ${fmt(i.em)}${i.status==='entregue'?` · entregue a ${esc(i.entregueA)} em ${fmt(i.entregueEm)}`:''}</div></div></div><div class="acts">${i.status==='guardado'&&!i.foto?`<button class="sm" data-foto-item="${esc(i.id)}">Foto</button>`:''}${i.status==='guardado'?`<button class="sm" data-entregar="${esc(i.id)}">Entregar</button>`:'<span class="pill off">Entregue</span>'}</div></div>`).join(''):'<div class="small" style="padding-top:6px">Nenhum pertence guardado.</div>'}</div>`}).join('');
   const ab=sinaisAbertos(p);
   const notaAc=!p.mv?'':mvInfo&&mvInfo.temAcompanhantes?'Os acompanhantes vêm do MV. A troca é feita na recepção; aqui a portaria só é avisada.':mvInfo&&mvInfo.erroAcompanhantes?'Não foi possível ler os acompanhantes do MV: '+mvInfo.erroAcompanhantes:'A leitura de acompanhantes do MV ainda não foi configurada (Administração > Conexão com o MV).';
   $('#fB').innerHTML=`
@@ -315,7 +325,7 @@ function renderFicha(){
       ${p.itens.some(i=>i.status==='entregue')?'<button id="fPrint">Imprimir comprovante</button>':''}
     </div>
     <h2 style="margin-top:22px">Pertences no armário</h2>${notaAc?`<p class="small" style="margin-top:-6px">${notaAc}</p>`:''}${grupos}
-    ${!fin?`<form class="add" id="fAdd"><select name="dono" aria-label="Dono">${donos.filter(d=>d==='paciente'||(p.acompanhantes.find(a=>a.id===d)||{}).ativo).map(d=>`<option value="${esc(d)}">${esc(d==='paciente'?'Paciente':donoNome(p,d))}</option>`).join('')}</select><input name="desc" placeholder="Descrição do pertence (ex.: mochila preta)" required aria-label="Descrição"><input name="qtd" type="number" min="1" value="1" inputmode="numeric" aria-label="Quantidade"><button class="pri">Guardar</button></form>`:''}
+    ${!fin?`<form class="add" id="fAdd"><select name="dono" aria-label="Dono">${donos.filter(d=>d==='paciente'||(p.acompanhantes.find(a=>a.id===d)||{}).ativo).map(d=>`<option value="${esc(d)}">${esc(d==='paciente'?'Paciente':donoNome(p,d))}</option>`).join('')}</select><input name="desc" placeholder="Descrição do pertence (ex.: mochila preta)" required aria-label="Descrição"><input name="qtd" type="number" min="1" value="1" inputmode="numeric" aria-label="Quantidade"><button type="button" id="fFoto">${fotoPend?'Trocar foto':'Foto'}</button><button class="pri">Guardar</button>${fotoPend?`<div class="fchip"><img src="api/fotos/${esc(fotoPend)}" alt="Foto anexada">Foto anexada ao próximo pertence <button type="button" class="sm" id="fFotoX">Remover</button></div>`:''}</form>`:''}
     ${!fin?`<details class="exc"><summary>Exceções — usar só em casos excepcionais</summary><p class="small" style="margin-top:0">Cada ação aqui pede um motivo e fica registrada no histórico com o seu nome.</p><div class="row" style="margin-top:0"><button id="xAc">Registrar acompanhante manualmente</button>${ativos.length?'<button id="xSai">Registrar saída de acompanhante</button>':''}${p.status==='internado'?'<button class="dan" id="xAlta">Registrar alta manual</button>':''}</div></details>`:''}
     <h2 style="margin-top:22px">Histórico</h2><ul class="log">${p.historico.map(h=>`<li>${fmt(h.t)} — ${esc(h.msg)}${h.por?` <span class="por">(${esc(h.por)})</span>`:''}</li>`).join('')}</ul>`;
 }
@@ -433,20 +443,73 @@ document.addEventListener('submit',e=>{
   if(e.target.id!=='fAdd')return;e.preventDefault();
   const f=new FormData(e.target),desc=String(f.get('desc')).trim();if(!desc)return;
   const p=get(openId),dono=String(f.get('dono')),qtd=Math.max(1,parseInt(f.get('qtd'))||1);
-  p.itens.push({id:uid(),dono,desc,qtd,status:'guardado',em:Date.now()});
-  save(p,`Guardado: ${qtd}× ${desc} (${donoNome(p,dono)})`);
+  const it={id:uid(),dono,desc,qtd,status:'guardado',em:Date.now()};if(fotoPend)it.foto=fotoPend;
+  p.itens.push(it);fotoPend=null;
+  save(p,`Guardado: ${qtd}× ${desc} (${donoNome(p,dono)})${it.foto?' — com foto':''}`);
   setTimeout(()=>{const i=document.querySelector('#fAdd input[name=desc]');if(i)i.focus()},0);
 });
-$('#ficha').addEventListener('close',()=>{openId=null});
+$('#ficha').addEventListener('close',()=>{openId=null;fotoPend=null});
+
+/* ---- fotos ---- */
+// Reduz a foto (lado maior 1280 px, JPEG) antes de enviar: fica leve para guardar e abrir.
+async function reduzir(fonte){
+  let img=fonte;
+  if(fonte instanceof Blob){img=await new Promise((ok,erro)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>erro(new Error('imagem inválida'));i.src=URL.createObjectURL(fonte)})}
+  const w=img.videoWidth||img.naturalWidth,h=img.videoHeight||img.naturalHeight,k=Math.min(1,1280/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  if(img.src&&img.src.startsWith('blob:'))URL.revokeObjectURL(img.src);
+  return new Promise(ok=>c.toBlob(ok,'image/jpeg',.78));
+}
+async function enviarFoto(blob){
+  const x=await fetch('api/fotos',{method:'POST',headers:{'Content-Type':'image/jpeg'},body:blob});
+  if(x.status===401){mostrarLogin(false,'Sua sessão expirou. Entre de novo.');return null}
+  const j=await x.json().catch(()=>({}));if(!x.ok){toast(j.erro||'Não foi possível salvar a foto.');return null}
+  return j.id;
+}
+let camStream=null,camFim=null;
+function pararCam(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}$('#camV').srcObject=null}
+// Abre a câmera (webcam ou do aparelho) ou o seletor de arquivo. Devolve o id da foto salva, ou null.
+function tirarFoto(){
+  return new Promise(async ok=>{
+    camFim=id=>{camFim=null;pararCam();if($('#camDlg').open)$('#camDlg').close();ok(id)};
+    const v=$('#camV');v.hidden=true;$('#camTirar').hidden=true;$('#camMsg').textContent='';
+    $('#camDlg').showModal();
+    if(window.isSecureContext&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia){
+      try{camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1280}},audio:false});
+        v.srcObject=camStream;v.hidden=false;$('#camTirar').hidden=false;$('#camMsg').textContent='Enquadre o pertence e clique em “Tirar foto”.';return}
+      catch(e){$('#camMsg').textContent='Câmera não disponível ou não autorizada. Escolha um arquivo ou use a câmera do aparelho.'}
+    }else $('#camMsg').textContent='Use o botão abaixo para tirar a foto com o aparelho ou escolher um arquivo.';
+  });
+}
+async function finalizarFoto(fonte){
+  $('#camMsg').textContent='Salvando foto…';
+  try{const b=await reduzir(fonte);const id=await enviarFoto(b);if(camFim)camFim(id)}
+  catch(e){$('#camMsg').textContent='Não consegui usar essa imagem. Tente outra.'}
+}
+$('#camTirar').addEventListener('click',()=>{const v=$('#camV');if(v.videoWidth)finalizarFoto(v)});
+$('#camArq').addEventListener('click',()=>$('#camFile').click());
+$('#camFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)finalizarFoto(f)});
+$('#camClose').addEventListener('click',()=>camFim&&camFim(null));
+$('#camDlg').addEventListener('close',()=>{pararCam();if(camFim)camFim(null)});
+$('#verClose').addEventListener('click',()=>$('#verDlg').close());
+document.addEventListener('click',async e=>{
+  const v=e.target.closest('[data-ver]');
+  if(v){$('#verImg').src='api/fotos/'+v.dataset.ver;$('#verImg').alt='Foto: '+v.dataset.desc;$('#verT').textContent=v.dataset.desc;$('#verDlg').showModal();return}
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='fFoto'){const id=await tirarFoto();if(id){fotoPend=id;renderFicha();toast('Foto anexada. Preencha a descrição e clique em Guardar.');const d=document.querySelector('#fAdd input[name=desc]');if(d)d.focus()}return}
+  if(t.id==='fFotoX'){fotoPend=null;renderFicha();return}
+  if(t.dataset.fotoItem){const iid=t.dataset.fotoItem,id=await tirarFoto();if(!id)return;const p=get(openId);if(!p)return;const it=p.itens.find(x=>x.id===iid);if(!it)return;it.foto=id;save(p,`Foto adicionada: ${it.qtd}× ${it.desc}`)}
+});
 $('#novo').addEventListener('click',novoPaciente);
 $('#busca').addEventListener('input',e=>{filtro=e.target.value;render()});
 
 function imprimir(p){
   const its=p.itens.filter(i=>i.status==='entregue');
   $('#print').innerHTML=`<h1>Comprovante de entrega de pertences</h1><p>Paciente: <b>${esc(p.nome)}</b> · Leito ${esc(p.leito)} · Armário ${esc(p.armario)}${p.altaEm?' · Alta '+fmt(p.altaEm):''}</p>
-  <table><thead><tr><th>Item</th><th>Dono</th><th>Entregue a</th><th>Data</th></tr></thead><tbody>${its.map(i=>`<tr><td>${esc(i.qtd)}× ${esc(i.desc)}</td><td>${esc(donoNome(p,i.dono))}</td><td>${esc(i.entregueA)}</td><td>${fmt(i.entregueEm)}</td></tr>`).join('')}</tbody></table>
+  <table><thead><tr><th>Foto</th><th>Item</th><th>Dono</th><th>Entregue a</th><th>Data</th></tr></thead><tbody>${its.map(i=>`<tr><td>${i.foto?`<img class="pf" src="api/fotos/${esc(i.foto)}" alt="">`:''}</td><td>${esc(i.qtd)}× ${esc(i.desc)}</td><td>${esc(donoNome(p,i.dono))}</td><td>${esc(i.entregueA)}</td><td>${fmt(i.entregueEm)}</td></tr>`).join('')}</tbody></table>
   <div class="ass"><div>Assinatura de quem retirou</div><div>Porteiro responsável</div></div><p style="margin-top:20px;font-size:11px">Emitido em ${new Date().toLocaleString('pt-BR')}</p>`;
-  try{window.print()}catch(e){toast('Impressão indisponível nesta janela.')}
+  // espera as fotos carregarem antes de imprimir
+  Promise.all([...$('#print').querySelectorAll('img')].map(i=>i.complete?0:new Promise(ok=>{i.onload=i.onerror=ok}))).then(()=>{try{window.print()}catch(e){toast('Impressão indisponível nesta janela.')}});
 }
 function backup(){
   const blob=new Blob([JSON.stringify({sistema:'guarda-volumes',versao:1,geradoEm:new Date().toISOString(),pacientes:[...state.values()]},null,1)],{type:'application/json'});

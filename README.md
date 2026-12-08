@@ -28,6 +28,9 @@ Outra porta: `PORT=3002 node server.js` (no Windows: `set PORT=3002` e depois `n
   **sinaliza** a portaria com o número e o **local do armário**. O porteiro clica em **Ciente**.
   Se quem saiu deixou pertences, o aviso continua até a entrega.
 - **Alta:** vem do MV e vira pendência para entregar os pertences.
+- **Foto do pertence:** ao guardar, clique em **Foto** (webcam, câmera do tablet/celular ou arquivo).
+  A miniatura aparece na ficha (clique para ampliar) e no comprovante de entrega. Dá para
+  adicionar a foto depois, no botão **Foto** do item. As fotos ficam em `dados/fotos`.
 - **Exceções:** cadastro de paciente sem MV, acompanhante manual, saída manual e alta manual
   ficam escondidos em "Exceções" e exigem um **motivo**, registrado no histórico com o nome de quem fez.
 
@@ -100,6 +103,8 @@ na recepção, mude o nome em `ACOMPANHANTES`. Salve o arquivo e espere até 1 m
 
 - `dados/pacientes.json` — todos os registros, gravados a cada alteração.
 - `dados/backups/pacientes-AAAA-MM-DD.json` — uma cópia por dia, automática.
+- `dados/fotos/` — fotos dos pertences. O botão **Salvar backup** não inclui as fotos:
+  para um backup completo, copie a pasta `dados` inteira.
 - O botão **Salvar backup** baixa um arquivo; **Restaurar** carrega um backup
   (antes de restaurar, o servidor guarda uma cópia do estado atual em `dados/backups`).
 
@@ -122,6 +127,8 @@ Dicas:
 - Se não abrir em outro PC: confira se os dois estão na mesma rede e se há outro firewall/antivírus
   bloqueando a porta 3001.
 - Na rede, a conexão é HTTP (sem cadeado). Use só na rede interna do hospital.
+- A **webcam** pelo navegador só funciona no próprio computador servidor (`localhost`). Nos outros
+  PCs da rede, o botão Foto abre a escolha de arquivo; em tablet/celular ele abre a câmera do aparelho.
 
 Também funciona abrindo o `index.html` direto, sem servidor, mas aí os dados ficam
 só naquele navegador — use o botão de backup com frequência.

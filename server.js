@@ -17,10 +17,13 @@ const HOST = process.env.HOST || '127.0.0.1';
 const DIR = path.join(__dirname, 'dados');
 const ARQ = path.join(DIR, 'pacientes.json');
 const BKP = path.join(DIR, 'backups');
+const FOTOS = path.join(DIR, 'fotos');
+const LIMITE_FOTO = 3 * 1024 * 1024;
 const PAGINA = path.join(__dirname, 'index.html');
 const LIMITE = 5 * 1024 * 1024;
 
 fs.mkdirSync(BKP, { recursive: true });
+fs.mkdirSync(FOTOS, { recursive: true });
 
 let pacientes = new Map();
 try {
@@ -123,6 +126,15 @@ const txt = v => (typeof v === 'string' ? v.trim() : '');
 
 const valido = p => p && typeof p === 'object' && typeof p.id === 'string' && p.id.length <= 64 &&
   typeof p.nome === 'string' && Array.isArray(p.itens) && Array.isArray(p.acompanhantes) && Array.isArray(p.historico);
+
+function corpoBruto(req, limite) {
+  return new Promise((ok, erro) => {
+    let tam = 0; const partes = [];
+    req.on('data', c => { tam += c.length; if (tam > limite) { erro(new Error('grande demais')); req.destroy(); } else partes.push(c); });
+    req.on('end', () => ok(Buffer.concat(partes)));
+    req.on('error', erro);
+  });
+}
 
 function corpo(req) {
   return new Promise((ok, erro) => {
@@ -291,6 +303,21 @@ const servidor = http.createServer(async (req, res) => {
       p.versao = antigo ? antigo.versao || 0 : 0; tocar(p);
       pacientes.set(id, p); gravar();
       return enviar(res, 200, { ok: true, paciente: p });
+    }
+
+    // ---- fotos dos pertences (arquivos JPEG em dados/fotos, nome aleatório) ----
+    if (req.method === 'POST' && url.pathname === '/api/fotos') {
+      const b = await corpoBruto(req, LIMITE_FOTO);
+      if (b.length < 100 || b[0] !== 0xFF || b[1] !== 0xD8 || b[2] !== 0xFF) return enviar(res, 400, { erro: 'A foto precisa ser JPEG.' });
+      const id = crypto.randomBytes(16).toString('hex');
+      fs.writeFileSync(path.join(FOTOS, id + '.jpg'), b);
+      return enviar(res, 200, { id });
+    }
+    const mf = url.pathname.match(/^\/api\/fotos\/([a-f0-9]{32})$/);
+    if (req.method === 'GET' && mf) {
+      const arq = path.join(FOTOS, mf[1] + '.jpg');
+      if (!fs.existsSync(arq)) return enviar(res, 404, { erro: 'Foto não encontrada.' });
+      return enviar(res, 200, fs.readFileSync(arq), 'image/jpeg', { 'Cache-Control': 'private, max-age=31536000, immutable' });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/restaurar') {
