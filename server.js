@@ -5,6 +5,9 @@
 //      node server.js --testar-mv   (só testa a conexão com o MV e mostra o que encontrou)
 'use strict';
 const http = require('http');
+const https = require('https');
+const net = require('net');
+const certificado = require('./certificado');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -14,6 +17,7 @@ const auth = require('./auth');
 
 const PORT = Number(process.env.PORT) || 3001;
 const HOST = process.env.HOST || '127.0.0.1';
+const HTTPS = /^(1|sim|true)$/i.test(process.env.HTTPS || '');
 const DIR = path.join(__dirname, 'dados');
 const ARQ = path.join(DIR, 'pacientes.json');
 const BKP = path.join(DIR, 'backups');
@@ -150,7 +154,7 @@ function enviar(res, status, dados, tipo = 'application/json; charset=utf-8', ex
   res.end(typeof dados === 'string' || Buffer.isBuffer(dados) ? dados : JSON.stringify(dados));
 }
 
-const servidor = http.createServer(async (req, res) => {
+async function atender(req, res) {
   const url = new URL(req.url, 'http://local');
   try {
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html'))
@@ -165,12 +169,12 @@ const servidor = http.createServer(async (req, res) => {
       const d = await corpo(req), r = auth.entrar(d.usuario, d.senha, ip);
       if (r.erro) return enviar(res, 401, { erro: r.erro });
       console.log(`[login] ${r.usuario.usuario} entrou`);
-      return enviar(res, 200, { usuario: r.usuario }, undefined, { 'Set-Cookie': auth.cookie(r.token) });
+      return enviar(res, 200, { usuario: r.usuario }, undefined, { 'Set-Cookie': auth.cookie(r.token) + (HTTPS ? '; Secure' : '') });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/sair') {
       auth.sair(req);
-      return enviar(res, 200, { ok: true }, undefined, { 'Set-Cookie': auth.cookieSair() });
+      return enviar(res, 200, { ok: true }, undefined, { 'Set-Cookie': auth.cookieSair() + (HTTPS ? '; Secure' : '') });
     }
 
     // Primeiro uso: o primeiro cadastro vira o administrador. Depois, o cadastro fica pendente até o admin autorizar.
@@ -334,7 +338,68 @@ const servidor = http.createServer(async (req, res) => {
     console.error(e.message);
     enviar(res, 400, { erro: 'requisição inválida' });
   }
-});
+}
+
+
+// ---- HTTPS (cadeado) ----
+// Com HTTPS=1, a mesma porta atende os dois: quem chega com TLS recebe o sistema;
+// quem digita http:// recebe a página para instalar o certificado (ou vai direto, se for este PC).
+let tls = null, servidor;
+if (HTTPS && !process.argv.includes('--testar-mv')) {
+  tls = certificado.garantir(path.join(DIR, 'https'));
+  const seguro = https.createServer({ key: tls.key, cert: tls.cert }, (req, res) => {
+    res.setHeader('Strict-Transport-Security', 'max-age=0');
+    atender(req, res);
+  });
+  const aberto = http.createServer(paginaCertificado);
+  servidor = net.createServer(sock => {
+    sock.once('data', buf => {
+      sock.pause(); sock.unshift(buf);
+      (buf[0] === 0x16 ? seguro : aberto).emit('connection', sock);
+      process.nextTick(() => sock.resume());
+    });
+    sock.on('error', () => {});
+  });
+} else servidor = http.createServer(atender);
+
+// No Windows, coloca a raiz na lista de confiança deste PC (o Windows pede um "Sim" uma vez).
+function instalarRaizAqui() {
+  const marca = path.join(DIR, 'https', 'raiz-instalada-neste-pc');
+  if (process.platform !== 'win32' || fs.existsSync(marca)) return;
+  console.log('Instalando o cadeado neste computador: se o Windows perguntar, clique em SIM.');
+  require('child_process').execFile('certutil', ['-user', '-addstore', 'Root', tls.caminhoRaiz], (e) => {
+    if (e) console.log('Não consegui instalar o cadeado automaticamente. Abra http://localhost:' + PORT + ' e siga as instruções.');
+    else { fs.writeFileSync(marca, new Date().toISOString()); console.log('Cadeado instalado neste computador.'); }
+  });
+}
+
+function paginaCertificado(req, res) {
+  const url = new URL(req.url, 'http://local');
+  const host = (req.headers.host || '').replace(/:\d+$/, '').replace(/[^\w.\-\[\]:]/g, '');
+  if (url.pathname === '/certificado.crt')
+    return enviar(res, 200, fs.readFileSync(tls.caminhoRaiz), 'application/x-x509-ca-cert', { 'Content-Disposition': 'attachment; filename="guarda-volumes-certificado.crt"', 'Cache-Control': 'no-cache' });
+  if (url.pathname === '/instalar-certificado.bat')
+    return enviar(res, 200, fs.readFileSync(path.join(__dirname, 'instalar-certificado.bat')), 'application/octet-stream', { 'Content-Disposition': 'attachment; filename="instalar-certificado.bat"' });
+  const destino = `https://${host || 'localhost'}:${PORT}/`;
+  if (host === 'localhost' || host === '127.0.0.1') { res.writeHead(302, { Location: destino }); return res.end(); }
+  const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guarda-volumes — instalar o cadeado</title>
+<style>body{font:16px/1.5 system-ui,Segoe UI,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;display:grid;place-items:center;min-height:100vh}
+main{max-width:640px;background:#1e293b;border-radius:16px;padding:32px;margin:16px;box-shadow:0 10px 40px #0008}
+h1{margin:0 0 8px;font-size:24px}ol{padding-left:20px}li{margin:10px 0}a.b{display:inline-block;background:#22c55e;color:#052e16;font-weight:700;padding:10px 16px;border-radius:10px;text-decoration:none;margin:4px 0}
+a.s{background:#334155;color:#e2e8f0}code{background:#0f172a;padding:2px 6px;border-radius:6px}small{color:#94a3b8}</style>
+<main><h1>🔒 Falta instalar o cadeado neste computador</h1>
+<p>O guarda-volumes usa conexão segura (HTTPS) para a webcam funcionar. Cada computador precisa instalar o certificado do sistema <b>uma única vez</b>.</p>
+<ol>
+<li><b>Jeito fácil (Windows):</b> baixe e dê dois cliques no instalador. Quando o Windows perguntar se confia no certificado <i>${certificado.RAIZ_CN}</i>, clique em <b>Sim</b>.<br>
+<a class="b" href="/instalar-certificado.bat">Baixar instalador do cadeado</a></li>
+<li><b>Ou manualmente:</b> <a href="/certificado.crt">baixe o certificado</a>, abra o arquivo → <i>Instalar Certificado</i> → <i>Usuário Atual</i> → <i>Colocar todos os certificados no repositório a seguir</i> → <b>Autoridades de Certificação Raiz Confiáveis</b> → Concluir.</li>
+<li>Feche <b>todas</b> as janelas do navegador e abra de novo. Depois clique abaixo:<br>
+<a class="b s" href="${destino}">Já instalei — abrir ${destino}</a></li>
+</ol>
+<p><small>Use Google Chrome ou Microsoft Edge. (O Firefox tem lista própria de certificados.)</small></p></main></html>`;
+  enviar(res, 200, html, 'text/html; charset=utf-8');
+}
 
 servidor.on('error', e => {
   if (e.code === 'EADDRINUSE') console.error(`A porta ${PORT} já está em uso. Rode com outra porta, ex.: PORT=3002 node server.js`);
@@ -365,12 +430,17 @@ if (process.argv.includes('--testar-mv')) {
   if (usaMV) console.log(`MV: ${cfgMV.simulacao ? 'SIMULAÇÃO (mv.simulacao.json)' : 'conectando em ' + cfgMV.conexao}, a cada ${cfgMV.intervaloSegundos}s`);
   else console.log('MV: desligado — ' + cfgMV.erroConfig + ' (configure em Administração > Conexão com o MV)');
   agendarMV();
-  console.log(`Guarda-volumes rodando em http://localhost:${PORT}`);
+  const prot = HTTPS ? 'https' : 'http';
+  console.log(`Guarda-volumes rodando em ${prot}://localhost:${PORT}`);
   if (HOST === '0.0.0.0' || HOST === '::') {
     const ips = Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
     console.log('ACESSO PELA REDE LIBERADO. Nos outros computadores, abra:');
-    for (const ip of ips) console.log(`   http://${ip}:${PORT}`);
+    for (const ip of ips) console.log(`   ${prot}://${ip}:${PORT}`);
+    if (HTTPS) console.log('   Na primeira vez em cada PC, abra http://IP:' + PORT + ' (sem o s) para instalar o cadeado.');
+    else console.log('   Sem cadeado: a webcam só funciona neste computador. Use HTTPS=1 (o iniciar-rede.bat já liga).');
     if (!ips.length) console.log('   (não encontrei o IP deste computador; veja com o comando ipconfig)');
   } else console.log('Só este computador acessa. Para outros PCs da rede, use o iniciar-rede.bat.');
   console.log(`Dados em ${ARQ} (backup diário em ${BKP})`);
+  if (tls) instalarRaizAqui();
+
 });

@@ -110,25 +110,35 @@ na recepção, mude o nome em `ACOMPANHANTES`. Salve o arquivo e espere até 1 m
 
 A pasta `dados/` tem informações de pacientes: ela não vai para o Git.
 
-## Acesso de outros computadores da rede
+## Acesso de outros computadores da rede (com cadeado 🔒)
 
 No computador onde o sistema roda (o "servidor"):
 
 1. **Uma vez só:** dê dois cliques em `liberar-firewall.bat` e aceite o pedido de administrador.
    Ele libera a porta 3001 no Firewall do Windows **só para computadores da mesma rede local**.
-2. **Sempre:** inicie pelo `iniciar-rede.bat` (em vez do `iniciar.bat`). A janela mostra o
-   endereço para os outros PCs, por exemplo `http://192.168.0.50:3001`.
+2. **Sempre:** inicie pelo `iniciar-rede.bat` (em vez do `iniciar.bat`). Ele liga o **HTTPS**
+   (cadeado) e a janela mostra o endereço para os outros PCs, por exemplo `https://192.168.0.50:3001`.
+   Na primeira vez, o Windows pergunta se confia no certificado *Guarda-volumes - certificado local*:
+   clique em **Sim**.
 
-Nos outros computadores, abra esse endereço no navegador e entre com usuário e senha.
+Em **cada outro computador**, uma vez só, instale o cadeado:
+
+- Abra `http://IP-DO-SERVIDOR:3001` (com **http**, sem o "s"). Aparece uma página explicando:
+  baixe o **instalador do cadeado**, dê dois cliques e responda **Sim** quando o Windows perguntar.
+  (Ou rode o `instalar-certificado.bat` desta pasta e digite o IP do servidor.)
+- Feche todas as janelas do navegador e abra `https://IP-DO-SERVIDOR:3001`. O cadeado aparece
+  e a **webcam funciona** no botão Foto.
+
+Por que isso: o navegador só libera a webcam em conexão segura. O sistema cria sozinho um
+certificado próprio (fica em `dados/https`), válido por 10 anos. Se o IP do servidor mudar, o
+sistema refaz o certificado do servidor e os outros PCs **não** precisam reinstalar nada.
+Se apagar a pasta `dados/https`, todos os PCs precisam instalar o cadeado de novo.
 
 Dicas:
+- Use **Google Chrome** ou **Microsoft Edge**. O Firefox tem lista própria de certificados.
 - O computador servidor precisa ficar ligado e com a janela do sistema aberta.
 - Peça ao TI um **IP fixo** para o servidor, senão o endereço pode mudar.
 - Se não abrir em outro PC: confira se os dois estão na mesma rede e se há outro firewall/antivírus
   bloqueando a porta 3001.
-- Na rede, a conexão é HTTP (sem cadeado). Use só na rede interna do hospital.
-- A **webcam** pelo navegador só funciona no próprio computador servidor (`localhost`). Nos outros
-  PCs da rede, o botão Foto abre a escolha de arquivo; em tablet/celular ele abre a câmera do aparelho.
+- Em tablet/celular o botão Foto também pode usar a câmera do aparelho pela escolha de arquivo.
 
-Também funciona abrindo o `index.html` direto, sem servidor, mas aí os dados ficam
-só naquele navegador — use o botão de backup com frequência.
