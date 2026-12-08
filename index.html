@@ -5,14 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Guarda-volumes da portaria</title>
 <meta name="claude:search" content="Controle de guarda-volumes hospitalar para a portaria: cada paciente internado tem um armário onde ficam os pertences dele e dos acompanhantes. O porteiro cadastra pacientes, acompanhantes e itens, registra trocas de acompanhante e altas, e vê avisos de pertences a entregar. Parece uma parede de armários numerados com etiquetas coloridas por situação.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE  calmo, clínico, direto: um balcão de portaria de hospital
    IDEA   a parede de armários numerados do saguão, cada porta com sua etiqueta
    PICTURE grade de portas de armário: número grande, paciente, cor da situação
    COLOUR branco, tinta escura, verde-azulado hospitalar; laranja de sinalização só para pendências
-   TYPE   Public Sans, números tabulares
+   TYPE   fonte do sistema (funciona sem internet), números tabulares
    LAYOUT título e ações; faixa de avisos; parede de armários; ficha em painel */
 :root{color-scheme:light dark;
 --bg:light-dark(#fff,#0f1517);--ink:light-dark(#141a1c,#e6eeef);--mut:light-dark(#5b6669,#9aa8ab);
@@ -22,7 +20,7 @@
 --alert:light-dark(#c2410c,#ff8a57);--alertbg:light-dark(#fde6dc,#3d1c10)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Public Sans",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
 .band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
@@ -80,7 +78,14 @@ dialog::backdrop{background:#0b1a1c99}
 .log{font-size:14px;color:var(--mut);margin:0;padding-left:18px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:90vw}
 #toast.on{opacity:1}
-.sync{font-size:13px;color:#d5ecee;margin-left:auto}
+.sync{font-size:13px;color:#d5ecee;margin-left:auto}.sync.old{color:#ffd9a8;font-weight:600}
+.top .ghost{background:transparent;color:#fff;border-color:#ffffff66}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:18px}
+.stats div{font-size:14px;color:#d5ecee}.stats b{display:block;font-size:28px;line-height:1.1;color:#fff}
+.stats .hot b{color:#ffcfb8}
+kbd{font:inherit;font-size:12px;border:1px solid #ffffff66;border-radius:4px;padding:0 5px;margin-left:6px;opacity:.8}
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}dialog{display:none!important}#print{display:block;color:#000;font:13px/1.5 system-ui,sans-serif}#print h1{font-size:22px}#print td,#print th{border-bottom:1px solid #999}.ass{margin-top:60px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.ass div{border-top:1px solid #000;padding-top:4px;text-align:center}}
 @media(max-width:600px){.add{grid-template-columns:1fr 70px}.add input[name=desc]{grid-column:1/-1;order:-1}.door{min-height:160px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.num{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.door{transition:none}.door:hover{transform:none}}
 </style>
@@ -90,10 +95,14 @@ dialog::backdrop{background:#0b1a1c99}
   <h1>Guarda-volumes</h1>
   <p class="sub">Portaria — armários dos pacientes internados, com os pertences do paciente e dos acompanhantes.</p>
   <div class="bar">
-    <button class="pri" id="novo">+ Novo paciente</button>
+    <button class="pri" id="novo">+ Novo paciente<kbd>N</kbd></button>
     <input id="busca" type="search" placeholder="Buscar paciente, acompanhante, leito ou armário" aria-label="Buscar">
-    <span class="sync" id="sync">Salvo neste navegador</span>
+    <button class="ghost" id="bkp" title="Baixa um arquivo com todos os registros">Salvar backup</button>
+    <button class="ghost" id="rest" title="Carrega um arquivo de backup">Restaurar</button>
+    <input type="file" id="restF" accept=".json,application/json" hidden>
+    <span class="sync" id="sync">Salvo neste computador</span>
   </div>
+  <div class="stats" id="stats"></div>
 </div></header>
 
 <section class="band alerts" id="alertas" aria-live="polite"></section>
@@ -118,16 +127,18 @@ dialog::backdrop{background:#0b1a1c99}
 </form></dialog>
 
 <div id="toast" role="status"></div>
+<div id="print"></div>
 
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const rel=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?`há ${m} min`:m<1440?`há ${Math.floor(m/60)} h`:`há ${Math.floor(m/1440)} d`};
 const fmt=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const clone=o=>JSON.parse(JSON.stringify(o));
-const LS='guardavolumes.pacientes.v1';
-let state=new Map(), db=null, openId=null, filtro='';
+const LS='guardavolumes.pacientes.v1',LB='guardavolumes.ultimoBackup';
+let state=new Map(), api=false, openId=null, filtro='';
 const chains={};
 
 try{const c=JSON.parse(localStorage.getItem(LS)||'[]');for(const p of c)state.set(p.id,p)}catch(e){}
@@ -138,7 +149,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 function save(p,msg){
   if(msg)p.historico.unshift({t:Date.now(),msg});
   p.atualizado=Date.now();state.set(p.id,p);persistLocal();render();
-  if(db){const body=clone(p);chains[p.id]=(chains[p.id]||Promise.resolve()).then(()=>db.doc('pacientes/'+p.id).set(body)).catch(e=>toast('Não foi possível salvar no servidor ('+(e&&e.code||'erro')+'). Ficou salvo neste navegador.'))}
+  if(api){const body=JSON.stringify(p);chains[p.id]=(chains[p.id]||Promise.resolve()).then(()=>fetch('api/pacientes/'+encodeURIComponent(p.id),{method:'PUT',headers:{'Content-Type':'application/json'},body})).then(x=>{if(!x.ok)throw 0;setSync()}).catch(()=>{setSync('Servidor não respondeu — salvo só neste navegador',1);toast('Não foi possível gravar no servidor. O registro ficou salvo neste navegador.')})}
 }
 const get=id=>clone(state.get(id));
 
@@ -155,16 +166,25 @@ function avisos(){
   for(const p of state.values()){
     if(p.status==='finalizado')continue;
     if(p.status==='alta'){const n=guardados(p).length;
-      out.push({p,cls:'',ord:0,t:n?`ALTA — entregar ${n} ${n>1?'itens':'item'} do armário ${p.armario}`:`Alta sem pertences — liberar armário ${p.armario}`,s:`${p.nome} · leito ${p.leito} · alta em ${fmt(p.altaEm)}`})}
+      out.push({p,cls:'',ord:0,t:n?`ALTA — entregar ${n} ${n>1?'itens':'item'} do armário ${p.armario}`:`Alta sem pertences — liberar armário ${p.armario}`,s:`${p.nome} · leito ${p.leito} · alta ${rel(p.altaEm)} (${fmt(p.altaEm)})`})}
     else for(const a of p.acompanhantes){const n=guardados(p,a.id).length;
-      if(!a.ativo&&n)out.push({p,cls:'troca',ord:1,t:`Troca de acompanhante — ${a.nome} deixou ${n} ${n>1?'itens':'item'} no armário ${p.armario}`,s:`Paciente ${p.nome} · saiu em ${fmt(a.saida)}`})}
+      if(!a.ativo&&n)out.push({p,cls:'troca',ord:1,t:`Troca de acompanhante — ${a.nome} deixou ${n} ${n>1?'itens':'item'} no armário ${p.armario}`,s:`Paciente ${p.nome} · saiu ${rel(a.saida)} (${fmt(a.saida)})`})}
   }
   return out.sort((a,b)=>a.ord-b.ord);
 }
 
 /* ---- render ---- */
+function setSync(msg,bad){
+  const sy=$('#sync');let lb=0;try{lb=+localStorage.getItem(LB)||0}catch(e){}
+  if(msg){sy.textContent=msg;sy.classList.toggle('old',!!bad);return}
+  if(api){sy.textContent='Gravado no servidor local · backup automático diário';sy.classList.remove('old');return}
+  sy.textContent='Salvo só neste navegador · '+(lb?'último backup '+rel(lb):'nenhum backup ainda');sy.classList.toggle('old',state.size>0&&Date.now()-lb>864e5);
+}
 function render(){
-  const al=avisos();
+  const al=avisos(),at=[...state.values()].filter(p=>p.status!=='finalizado');
+  const itens=at.reduce((n,p)=>n+guardados(p).reduce((k,i)=>k+(+i.qtd||1),0),0);
+  $('#stats').innerHTML=`<div><b>${at.length}</b>armários em uso</div><div class="${al.length?'hot':''}"><b>${al.length}</b>pendências</div><div><b>${itens}</b>pertences guardados</div><div><b>${at.filter(p=>p.status==='alta').length}</b>altas aguardando</div>`;
+  setSync();
   $('#alertas').innerHTML=al.length?`<div class="wrap"><h2>Pendências da portaria (${al.length})</h2>${al.map(a=>`<div class="al ${a.cls}"><div><b>${esc(a.t)}</b><span>${esc(a.s)}</span></div><button class="sm pri" data-open="${esc(a.p.id)}">Abrir ficha</button></div>`).join('')}</div>`:'';
   const q=filtro.toLowerCase();
   const ativos=[...state.values()].filter(p=>p.status!=='finalizado').filter(p=>!q||[p.nome,p.leito,p.armario,...p.acompanhantes.map(a=>a.nome)].join(' ').toLowerCase().includes(q))
@@ -197,6 +217,7 @@ function renderFicha(){
     <div class="row" style="margin-top:${s==='alta'||s==='livre'?'16px':'0'}">
       ${!fin&&p.status==='internado'?`<button class="pri" id="fAc">${ac?'Trocar acompanhante':'Registrar acompanhante'}</button>${ac?'<button id="fSai">Acompanhante saiu sem substituto</button>':''}<button class="dan" id="fAlta">Registrar alta</button>`:''}
       ${!fin?'<button id="fEd">Editar dados</button>':''}
+      ${p.itens.some(i=>i.status==='entregue')?'<button id="fPrint">Imprimir comprovante</button>':''}
     </div>
     <h2 style="margin-top:22px">Pertences no armário</h2>${grupos}
     ${!fin?`<form class="add" id="fAdd"><select name="dono" aria-label="Dono">${donos.filter(d=>d==='paciente'||(p.acompanhantes.find(a=>a.id===d)||{}).ativo).map(d=>`<option value="${esc(d)}">${esc(d==='paciente'?'Paciente':donoNome(p,d))}</option>`).join('')}</select><input name="desc" placeholder="Descrição do pertence (ex.: mochila preta)" required aria-label="Descrição"><input name="qtd" type="number" min="1" value="1" inputmode="numeric" aria-label="Quantidade"><button class="pri">Guardar</button></form>`:''}
@@ -250,6 +271,7 @@ async function entregar(ids){
   if(!r)return;const t=Date.now(),quem=r.quem+(r.doc?' (doc. '+r.doc+')':'');
   for(const i of its){i.status='entregue';i.entregueA=quem;i.entregueEm=t}
   save(p,`Entregue a ${quem}: ${its.map(i=>i.qtd+'× '+i.desc).join(', ')}`);
+  toast('Entrega registrada. Use “Imprimir comprovante” para a assinatura.');
 }
 async function editar(){
   const p=get(openId);
@@ -267,6 +289,7 @@ document.addEventListener('click',e=>{
   if(t.id==='fSai')return saidaAcomp();
   if(t.id==='fAlta')return alta();
   if(t.id==='fEd')return editar();
+  if(t.id==='fPrint')return imprimir(state.get(openId));
   if(t.id==='fFin'){const p=get(openId);p.status='finalizado';p.finalizadoEm=Date.now();save(p,`Armário ${p.armario} liberado`);toast(`Armário ${p.armario} liberado.`);return $('#ficha').close()}
   if(t.dataset.entregar)return entregar([t.dataset.entregar]);
   if(t.dataset.entregarTudo){const p=state.get(openId);return entregar(guardados(p,t.dataset.entregarTudo).map(i=>i.id))}
@@ -283,25 +306,48 @@ $('#ficha').addEventListener('close',()=>{openId=null});
 $('#novo').addEventListener('click',novoPaciente);
 $('#busca').addEventListener('input',e=>{filtro=e.target.value;render()});
 
+function imprimir(p){
+  const its=p.itens.filter(i=>i.status==='entregue');
+  $('#print').innerHTML=`<h1>Comprovante de entrega de pertences</h1><p>Paciente: <b>${esc(p.nome)}</b> · Leito ${esc(p.leito)} · Armário ${esc(p.armario)}${p.altaEm?' · Alta '+fmt(p.altaEm):''}</p>
+  <table><thead><tr><th>Item</th><th>Dono</th><th>Entregue a</th><th>Data</th></tr></thead><tbody>${its.map(i=>`<tr><td>${esc(i.qtd)}× ${esc(i.desc)}</td><td>${esc(donoNome(p,i.dono))}</td><td>${esc(i.entregueA)}</td><td>${fmt(i.entregueEm)}</td></tr>`).join('')}</tbody></table>
+  <div class="ass"><div>Assinatura de quem retirou</div><div>Porteiro responsável</div></div><p style="margin-top:20px;font-size:11px">Emitido em ${new Date().toLocaleString('pt-BR')}</p>`;
+  try{window.print()}catch(e){toast('Impressão indisponível nesta janela.')}
+}
+function backup(){
+  const blob=new Blob([JSON.stringify({sistema:'guarda-volumes',versao:1,geradoEm:new Date().toISOString(),pacientes:[...state.values()]},null,1)],{type:'application/json'});
+  const d=new Date(),a=document.createElement('a'),pad=n=>String(n).padStart(2,'0');
+  a.href=URL.createObjectURL(blob);a.download=`guarda-volumes-backup-${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}h${pad(d.getMinutes())}.json`;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  try{localStorage.setItem(LB,Date.now())}catch(e){}render();toast('Backup salvo na pasta de downloads.');
+}
+async function restaurar(file){
+  let lista;
+  try{const j=JSON.parse(await file.text());lista=Array.isArray(j)?j:j.pacientes;
+    if(!Array.isArray(lista)||!lista.every(p=>p&&typeof p.id==='string'&&p.nome&&Array.isArray(p.itens)&&Array.isArray(p.acompanhantes)&&Array.isArray(p.historico)))throw 0}
+  catch(e){return toast('Arquivo inválido: não é um backup do guarda-volumes.')}
+  const r=await ask('Restaurar backup',[],'Restaurar',`O arquivo tem ${lista.length} registro(s). Os dados atuais deste computador (${state.size} registro(s)) serão substituídos.`);
+  if(!r)return;
+  state=new Map(lista.map(p=>[p.id,p]));persistLocal();render();
+  if(api)fetch('api/restaurar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(lista)}).then(x=>{if(!x.ok)throw 0}).catch(()=>toast('O servidor não aceitou a restauração.'));
+  toast('Backup restaurado.');
+}
+$('#bkp').addEventListener('click',backup);
+$('#rest').addEventListener('click',()=>$('#restF').click());
+$('#restF').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)restaurar(f)});
+document.addEventListener('keydown',e=>{if((e.key==='n'||e.key==='N')&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!document.querySelector('dialog[open]')&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();novoPaciente()}});
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+async function carregar(){
+  try{const x=await fetch('api/pacientes',{cache:'no-store'});if(!x.ok)throw 0;const lista=await x.json();
+    if(!api&&!lista.length&&state.size){api=true;for(const p of state.values())save(clone(p));return}
+    api=true;
+    state=new Map(lista.map(p=>[p.id,p]));persistLocal();render();
+  }catch(e){if(api)setSync('Servidor não respondeu — salvo só neste navegador',1)}
+}
+if(location.protocol.startsWith('http'))carregar();
+setInterval(()=>{if(api&&!document.querySelector('dialog[open]'))carregar();else if(!document.querySelector('dialog[open]'))render()},20000);
+
 render();
 
-/* ---- servidor compartilhado (quando disponível) ---- */
-(async()=>{
-  try{
-    if(!window.claude||!window.claude.use)return;
-    const d=await window.claude.use('db');if(!d)return;db=d;
-    $('#sync').textContent='Conectando…';
-    const timer=setTimeout(()=>{$('#sync').textContent='Servidor fora do ar — usando cópia local'},10000);
-    let primeira=true;
-    db.collection('pacientes').onSnapshot(snap=>{
-      if(!snap.metadata.fromCache){clearTimeout(timer);$('#sync').textContent='Sincronizado'}
-      if(primeira&&!snap.metadata.fromCache&&snap.empty&&state.size){primeira=false;for(const p of state.values())save(p);return}
-      if(!snap.metadata.fromCache)primeira=false;
-      if(snap.empty&&snap.metadata.fromCache)return;
-      state=new Map(snap.docs.map(x=>[x.id,clone(x.data())]));persistLocal();render();
-    },err=>{clearTimeout(timer);$('#sync').textContent='Sem conexão com o servidor — usando cópia local';db=null});
-  }catch(e){}
-})();
 }
 </script>
 </body>

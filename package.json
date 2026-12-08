@@ -1,0 +1,10 @@
+{
+  "name": "guarda-volumes",
+  "version": "1.0.0",
+  "description": "Guarda-volumes da portaria: armários dos pacientes com pertences do paciente e dos acompanhantes",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": { "node": ">=18" }
+}
