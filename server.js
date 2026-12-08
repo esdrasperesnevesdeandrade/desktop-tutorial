@@ -2,10 +2,12 @@
 // Uso: node server.js          (abre em http://localhost:3001)
 //      PORT=4000 node server.js (outra porta)
 //      HOST=0.0.0.0 node server.js (aceita outros computadores da rede)
+//      node server.js --testar-mv   (só testa a conexão com o MV e mostra o que encontrou)
 'use strict';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const mv = require('./mv');
 
 const PORT = Number(process.env.PORT) || 3001;
 const HOST = process.env.HOST || '127.0.0.1';
@@ -35,6 +37,54 @@ function gravar() {
   fs.writeFileSync(diario, json); // uma cópia por dia, sempre com o último estado do dia
 }
 
+const fmt = t => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const RANK = { internado: 0, alta: 1, finalizado: 2 };
+
+// A tela pode mandar uma cópia antiga de um paciente que o MV já deu alta.
+// Nesse caso a situação mais avançada vence e os históricos são unidos.
+function mesclar(antigo, novo) {
+  if (!antigo || (RANK[antigo.status] || 0) <= (RANK[novo.status] || 0)) return novo;
+  const m = { ...novo, status: antigo.status, altaEm: antigo.altaEm, altaOrigem: antigo.altaOrigem, finalizadoEm: antigo.finalizadoEm };
+  const vistos = new Set(), hist = [];
+  for (const h of [...antigo.historico, ...novo.historico]) { const k = h.t + '|' + h.msg; if (!vistos.has(k)) { vistos.add(k); hist.push(h); } }
+  m.historico = hist.sort((a, b) => b.t - a.t);
+  return m;
+}
+
+// ---- MV ----
+const cfgMV = mv.lerConfig();
+const usaMV = cfgMV.ativo || cfgMV.simulacao;
+let estadoMV = { ativo: usaMV, simulacao: cfgMV.simulacao, ultimaSync: null, erro: null, internados: [] };
+
+async function sincronizarMV() {
+  try {
+    const { internados, altas } = await mv.buscar(cfgMV);
+    estadoMV = { ...estadoMV, ultimaSync: Date.now(), erro: null, internados };
+    const porAt = new Map(internados.map(i => [i.atendimento, i]));
+    const altaAt = new Map(altas.map(a => [a.atendimento, a]));
+    let mudou = false;
+    for (const p of pacientes.values()) {
+      if (!p.mv || p.status !== 'internado') continue;
+      const i = porAt.get(p.mv.atendimento), a = altaAt.get(p.mv.atendimento);
+      const antes = mudou; mudou = false;
+      if (a && !i) {
+        p.status = 'alta'; p.altaEm = a.em; p.altaOrigem = 'MV';
+        p.historico.unshift({ t: Date.now(), msg: `Alta registrada no MV em ${fmt(a.em)} — portaria avisada` });
+        mudou = true; console.log(`[MV] Alta: ${p.nome} (armário ${p.armario})`);
+      } else if (i && i.leito && i.leito !== p.leito) {
+        p.historico.unshift({ t: Date.now(), msg: `Leito atualizado pelo MV: ${p.leito} → ${i.leito}` });
+        p.leito = i.leito; mudou = true;
+      }
+      if (mudou) p.atualizado = Date.now();
+      mudou = mudou || antes;
+    }
+    if (mudou) gravar();
+  } catch (e) {
+    estadoMV = { ...estadoMV, erro: e.message };
+    console.error('[MV] Falha na consulta:', e.message);
+  }
+}
+
 const valido = p => p && typeof p === 'object' && typeof p.id === 'string' && p.id.length <= 64 &&
   typeof p.nome === 'string' && Array.isArray(p.itens) && Array.isArray(p.acompanhantes) && Array.isArray(p.historico);
 
@@ -61,12 +111,21 @@ const servidor = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/pacientes')
       return enviar(res, 200, [...pacientes.values()]);
 
+    if (req.method === 'GET' && url.pathname === '/api/mv')
+      return enviar(res, 200, estadoMV);
+
+    if (req.method === 'POST' && url.pathname === '/api/mv/sincronizar') {
+      if (usaMV) await sincronizarMV();
+      return enviar(res, 200, estadoMV);
+    }
+
     const m = url.pathname.match(/^\/api\/pacientes\/([^/]+)$/);
     if (req.method === 'PUT' && m) {
       const id = decodeURIComponent(m[1]), p = await corpo(req);
       if (!valido(p) || p.id !== id) return enviar(res, 400, { erro: 'registro inválido' });
-      pacientes.set(id, p); gravar();
-      return enviar(res, 200, { ok: true });
+      const final = mesclar(pacientes.get(id), p);
+      pacientes.set(id, final); gravar();
+      return enviar(res, 200, { ok: true, paciente: final === p ? undefined : final });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/restaurar') {
@@ -90,7 +149,22 @@ servidor.on('error', e => {
   process.exit(1);
 });
 
-servidor.listen(PORT, HOST, () => {
+if (process.argv.includes('--testar-mv')) {
+  (async () => {
+    if (!usaMV) { console.log('MV desligado: crie o mv.config.json (veja mv.config.exemplo.json).'); process.exit(1); }
+    try {
+      const { internados, altas } = await mv.buscar(cfgMV);
+      console.log(`Conexão OK${cfgMV.simulacao ? ' (simulação)' : ''}. Internados: ${internados.length}. Altas recentes: ${altas.length}.`);
+      console.table(internados.slice(0, 5));
+      process.exit(0);
+    } catch (e) { console.error('Falhou:', e.message); process.exit(1); }
+    finally { await mv.fechar(); }
+  })();
+} else servidor.listen(PORT, HOST, () => {
+  if (usaMV) {
+    console.log(`MV: ${cfgMV.simulacao ? 'SIMULAÇÃO (mv.simulacao.json)' : 'conectando em ' + cfgMV.conexao}, a cada ${cfgMV.intervaloSegundos}s`);
+    sincronizarMV(); setInterval(sincronizarMV, cfgMV.intervaloSegundos * 1000);
+  } else console.log('MV: desligado (sem mv.config.json) — cadastro manual');
   console.log(`Guarda-volumes rodando em http://localhost:${PORT}`);
   console.log(`Dados em ${ARQ} (backup diário em ${BKP})`);
 });

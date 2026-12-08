@@ -1,0 +1,8 @@
+{
+  "ativo": true,
+  "simulacao": false,
+  "usuario": "USUARIO_SOMENTE_LEITURA",
+  "senha": "troque-aqui",
+  "conexao": "IP-DO-SERVIDOR-ORACLE:1521/NOME-DO-SERVICO",
+  "intervaloSegundos": 60
+}

@@ -1,0 +1,106 @@
+// Integração com o banco do MV (Oracle). Só faz SELECT: nunca grava nada no MV.
+// A configuração fica em mv.config.json (copie de mv.config.exemplo.json).
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ARQ_CONFIG = path.join(__dirname, 'mv.config.json');
+
+// Consultas padrão nas tabelas do MV (esquema DBAMV). Confirme com o TI do hospital:
+// cada instalação pode ter nomes ou regras diferentes. Para trocar, defina
+// "consultas.internados" e "consultas.altas" no mv.config.json.
+const PADRAO = {
+  internados: `
+    SELECT a.cd_atendimento AS atendimento,
+           a.cd_paciente    AS prontuario,
+           p.nm_paciente    AS nome,
+           l.ds_resumo      AS leito,
+           u.ds_unid_int    AS unidade,
+           a.dt_atendimento AS dt_internacao
+      FROM dbamv.atendime a
+      JOIN dbamv.paciente p ON p.cd_paciente = a.cd_paciente
+      LEFT JOIN dbamv.leito l ON l.cd_leito = a.cd_leito
+      LEFT JOIN dbamv.unid_int u ON u.cd_unid_int = l.cd_unid_int
+     WHERE a.tp_atendimento = 'I'
+       AND a.dt_alta IS NULL`,
+  altas: `
+    SELECT a.cd_atendimento AS atendimento,
+           a.dt_alta        AS dt_alta,
+           a.hr_alta        AS hr_alta
+      FROM dbamv.atendime a
+     WHERE a.tp_atendimento = 'I'
+       AND a.dt_alta >= TRUNC(SYSDATE) - 3`,
+};
+
+function lerConfig() {
+  let c = {};
+  if (fs.existsSync(ARQ_CONFIG)) c = JSON.parse(fs.readFileSync(ARQ_CONFIG, 'utf8'));
+  const e = process.env;
+  const cfg = {
+    ativo: e.MV_ATIVO ? e.MV_ATIVO === '1' : fs.existsSync(ARQ_CONFIG) && c.ativo !== false,
+    simulacao: e.MV_SIMULACAO === '1' || c.simulacao === true,
+    usuario: e.MV_USUARIO || c.usuario,
+    senha: e.MV_SENHA || c.senha,
+    conexao: e.MV_CONEXAO || c.conexao, // ex.: 10.0.0.5:1521/PRD
+    clienteOracle: e.MV_CLIENTE_ORACLE || c.clienteOracle, // só para Oracle 11g (modo thick)
+    intervaloSegundos: Math.max(20, Number(e.MV_INTERVALO || c.intervaloSegundos) || 60),
+    consultas: { ...PADRAO, ...(c.consultas || {}) },
+  };
+  return cfg;
+}
+
+const txt = v => (v === null || v === undefined ? '' : String(v).trim());
+const data = v => (v instanceof Date && !isNaN(v) ? v.getTime() : null);
+
+// Junta DT_ALTA (dia) com HR_ALTA (hora), como o MV costuma guardar.
+function momentoAlta(r) {
+  const d = r.DT_ALTA, h = r.HR_ALTA;
+  if (d instanceof Date && h instanceof Date)
+    return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h.getHours(), h.getMinutes()).getTime();
+  return data(h) || data(d) || Date.now();
+}
+
+function normalizar(internados, altas) {
+  return {
+    internados: internados.map(r => ({
+      atendimento: txt(r.ATENDIMENTO),
+      prontuario: txt(r.PRONTUARIO),
+      nome: txt(r.NOME),
+      leito: [txt(r.UNIDADE), txt(r.LEITO)].filter(Boolean).join(' · '),
+      internacao: data(r.DT_INTERNACAO),
+    })).filter(i => i.atendimento && i.nome),
+    altas: altas.map(r => ({ atendimento: txt(r.ATENDIMENTO), em: momentoAlta(r) })).filter(a => a.atendimento),
+  };
+}
+
+let oracledb = null, pool = null;
+
+async function buscar(cfg) {
+  if (cfg.simulacao) {
+    // Modo de teste sem MV: lê mv.simulacao.json. Para simular uma alta, preencha DT_ALTA de um paciente.
+    const lista = JSON.parse(fs.readFileSync(path.join(__dirname, 'mv.simulacao.json'), 'utf8'));
+    const conv = r => ({ ...r, DT_ALTA: r.DT_ALTA ? new Date(r.DT_ALTA) : null, DT_INTERNACAO: r.DT_INTERNACAO ? new Date(r.DT_INTERNACAO) : null });
+    const todos = lista.map(conv);
+    return normalizar(todos.filter(r => !r.DT_ALTA), todos.filter(r => r.DT_ALTA));
+  }
+  if (!cfg.usuario || !cfg.senha || !cfg.conexao) throw new Error('mv.config.json sem usuario, senha ou conexao');
+  if (!oracledb) {
+    try { oracledb = require('oracledb'); } catch (e) { throw new Error('driver Oracle não instalado: rode "npm install" na pasta do sistema'); }
+    if (cfg.clienteOracle) oracledb.initOracleClient({ libDir: cfg.clienteOracle });
+    oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
+  }
+  if (!pool) pool = await oracledb.createPool({ user: cfg.usuario, password: cfg.senha, connectString: cfg.conexao, poolMin: 0, poolMax: 2, poolTimeout: 120 });
+  const con = await pool.getConnection();
+  try {
+    con.callTimeout = 30000;
+    const i = await con.execute(cfg.consultas.internados, [], { maxRows: 5000 });
+    const a = await con.execute(cfg.consultas.altas, [], { maxRows: 5000 });
+    return normalizar(i.rows, a.rows);
+  } finally {
+    await con.close();
+  }
+}
+
+async function fechar() { if (pool) { try { await pool.close(0); } catch (e) {} pool = null; } }
+
+module.exports = { lerConfig, buscar, fechar };

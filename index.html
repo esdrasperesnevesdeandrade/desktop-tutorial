@@ -85,6 +85,10 @@ dialog::backdrop{background:#0b1a1c99}
 .stats .hot b{color:#ffcfb8}
 kbd{font:inherit;font-size:12px;border:1px solid #ffffff66;border-radius:4px;padding:0 5px;margin-left:6px;opacity:.8}
 #print{display:none}
+.mvl{display:grid;gap:6px;margin-top:12px;max-height:55dvh;overflow:auto}
+.mvi{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;font-weight:400;padding:10px 12px;min-height:56px}
+.mvi:hover{border-color:var(--teal);background:var(--tealbg)}.mvi b{display:block}.mvi span{font-size:13px;color:var(--mut)}
+.mvi em{font-style:normal;font-size:13px;font-weight:600;color:var(--teal);white-space:nowrap}
 @media print{body>*:not(#print){display:none!important}dialog{display:none!important}#print{display:block;color:#000;font:13px/1.5 system-ui,sans-serif}#print h1{font-size:22px}#print td,#print th{border-bottom:1px solid #999}.ass{margin-top:60px;display:grid;grid-template-columns:1fr 1fr;gap:40px}.ass div{border-top:1px solid #000;padding-top:4px;text-align:center}}
 @media(max-width:600px){.add{grid-template-columns:1fr 70px}.add input[name=desc]{grid-column:1/-1;order:-1}.door{min-height:160px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.num{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.door{transition:none}.door:hover{transform:none}}
@@ -126,6 +130,9 @@ kbd{font:inherit;font-size:12px;border:1px solid #ffffff66;border-radius:4px;pad
   <div class="row"><button class="pri" value="ok" id="askOk">Salvar</button><button value="cancel" formnovalidate>Cancelar</button></div></div>
 </form></dialog>
 
+<dialog id="mvDlg"><div class="dh"><div><h2 style="margin:0">Pacientes internados no MV</h2><div class="small" id="mvSub"></div></div><button class="sm" id="mvClose">Fechar</button></div>
+<div class="db"><input id="mvBusca" type="search" placeholder="Buscar por nome, leito, atendimento ou prontuário" aria-label="Buscar no MV" autocomplete="off"><div class="mvl" id="mvLista"></div>
+<div class="row"><button id="mvManual">Cadastrar sem o MV</button><button id="mvSync">Atualizar lista do MV</button></div></div></dialog>
 <div id="toast" role="status"></div>
 <div id="print"></div>
 
@@ -138,7 +145,7 @@ const rel=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?`
 const fmt=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const LS='guardavolumes.pacientes.v1',LB='guardavolumes.ultimoBackup';
-let state=new Map(), api=false, openId=null, filtro='';
+let state=new Map(), api=false, mvInfo=null, nPend=-1, openId=null, filtro='';
 const chains={};
 
 try{const c=JSON.parse(localStorage.getItem(LS)||'[]');for(const p of c)state.set(p.id,p)}catch(e){}
@@ -149,7 +156,7 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 function save(p,msg){
   if(msg)p.historico.unshift({t:Date.now(),msg});
   p.atualizado=Date.now();state.set(p.id,p);persistLocal();render();
-  if(api){const body=JSON.stringify(p);chains[p.id]=(chains[p.id]||Promise.resolve()).then(()=>fetch('api/pacientes/'+encodeURIComponent(p.id),{method:'PUT',headers:{'Content-Type':'application/json'},body})).then(x=>{if(!x.ok)throw 0;setSync()}).catch(()=>{setSync('Servidor não respondeu — salvo só neste navegador',1);toast('Não foi possível gravar no servidor. O registro ficou salvo neste navegador.')})}
+  if(api){const body=JSON.stringify(p);chains[p.id]=(chains[p.id]||Promise.resolve()).then(()=>fetch('api/pacientes/'+encodeURIComponent(p.id),{method:'PUT',headers:{'Content-Type':'application/json'},body})).then(async x=>{if(!x.ok)throw 0;const j=await x.json();if(j.paciente){state.set(j.paciente.id,j.paciente);persistLocal();render();toast('Este paciente recebeu alta no MV enquanto a ficha estava aberta.')}setSync()}).catch(()=>{setSync('Servidor não respondeu — salvo só neste navegador',1);toast('Não foi possível gravar no servidor. O registro ficou salvo neste navegador.')})}
 }
 const get=id=>clone(state.get(id));
 
@@ -177,14 +184,19 @@ function avisos(){
 function setSync(msg,bad){
   const sy=$('#sync');let lb=0;try{lb=+localStorage.getItem(LB)||0}catch(e){}
   if(msg){sy.textContent=msg;sy.classList.toggle('old',!!bad);return}
-  if(api){sy.textContent='Gravado no servidor local · backup automático diário';sy.classList.remove('old');return}
+  if(api){let t='Gravado no servidor local',bad=false;
+    if(mvInfo&&mvInfo.ativo){if(mvInfo.erro){t+=' · MV com erro: '+mvInfo.erro;bad=true}else if(mvInfo.ultimaSync)t+=` · MV${mvInfo.simulacao?' (simulação)':''} atualizado ${rel(mvInfo.ultimaSync)}`;else t+=' · conectando ao MV…'}
+    sy.textContent=t;sy.classList.toggle('old',bad);return}
   sy.textContent='Salvo só neste navegador · '+(lb?'último backup '+rel(lb):'nenhum backup ainda');sy.classList.toggle('old',state.size>0&&Date.now()-lb>864e5);
 }
+function bip(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.15,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.5);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.5)}catch(e){}}
 function render(){
   const al=avisos(),at=[...state.values()].filter(p=>p.status!=='finalizado');
   const itens=at.reduce((n,p)=>n+guardados(p).reduce((k,i)=>k+(+i.qtd||1),0),0);
   $('#stats').innerHTML=`<div><b>${at.length}</b>armários em uso</div><div class="${al.length?'hot':''}"><b>${al.length}</b>pendências</div><div><b>${itens}</b>pertences guardados</div><div><b>${at.filter(p=>p.status==='alta').length}</b>altas aguardando</div>`;
   setSync();
+  document.title=(al.length?`(${al.length}) `:'')+'Guarda-volumes da portaria';
+  if(nPend>=0&&al.length>nPend){bip();toast('Nova pendência para a portaria.')}nPend=al.length;
   $('#alertas').innerHTML=al.length?`<div class="wrap"><h2>Pendências da portaria (${al.length})</h2>${al.map(a=>`<div class="al ${a.cls}"><div><b>${esc(a.t)}</b><span>${esc(a.s)}</span></div><button class="sm pri" data-open="${esc(a.p.id)}">Abrir ficha</button></div>`).join('')}</div>`:'';
   const q=filtro.toLowerCase();
   const ativos=[...state.values()].filter(p=>p.status!=='finalizado').filter(p=>!q||[p.nome,p.leito,p.armario,...p.acompanhantes.map(a=>a.nome)].join(' ').toLowerCase().includes(q))
@@ -202,7 +214,7 @@ function renderFicha(){
   const p=state.get(openId);if(!p){$('#ficha').close();return}
   const s=situacao(p),ac=acompAtual(p),fin=p.status==='finalizado';
   $('#fT').textContent=`Armário ${p.armario} — ${p.nome}`;
-  $('#fS').innerHTML=`Leito ${esc(p.leito)} · entrada ${fmt(p.entrada)} · ${p.status==='internado'?'<span class="pill">Internado</span>':fin?'<span class="pill off">Armário liberado</span>':'<span class="pill alta">Alta '+fmt(p.altaEm)+'</span>'}`;
+  $('#fS').innerHTML=`${p.mv?'Atendimento MV '+esc(p.mv.atendimento)+' · prontuário '+esc(p.mv.prontuario)+'<br>':''}Leito ${esc(p.leito)} · entrada ${fmt(p.entrada)} · ${p.status==='internado'?'<span class="pill">Internado</span>':fin?'<span class="pill off">Armário liberado</span>':'<span class="pill alta">Alta '+fmt(p.altaEm)+'</span>'}`;
   const donos=['paciente',...p.acompanhantes.map(a=>a.id)];
   const grupos=donos.map(d=>{
     const a=p.acompanhantes.find(x=>x.id===d),its=p.itens.filter(i=>i.dono===d),pend=guardados(p,d).length;
@@ -237,13 +249,31 @@ function ask(title,fields,ok='Salvar',note=''){
 const armOcupado=(arm,excl)=>[...state.values()].some(p=>p.status!=='finalizado'&&p.id!==excl&&String(p.armario).toLowerCase()===String(arm).toLowerCase());
 
 /* ---- ações ---- */
-async function novoPaciente(){
+function novoPaciente(){
+  if(mvInfo&&mvInfo.ativo){$('#mvBusca').value='';listaMV();$('#mvDlg').showModal();$('#mvBusca').focus()}else novoManual();
+}
+function listaMV(){
+  const q=$('#mvBusca').value.toLowerCase().trim(),usados=new Set([...state.values()].filter(p=>p.status!=='finalizado'&&p.mv).map(p=>p.mv.atendimento));
+  const l=(mvInfo.internados||[]).filter(i=>!q||[i.nome,i.leito,i.atendimento,i.prontuario].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  $('#mvSub').textContent=mvInfo.erro?'Erro ao ler o MV: '+mvInfo.erro:`${(mvInfo.internados||[]).length} internados · atualizado ${mvInfo.ultimaSync?rel(mvInfo.ultimaSync):'—'}`;
+  $('#mvLista').innerHTML=l.length?l.slice(0,200).map(i=>`<button class="mvi" data-at="${esc(i.atendimento)}" ${usados.has(i.atendimento)?'disabled':''}><div><b>${esc(i.nome)}</b><span>${esc(i.leito||'sem leito')} · atend. ${esc(i.atendimento)} · pront. ${esc(i.prontuario)}</span></div><em>${usados.has(i.atendimento)?'Já tem armário':'Escolher'}</em></button>`).join(''):'<p class="small">Nenhum internado encontrado.</p>';
+}
+async function deMV(at){
+  const i=(mvInfo.internados||[]).find(x=>x.atendimento===at);if(!i)return;
+  const r=await ask('Abrir armário',[{name:'armario',label:'Número do armário',req:1},{name:'acomp',label:'Acompanhante (opcional)'},{name:'parentesco',label:'Parentesco do acompanhante'},{name:'documento',label:'Documento do acompanhante'}],'Registrar entrada',`${i.nome} · ${i.leito||'sem leito'} · atendimento ${i.atendimento}`);
+  if(!r)return;criar({nome:i.nome,leito:i.leito||'—',...r},{atendimento:i.atendimento,prontuario:i.prontuario});
+}
+async function novoManual(){
   const r=await ask('Novo paciente',[{name:'nome',label:'Nome do paciente',req:1},{name:'leito',label:'Leito / quarto',req:1},{name:'armario',label:'Número do armário',req:1},{name:'acomp',label:'Acompanhante (opcional)'},{name:'parentesco',label:'Parentesco do acompanhante'},{name:'documento',label:'Documento do acompanhante'}],'Registrar entrada');
-  if(!r)return;
+  if(r)criar(r,null);
+}
+function criar(r,mvRef){
   if(armOcupado(r.armario))return toast(`O armário ${r.armario} já está em uso.`);
+  if($('#mvDlg').open)$('#mvDlg').close();
   const t=Date.now(),p={id:uid(),nome:r.nome,leito:r.leito,armario:r.armario,status:'internado',entrada:t,acompanhantes:[],itens:[],historico:[]};
+  if(mvRef)p.mv=mvRef;
   if(r.acomp)p.acompanhantes.push({id:uid(),nome:r.acomp,parentesco:r.parentesco,documento:r.documento,ativo:true,entrada:t});
-  save(p,`Entrada do paciente, armário ${r.armario}${r.acomp?', acompanhante '+r.acomp:''}`);
+  save(p,`Entrada do paciente${mvRef?' (MV, atendimento '+mvRef.atendimento+')':''}, armário ${r.armario}${r.acomp?', acompanhante '+r.acomp:''}`);
   abrir(p.id);
 }
 function abrir(id){openId=id;renderFicha();if(!$('#ficha').open)$('#ficha').showModal()}
@@ -262,7 +292,7 @@ function saidaAcomp(){
 }
 async function alta(){
   const p=get(openId),n=guardados(p).length;
-  const r=await ask('Registrar alta',[{name:'obs',label:'Observação (opcional)'}],'Registrar alta',`Paciente ${p.nome}, armário ${p.armario}. ${n?`Há ${n} pertence(s) guardado(s): a portaria será avisada para entregá-los.`:'Não há pertences guardados.'}`);
+  const r=await ask('Registrar alta',[{name:'obs',label:'Observação (opcional)'}],'Registrar alta',`${p.mv?'Normalmente a alta chega sozinha pelo MV; use isto só se ela não aparecer. ':''}Paciente ${p.nome}, armário ${p.armario}. ${n?`Há ${n} pertence(s) guardado(s): a portaria será avisada para entregá-los.`:'Não há pertences guardados.'}`);
   if(!r)return;p.status='alta';p.altaEm=Date.now();save(p,'Alta do paciente'+(r.obs?' — '+r.obs:''));
 }
 async function entregar(ids){
@@ -340,11 +370,21 @@ async function carregar(){
   try{const x=await fetch('api/pacientes',{cache:'no-store'});if(!x.ok)throw 0;const lista=await x.json();
     if(!api&&!lista.length&&state.size){api=true;for(const p of state.values())save(clone(p));return}
     api=true;
+    try{const m=await fetch('api/mv',{cache:'no-store'});if(m.ok)mvInfo=await m.json()}catch(e){}
+    const ae=document.activeElement;
+    if($('#ask').open||($('#ficha').contains(ae)&&ae.value))return setSync();
+    if(!carregar.ok){carregar.ok=1;nPend=-1}
     state=new Map(lista.map(p=>[p.id,p]));persistLocal();render();
+    if($('#mvDlg').open&&mvInfo)listaMV();
   }catch(e){if(api)setSync('Servidor não respondeu — salvo só neste navegador',1)}
 }
 if(location.protocol.startsWith('http'))carregar();
-setInterval(()=>{if(api&&!document.querySelector('dialog[open]'))carregar();else if(!document.querySelector('dialog[open]'))render()},20000);
+setInterval(()=>{if(api)carregar();else if(!document.querySelector('dialog[open]'))render()},15000);
+$('#mvBusca').addEventListener('input',listaMV);
+$('#mvClose').addEventListener('click',()=>$('#mvDlg').close());
+$('#mvManual').addEventListener('click',()=>{$('#mvDlg').close();novoManual()});
+$('#mvSync').addEventListener('click',async()=>{try{const x=await fetch('api/mv/sincronizar',{method:'POST'});if(x.ok)mvInfo=await x.json()}catch(e){}listaMV();carregar()});
+$('#mvLista').addEventListener('click',e=>{const b=e.target.closest('[data-at]');if(b&&!b.disabled)deMV(b.dataset.at)});
 
 render();
 
