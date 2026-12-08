@@ -116,7 +116,17 @@ export async function oraclePatients() {
       doctor: str(r.NM_PRESTADOR) || undefined,
       status: 'internado',
     }));
-    return { success: true, count: patients.length, patients };
+    // Remove linhas repetidas do mesmo atendimento (ex.: leitos com nome igual em
+    // unidades diferentes podem multiplicar linhas). Mantém uma linha por atendimento,
+    // preferindo a que tem unidade preenchida.
+    const porAtendimento = new Map();
+    for (const p of patients) {
+      const k = p.code || `${p.name}|${p.room}|${p.unit}`;
+      const atual = porAtendimento.get(k);
+      if (!atual || (atual.unit === 'SEM UNIDADE' && p.unit !== 'SEM UNIDADE')) porAtendimento.set(k, p);
+    }
+    const unicos = [...porAtendimento.values()];
+    return { success: true, count: unicos.length, patients: unicos };
   });
 }
 
@@ -275,6 +285,22 @@ export async function syncPatients() {
     const mvPatients = allMv.filter(p => isActiveUnit(p.unit));
     const inactiveCodes = new Set(allMv.filter(p => !isActiveUnit(p.unit)).map(p => p.code));
 
+    // Autocura: remove pacientes locais repetidos com o mesmo atendimento (código),
+    // mantendo o registro mais recente — resolve duplicados vindos de sincronizações antigas.
+    let deduped = 0;
+    {
+      const porCodigo = {};
+      for (const p of db.list('Patient')) {
+        if (!p.code) continue;
+        (porCodigo[p.code] ||= []).push(p);
+      }
+      for (const lista of Object.values(porCodigo)) {
+        if (lista.length < 2) continue;
+        lista.sort((a, b) => new Date(b.updated_date) - new Date(a.updated_date));
+        for (const extra of lista.slice(1)) { db.remove('Patient', extra.id); deduped++; }
+      }
+    }
+
     const localPatients = db.list('Patient');
     let created = 0, updated = 0, errors = 0, discharged = 0, hidden = 0;
 
@@ -315,7 +341,7 @@ export async function syncPatients() {
     if (comp?.success) companionsChanged = applyCompanions(comp.companions);
     else if (comp) { companionsNote = `Acompanhantes: ${comp.error}`; errors++; }
 
-    const summary = { total_oracle: mvPatients.length, total_mv: allMv.length, hidden_inactive: hidden, created, updated, discharged, errors, companions_changed: companionsChanged };
+    const summary = { total_oracle: mvPatients.length, total_mv: allMv.length, hidden_inactive: hidden, deduplicados: deduped, created, updated, discharged, errors, companions_changed: companionsChanged };
     db.create('SyncHistory', {
       ...summary,
       status: errors > 0 ? 'partial' : 'success',
