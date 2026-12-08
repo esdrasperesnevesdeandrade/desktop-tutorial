@@ -185,7 +185,8 @@ function setSync(msg,bad){
   const sy=$('#sync');let lb=0;try{lb=+localStorage.getItem(LB)||0}catch(e){}
   if(msg){sy.textContent=msg;sy.classList.toggle('old',!!bad);return}
   if(api){let t='Gravado no servidor local',bad=false;
-    if(mvInfo&&mvInfo.ativo){if(mvInfo.erro){t+=' · MV com erro: '+mvInfo.erro;bad=true}else if(mvInfo.ultimaSync)t+=` · MV${mvInfo.simulacao?' (simulação)':''} atualizado ${rel(mvInfo.ultimaSync)}`;else t+=' · conectando ao MV…'}
+    if(mvInfo&&!mvInfo.ativo&&mvInfo.erro){t+=' · MV desligado: '+mvInfo.erro;bad=true}
+    else if(mvInfo&&mvInfo.ativo){if(mvInfo.erro){t+=' · MV com erro: '+mvInfo.erro;bad=true}else if(mvInfo.ultimaSync)t+=` · MV${mvInfo.simulacao?' (simulação)':''} atualizado ${rel(mvInfo.ultimaSync)}`;else t+=' · conectando ao MV…'}
     sy.textContent=t;sy.classList.toggle('old',bad);return}
   sy.textContent='Salvo só neste navegador · '+(lb?'último backup '+rel(lb):'nenhum backup ainda');sy.classList.toggle('old',state.size>0&&Date.now()-lb>864e5);
 }

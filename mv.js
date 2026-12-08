@@ -33,11 +33,19 @@ const PADRAO = {
 };
 
 function lerConfig() {
-  let c = {};
-  if (fs.existsSync(ARQ_CONFIG)) c = JSON.parse(fs.readFileSync(ARQ_CONFIG, 'utf8'));
+  let c = {}, erroConfig = null;
+  if (fs.existsSync(ARQ_CONFIG)) {
+    try { c = JSON.parse(fs.readFileSync(ARQ_CONFIG, 'utf8').replace(/^\uFEFF/, '')); }
+    catch (e) { erroConfig = 'o arquivo mv.config.json tem erro de digitação (confira aspas e vírgulas; no caminho do clienteOracle use \\\\ ou /): ' + e.message; }
+  } else if (fs.existsSync(ARQ_CONFIG + '.txt')) {
+    erroConfig = 'o arquivo foi salvo como "mv.config.json.txt". Renomeie para "mv.config.json" (no Explorer, ative Exibir > Extensões de nomes de arquivos).';
+  } else {
+    erroConfig = 'não existe o arquivo mv.config.json na pasta do sistema. Copie o mv.config.exemplo.json com esse nome e preencha usuário, senha e conexão.';
+  }
   const e = process.env;
   const cfg = {
-    ativo: e.MV_ATIVO ? e.MV_ATIVO === '1' : fs.existsSync(ARQ_CONFIG) && c.ativo !== false,
+    ativo: e.MV_ATIVO ? e.MV_ATIVO === '1' : (fs.existsSync(ARQ_CONFIG) || fs.existsSync(ARQ_CONFIG + '.txt')) && c.ativo !== false,
+    erroConfig,
     simulacao: e.MV_SIMULACAO === '1' || c.simulacao === true,
     usuario: e.MV_USUARIO || c.usuario,
     senha: e.MV_SENHA || c.senha,
@@ -101,6 +109,25 @@ async function buscar(cfg) {
   }
 }
 
+// Traduz os erros mais comuns do Oracle para o que fazer.
+function explicar(e) {
+  const m = String((e && e.message) || e);
+  const regras = [
+    [/ORA-01017/, 'usuário ou senha do MV incorretos.'],
+    [/ORA-28000/, 'o usuário do MV está bloqueado. Peça ao TI para desbloquear.'],
+    [/ORA-28001/, 'a senha do usuário do MV expirou. Peça ao TI para trocar.'],
+    [/NJS-138|NJS-116|unsupported.*version|not supported by node-oracledb in Thin mode/i, 'o Oracle do MV é antigo (11g ou anterior). Instale o Oracle Instant Client e informe a pasta em "clienteOracle" no mv.config.json.'],
+    [/ORA-12514|NJS-518|service.*not registered/i, 'o nome do serviço na "conexao" está errado (a parte depois da barra, ex.: IP:1521/PRD). Confirme com o TI.'],
+    [/ORA-12505|SID/i, 'o banco usa SID em vez de nome de serviço. Use na "conexao": (DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=IP)(PORT=1521))(CONNECT_DATA=(SID=NOME)))'],
+    [/ORA-12541|ORA-12543|NJS-503|NJS-500|ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|NJS-510|timed out/i, 'não consegui chegar no servidor do banco. Confira o IP e a porta na "conexao" e se este computador está na rede do hospital (firewall/VPN).'],
+    [/ORA-00942/, 'a tabela não existe ou o usuário não tem permissão de leitura nela. Peça ao TI: GRANT SELECT nas tabelas DBAMV.ATENDIME, PACIENTE, LEITO e UNID_INT.'],
+    [/ORA-00904/, 'uma coluna da consulta não existe neste MV. Peça ao TI os nomes corretos e ajuste "consultas" no mv.config.json.'],
+    [/driver Oracle não instalado/, 'o driver do Oracle não está instalado. Rode "npm install" na pasta do sistema (o iniciar.bat faz isso).'],
+  ];
+  for (const [re, txt] of regras) if (re.test(m)) return txt + ' [' + m.split('\n')[0].slice(0, 160) + ']';
+  return m.split('\n')[0].slice(0, 300);
+}
+
 async function fechar() { if (pool) { try { await pool.close(0); } catch (e) {} pool = null; } }
 
-module.exports = { lerConfig, buscar, fechar };
+module.exports = { lerConfig, buscar, fechar, explicar };

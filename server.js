@@ -54,10 +54,11 @@ function mesclar(antigo, novo) {
 // ---- MV ----
 const cfgMV = mv.lerConfig();
 const usaMV = cfgMV.ativo || cfgMV.simulacao;
-let estadoMV = { ativo: usaMV, simulacao: cfgMV.simulacao, ultimaSync: null, erro: null, internados: [] };
+let estadoMV = { ativo: usaMV, simulacao: cfgMV.simulacao, ultimaSync: null, erro: usaMV ? null : cfgMV.erroConfig, internados: [] };
 
 async function sincronizarMV() {
   try {
+    if (cfgMV.erroConfig && !cfgMV.simulacao) throw new Error(cfgMV.erroConfig);
     const { internados, altas } = await mv.buscar(cfgMV);
     estadoMV = { ...estadoMV, ultimaSync: Date.now(), erro: null, internados };
     const porAt = new Map(internados.map(i => [i.atendimento, i]));
@@ -80,8 +81,8 @@ async function sincronizarMV() {
     }
     if (mudou) gravar();
   } catch (e) {
-    estadoMV = { ...estadoMV, erro: e.message };
-    console.error('[MV] Falha na consulta:', e.message);
+    estadoMV = { ...estadoMV, erro: mv.explicar(e) };
+    console.error('[MV] Falhou:', estadoMV.erro);
   }
 }
 
@@ -151,20 +152,26 @@ servidor.on('error', e => {
 
 if (process.argv.includes('--testar-mv')) {
   (async () => {
-    if (!usaMV) { console.log('MV desligado: crie o mv.config.json (veja mv.config.exemplo.json).'); process.exit(1); }
+    console.log('Pasta do sistema:', __dirname);
+    console.log('Node', process.version);
+    if (!cfgMV.simulacao) {
+      if (cfgMV.erroConfig) { console.log('\nPROBLEMA: ' + cfgMV.erroConfig); process.exit(1); }
+      console.log('Conexão configurada:', cfgMV.conexao || '(vazia)', '| usuário:', cfgMV.usuario || '(vazio)', '| senha:', cfgMV.senha ? 'preenchida' : '(vazia)');
+    }
     try {
       const { internados, altas } = await mv.buscar(cfgMV);
-      console.log(`Conexão OK${cfgMV.simulacao ? ' (simulação)' : ''}. Internados: ${internados.length}. Altas recentes: ${altas.length}.`);
-      console.table(internados.slice(0, 5));
+      console.log(`\nConexão OK${cfgMV.simulacao ? ' (simulação)' : ''}. Internados: ${internados.length}. Altas recentes: ${altas.length}.`);
+      if (!internados.length) console.log('A conexão funcionou, mas a consulta não trouxe internados. Peça ao TI para conferir a consulta em mv.js (tipo de atendimento, tabelas) e ajuste "consultas" no mv.config.json.');
+      else console.table(internados.slice(0, 5).map(i => ({ atendimento: i.atendimento, nome: i.nome, leito: i.leito })));
       process.exit(0);
-    } catch (e) { console.error('Falhou:', e.message); process.exit(1); }
+    } catch (e) { console.error('\nPROBLEMA: ' + mv.explicar(e)); process.exit(1); }
     finally { await mv.fechar(); }
   })();
 } else servidor.listen(PORT, HOST, () => {
   if (usaMV) {
     console.log(`MV: ${cfgMV.simulacao ? 'SIMULAÇÃO (mv.simulacao.json)' : 'conectando em ' + cfgMV.conexao}, a cada ${cfgMV.intervaloSegundos}s`);
     sincronizarMV(); setInterval(sincronizarMV, cfgMV.intervaloSegundos * 1000);
-  } else console.log('MV: desligado (sem mv.config.json) — cadastro manual');
+  } else console.log('MV: desligado — ' + cfgMV.erroConfig);
   console.log(`Guarda-volumes rodando em http://localhost:${PORT}`);
   console.log(`Dados em ${ARQ} (backup diário em ${BKP})`);
 });
