@@ -58,7 +58,7 @@ O sistema lê do banco do MV (Oracle) **só com SELECT** — nunca grava nada no
 ### Configurar
 
 1. Peça ao TI um **usuário Oracle só de leitura** com acesso a `DBAMV.ATENDIME`,
-   `DBAMV.PACIENTE`, `DBAMV.LEITO` e `DBAMV.UNID_INT`, e o endereço do banco.
+   `DBAMV.PACIENTE`, `DBAMV.LEITO`, `DBAMV.UNID_INT` e `DBAMV.VDIC_MOVIMENTA_VISITA_ACOM`, e o endereço do banco.
 2. Entre como administrador, abra **Administração > Conexão com o MV**, preencha usuário,
    senha e conexão (formato `IP:1521/SERVICO`) e clique em **Testar e salvar**.
    A tela salva o `mv.config.json` (que não vai para o Git) e mostra quantos internados achou.
@@ -76,14 +76,14 @@ Oracle 11g ou mais antigo: instale o Oracle Instant Client e informe a pasta em
 
 ### Acompanhantes do MV
 
-Cada instalação do MV guarda os acompanhantes numa tabela diferente, então essa consulta
-começa vazia. Em **Administração > Conexão com o MV > Consultas ao MV (para o TI)**:
+Vêm da view `DBAMV.VDIC_MOVIMENTA_VISITA_ACOM` (entrada e saída de acompanhantes na recepção).
+A consulta está em [`sql/acompanhantes.sql`](sql/acompanhantes.sql) e já é o padrão: o usuário do
+banco só precisa de leitura nessa view. Ela traz os acompanhantes **sem saída registrada**
+(`VISITANTE_ACOMPANHANTE = 'A'`) de pacientes internados sem alta.
 
-1. Clique em **Procurar tabelas de acompanhante no MV** (lista tabelas com ACOMP ou VISIT no nome).
-2. Com o TI, escreva a consulta trazendo as colunas `ATENDIMENTO` e `NOME` e, se houver,
-   `DOCUMENTO`, `PARENTESCO`, `DT_ENTRADA`, `DT_SAIDA` — só dos acompanhantes atuais, ou com
-   `DT_SAIDA` preenchida para quem já saiu.
-3. **Testar e salvar** mostra quantos acompanhantes vieram.
+Para mudar, edite em **Administração > Conexão com o MV > Consultas ao MV (para o TI)**
+(em branco volta ao padrão). Se a consulta de acompanhantes falhar, internados e altas continuam
+funcionando e o erro aparece na ficha e no "Testar e salvar".
 
 ### Testar sem o MV (simulação)
 

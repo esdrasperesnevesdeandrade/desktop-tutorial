@@ -186,7 +186,7 @@ details.exc{margin-top:22px;border:1px dashed var(--line);border-radius:8px;padd
 </div>
 <p class="small" id="cfgAcInfo"></p>
 <details id="cfgQ" style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Consultas ao MV (para o TI)</summary>
-<div class="fields"><p class="small" style="margin:0">Acompanhantes: a consulta deve trazer as colunas ATENDIMENTO e NOME e, se houver, DOCUMENTO, PARENTESCO, DT_ENTRADA e DT_SAIDA. Cada MV guarda isso numa tabela diferente; use o botão abaixo para procurar. Deixe internados ou altas em branco para voltar ao padrão.</p>
+<div class="fields"><p class="small" style="margin:0">Acompanhantes: a consulta deve trazer as colunas ATENDIMENTO e NOME e, se houver, DOCUMENTO, PARENTESCO, DT_ENTRADA e DT_SAIDA. O padrão lê a view DBAMV.VDIC_MOVIMENTA_VISITA_ACOM. Deixe qualquer campo em branco para voltar ao padrão.</p>
 <label>Acompanhantes<textarea name="qAcomp" rows="7" placeholder="SELECT x.cd_atendimento AS atendimento, x.nm_acompanhante AS nome, ... FROM dbamv.TABELA x WHERE ..."></textarea></label>
 <div><button type="button" id="cfgProcurar">Procurar tabelas de acompanhante no MV</button><div id="cfgProcRes" class="small" style="margin-top:8px"></div></div>
 <label>Internados<textarea name="qInternados" rows="7"></textarea></label>
@@ -305,7 +305,7 @@ function renderFicha(){
     return `<div class="grp ${warn?'warn':''}"><div class="gh"><div>${head}</div>${pend?`<button class="sm" data-entregar-tudo="${esc(d)}">Entregar tudo (${pend})</button>`:''}</div>
       ${its.length?its.map(i=>`<div class="it ${i.status==='entregue'?'done':''}"><div>${i.status==='entregue'?'<s>':''}${esc(i.qtd)}× ${esc(i.desc)}${i.status==='entregue'?'</s>':''}<div class="small">Guardado ${fmt(i.em)}${i.status==='entregue'?` · entregue a ${esc(i.entregueA)} em ${fmt(i.entregueEm)}`:''}</div></div>${i.status==='guardado'?`<button class="sm" data-entregar="${esc(i.id)}">Entregar</button>`:'<span class="pill off">Entregue</span>'}</div>`).join(''):'<div class="small" style="padding-top:6px">Nenhum pertence guardado.</div>'}</div>`}).join('');
   const ab=sinaisAbertos(p);
-  const notaAc=!p.mv?'':mvInfo&&mvInfo.temAcompanhantes?'Os acompanhantes vêm do MV. A troca é feita na recepção; aqui a portaria só é avisada.':'A leitura de acompanhantes do MV ainda não foi configurada (Administração > Conexão com o MV).';
+  const notaAc=!p.mv?'':mvInfo&&mvInfo.temAcompanhantes?'Os acompanhantes vêm do MV. A troca é feita na recepção; aqui a portaria só é avisada.':mvInfo&&mvInfo.erroAcompanhantes?'Não foi possível ler os acompanhantes do MV: '+mvInfo.erroAcompanhantes:'A leitura de acompanhantes do MV ainda não foi configurada (Administração > Conexão com o MV).';
   $('#fB').innerHTML=`
     ${ab.map(x=>`<div class="sinal"><div><b>${TIPO[x.tipo]}</b><div class="small">${x.saiu.length?'Saiu: '+esc(x.saiu.join(', '))+' · ':''}${x.entrou.length?'Entrou: '+esc(x.entrou.join(', '))+' · ':''}${fmt(x.t)}${x.comPertences.length?' · <b>'+esc(x.comPertences.join(', '))+' deixou pertences</b>':''}</div></div><button class="sm pri" data-ciente="${esc(p.id)}" data-sid="${esc(x.id)}">Ciente</button></div>`).join('')}
     ${s==='alta'?`<div class="al"><div><b>Alta registrada: entregar ${guardados(p).length} item(ns)</b><span>Confira com o documento de quem retira e marque cada entrega.</span></div></div>`:''}
@@ -507,7 +507,7 @@ async function salvarCfg(semTestar){
     if(!x.ok||!j.ok){r.style.color='var(--alert)';r.textContent='Não conectou: '+(j.erro||'erro desconhecido');return}
     r.style.color='var(--teal)';r.textContent=j.testado?`Conectado! ${j.internados} internados encontrados no MV. Configuração salva.`:'Configuração salva (sem teste).';
     if(j.testado&&!j.internados)r.textContent+=' Atenção: a consulta não trouxe internados — peça ao TI para conferir as tabelas.';
-    if(j.testado)r.textContent+=j.temAcompanhantes?` Acompanhantes: ${j.acompanhantes} encontrados.`:' Acompanhantes: consulta não configurada (não virão do MV).';
+    if(j.testado)r.textContent+=j.temAcompanhantes?` Acompanhantes: ${j.acompanhantes} encontrados.`:j.erroAcompanhantes?' Acompanhantes NÃO funcionaram: '+j.erroAcompanhantes:' Acompanhantes: consulta não configurada (não virão do MV).';
     carregarCfg();
     f.senha.value='';carregar();
   }catch(e){r.style.color='var(--alert)';r.textContent='Servidor não respondeu.'}

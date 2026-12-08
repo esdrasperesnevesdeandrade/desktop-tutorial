@@ -81,8 +81,9 @@ function aplicarAcompanhantes(p, lista) {
 async function sincronizarMV() {
   try {
     if (cfgMV.erroConfig && !cfgMV.simulacao) throw new Error(cfgMV.erroConfig);
-    const { internados, altas, temAcompanhantes } = await mv.buscar(cfgMV);
-    estadoMV = { ...estadoMV, ultimaSync: Date.now(), erro: null, internados, temAcompanhantes };
+    const { internados, altas, temAcompanhantes, erroAcompanhantes } = await mv.buscar(cfgMV);
+    estadoMV = { ...estadoMV, ultimaSync: Date.now(), erro: null, internados, temAcompanhantes, erroAcompanhantes };
+    if (erroAcompanhantes) console.error('[MV] Acompanhantes:', erroAcompanhantes);
     const porAt = new Map(internados.map(i => [i.atendimento, i]));
     const altaAt = new Map(altas.map(a => [a.atendimento, a]));
     let algum = false;
@@ -263,7 +264,7 @@ const servidor = http.createServer(async (req, res) => {
           await mv.fechar();
           try {
             const r = await mv.buscar(teste);
-            resultado = { ok: true, testado: true, internados: r.internados.length, altas: r.altas.length, temAcompanhantes: r.temAcompanhantes, acompanhantes: r.internados.reduce((n, i) => n + i.acompanhantes.length, 0) };
+            resultado = { ok: true, testado: true, internados: r.internados.length, altas: r.altas.length, temAcompanhantes: r.temAcompanhantes, erroAcompanhantes: r.erroAcompanhantes, acompanhantes: r.internados.reduce((n, i) => n + i.acompanhantes.length, 0) };
           } catch (e) {
             await mv.fechar();
             return enviar(res, 200, { ok: false, erro: mv.explicar(e) });
@@ -322,8 +323,9 @@ if (process.argv.includes('--testar-mv')) {
       console.log('Conexão configurada:', cfgMV.conexao || '(vazia)', '| usuário:', cfgMV.usuario || '(vazio)', '| senha:', cfgMV.senha ? 'preenchida' : '(vazia)');
     }
     try {
-      const { internados, altas } = await mv.buscar(cfgMV);
+      const { internados, altas, erroAcompanhantes } = await mv.buscar(cfgMV);
       const nAc = internados.reduce((n, i) => n + i.acompanhantes.length, 0);
+      if (erroAcompanhantes) console.log('ATENÇÃO — acompanhantes: ' + erroAcompanhantes);
       console.log(`\nConexão OK${cfgMV.simulacao ? ' (simulação)' : ''}. Internados: ${internados.length}. Altas recentes: ${altas.length}. Acompanhantes: ${String(cfgMV.consultas.acompanhantes || '').trim() || cfgMV.simulacao ? nAc : 'consulta não configurada'}.`);
       if (!internados.length) console.log('A conexão funcionou, mas a consulta não trouxe internados. Peça ao TI para conferir a consulta em mv.js (tipo de atendimento, tabelas) e ajuste "consultas" no mv.config.json.');
       else console.table(internados.slice(0, 5).map(i => ({ atendimento: i.atendimento, nome: i.nome, leito: i.leito })));

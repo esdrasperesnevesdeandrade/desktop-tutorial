@@ -10,9 +10,9 @@ const ARQ_CONFIG = path.join(__dirname, 'mv.config.json');
 // cada instalação pode ter nomes ou regras diferentes. Para trocar, defina
 // as consultas em Administração > Conexão com o MV (ou "consultas" no mv.config.json).
 //
-// ACOMPANHANTES: o MV de cada hospital guarda o acompanhante em tabelas diferentes, por isso
-// essa consulta vem vazia. O TI informa qual é (o botão "Procurar tabelas de acompanhante" ajuda).
-// Ela deve trazer as colunas ATENDIMENTO, NOME e, se houver, DOCUMENTO, PARENTESCO, DT_ENTRADA, DT_SAIDA.
+// ACOMPANHANTES: vêm da view DBAMV.VDIC_MOVIMENTA_VISITA_ACOM (entrada/saída de visitantes e
+// acompanhantes na recepção). A mesma consulta está em sql/acompanhantes.sql.
+// Colunas esperadas: ATENDIMENTO, NOME e, se houver, DOCUMENTO, PARENTESCO, DT_ENTRADA, DT_SAIDA.
 // Linhas com DT_SAIDA preenchida são tratadas como acompanhante que já saiu.
 const PADRAO = {
   internados: `
@@ -35,7 +35,8 @@ const PADRAO = {
       FROM dbamv.atendime a
      WHERE a.tp_atendimento = 'I'
        AND a.dt_alta >= TRUNC(SYSDATE) - 3`,
-  acompanhantes: '',
+  acompanhantes: fs.readFileSync(path.join(__dirname, 'sql', 'acompanhantes.sql'), 'utf8')
+    .split('\n').filter(l => !l.trim().startsWith('--')).join('\n').trim(),
 };
 
 function lerConfig() {
@@ -74,7 +75,7 @@ function momentoAlta(r) {
   return data(h) || data(d) || Date.now();
 }
 
-function normalizar(internados, altas, acomps) {
+function normalizar(internados, altas, acomps, erroAcompanhantes = null) {
   const porAt = new Map();
   for (const r of acomps || []) {
     const a = { atendimento: txt(r.ATENDIMENTO), nome: txt(r.NOME), documento: txt(r.DOCUMENTO), parentesco: txt(r.PARENTESCO), entrada: data(r.DT_ENTRADA) };
@@ -85,6 +86,7 @@ function normalizar(internados, altas, acomps) {
   }
   return {
     temAcompanhantes: acomps !== null,
+    erroAcompanhantes,
     internados: internados.map(r => ({
       atendimento: txt(r.ATENDIMENTO),
       prontuario: txt(r.PRONTUARIO),
@@ -133,12 +135,13 @@ async function buscar(cfg) {
   try {
     const i = await con.execute(cfg.consultas.internados, [], { maxRows: 5000 });
     const a = await con.execute(cfg.consultas.altas, [], { maxRows: 5000 });
-    let ac = null;
+    // Se a consulta de acompanhantes falhar, internados e altas continuam funcionando.
+    let ac = null, erroAc = null;
     if (String(cfg.consultas.acompanhantes || '').trim()) {
       try { ac = (await con.execute(cfg.consultas.acompanhantes, [], { maxRows: 20000 })).rows; }
-      catch (e) { e.message = 'consulta de acompanhantes: ' + e.message; throw e; }
+      catch (e) { erroAc = explicar(e); }
     }
-    return normalizar(i.rows, a.rows, ac);
+    return normalizar(i.rows, a.rows, ac, erroAc);
   } finally {
     await con.close();
   }
