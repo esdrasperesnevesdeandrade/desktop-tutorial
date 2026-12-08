@@ -99,6 +99,25 @@ node server.js
 uma alta, preencha `"DT_ALTA": "2026-12-08T10:00:00"` em um paciente; para simular uma troca
 na recepção, mude o nome em `ACOMPANHANTES`. Salve o arquivo e espere até 1 minuto.
 
+## Rodar escondido e iniciar junto com o Windows
+
+No computador da portaria, dê dois cliques em **`instalar-inicializacao.bat`** (uma vez só). Ele:
+
+- faz o sistema rodar **sem a janela preta**, com acesso pela rede e cadeado (o mesmo modo do `iniciar-rede.bat`);
+- faz o sistema **iniciar sozinho** sempre que alguém entrar no Windows desse PC;
+- cria o atalho **Guarda-volumes** na Área de Trabalho para abrir o sistema;
+- reinicia o sistema sozinho em 10 segundos se ele cair.
+
+Outros arquivos:
+
+- **`parar.bat`**: para o sistema que está rodando escondido.
+- **`remover-inicializacao.bat`**: tira o sistema da inicialização do Windows e para o sistema.
+- **`dados\servidor.log`**: registro do que o sistema mostraria na janela preta, como endereços, erros e conexão com o MV.
+
+Depois de atualizar os arquivos do sistema, rode o `instalar-inicializacao.bat` de novo. Ele para a versão antiga e inicia a nova.
+
+Observação: o sistema inicia quando alguém **entra** no Windows. Deixe o PC da portaria com login automático ou sempre logado.
+
 ## Onde ficam os dados
 
 - `dados/pacientes.json` — todos os registros, gravados a cada alteração.
