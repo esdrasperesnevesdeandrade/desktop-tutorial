@@ -144,7 +144,7 @@ function AnesthesiaForm({ presetPatientId, onSubmit, isLoading }) {
     setMv({ loading: true, surgeries: [] });
     try {
       const r = await base44.mv.surgeries(atend);
-      setMv({ loading: false, reason: r.available ? '' : r.reason, surgeries: r.surgeries || [] });
+      setMv({ loading: false, reason: r.available ? '' : r.reason, surgeries: r.surgeries || [], missing: r.missing_columns || [] });
       const list = r.surgeries || [];
       if (list.length) {
         // A próxima cirurgia (a partir de hoje); se não houver, a mais recente
@@ -245,6 +245,9 @@ function AnesthesiaForm({ presetPatientId, onSubmit, isLoading }) {
               </Select>
             )}
             {mv.surgeries.length === 1 && form.surgery_description && <div className="text-slate-700">{form.surgery_description}</div>}
+            {mv.missing?.length > 0 && (
+              <div className="text-xs text-amber-700">Alguns dados não existem nesta versão do MV e vieram em branco ({mv.missing.join(', ')}). Complete à mão.</div>
+            )}
           </div>
         )}
         {mv && !mv.loading && !mv.surgeries.length && (

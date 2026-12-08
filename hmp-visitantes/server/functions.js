@@ -412,7 +412,21 @@ export async function oracleSurgeries(atendimento) {
   const { sql, configured } = readSql('cirurgias.sql');
   if (!configured) return { available: false, reason: 'Consulta de cirurgias ainda não configurada (cirurgias.sql)', surgeries: [] };
   return withOracle(async (conn, oracledb) => {
-    const result = await conn.execute(sql, { atendimento: String(atendimento) }, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+    // Autoajuste: se uma coluna do SELECT não existir neste MV (ORA-00904), ela vira NULL e tenta de novo
+    let atual = sql;
+    const missing = [];
+    let result;
+    for (let tentativa = 0; ; tentativa++) {
+      try {
+        result = await conn.execute(atual, { atendimento: String(atendimento) }, { outFormat: oracledb.OUT_FORMAT_OBJECT });
+        break;
+      } catch (e) {
+        const corrigido = tentativa < 8 ? nullifyMissingColumn(atual, e.message) : null;
+        if (!corrigido) throw e;
+        missing.push(corrigido.column);
+        atual = corrigido.sql;
+      }
+    }
     const porAviso = new Map();
     for (const r of result.rows) {
       const k = str(r.CD_AVISO) || `${localDateTime(r.DT_CIRURGIA)}|${str(r.DS_CIRURGIA)}`;
@@ -438,6 +452,27 @@ export async function oracleSurgeries(atendimento) {
         anesthetist_name: anest?.nome || '', anesthetist_crm: anest?.crm || '',
       };
     });
-    return { available: true, surgeries };
+    return { available: true, surgeries, missing_columns: missing };
   });
+}
+
+// ORA-00904: "CI"."CD_POR_ANE": invalid identifier -> troca a linha do SELECT que usa essa coluna por NULL
+function nullifyMissingColumn(sql, message) {
+  const m = /ORA-00904:\s*"?([A-Za-z0-9_$#]+)"?(?:\s*\.\s*"?([A-Za-z0-9_$#]+)"?)?/.exec(String(message || ''));
+  if (!m) return null;
+  const ident = m[2] ? `${m[1]}.${m[2]}` : m[1];
+  const fromIdx = sql.search(/\n\s*FROM\s/i);
+  if (fromIdx < 0) return null;
+  const head = sql.slice(0, fromIdx), tail = sql.slice(fromIdx);
+  const parts = ident.split('.').map(x => x.replace(/[$#]/g, '\\$&'));
+  const re = new RegExp(parts.length === 2 ? `\\b${parts[0]}\\s*\\.\\s*${parts[1]}\\b` : `\\b${parts[0]}\\b`, 'i');
+  let changed = false;
+  const lines = head.split('\n').map(line => {
+    if (changed || !re.test(line) || /^\s*SELECT\s*$/i.test(line)) return line;
+    const as = /^(\s*)(.*?)(\s+AS\s+[A-Za-z0-9_]+\s*,?)(\s*--.*)?$/i.exec(line);
+    if (!as) return line;
+    changed = true;
+    return `${as[1]}NULL${as[3]}`;
+  });
+  return changed ? { sql: lines.join('\n') + tail, column: ident } : null;
 }

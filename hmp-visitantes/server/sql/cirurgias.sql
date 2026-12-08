@@ -13,6 +13,8 @@
 --   DS_ANESTESIA   anestesia a realizar (ex.: PORTE ANESTESICO 03)
 -- Pode vir mais de uma linha por aviso (um médico por linha): o sistema usa o CIRURGIÃO.
 --
+-- Se uma coluna da lista do SELECT não existir no MV, o sistema a deixa em branco sozinho
+-- e continua (aparece um aviso na tela). Erros em FROM/JOIN/WHERE precisam de ajuste aqui.
 -- Tabelas padrão do MV (Centro Cirúrgico). Se der erro ao buscar na tela, a TI confere
 -- os nomes com "Sincronização > Descobrir tabelas de cirurgia" e ajusta aqui.
 -- Não coloque ";" no final.
@@ -22,14 +24,12 @@ SELECT
   ci.ds_cirurgia                               AS ds_cirurgia,
   pr.nm_prestador                              AS nm_prestador,
   pr.ds_codigo_conselho                        AS nr_crm,
-  am.ds_ati_med                                AS ds_atividade,
-  'PORTE ANESTESICO ' || LPAD(ci.cd_por_ane, 2, '0') AS ds_anestesia
+  (SELECT am.ds_ati_med FROM dbamv.ati_med am WHERE am.cd_ati_med = pa.cd_ati_med) AS ds_atividade,
+  NULL                                         AS ds_anestesia   -- porte anestésico: coluna a confirmar no MV do HMP
 FROM dbamv.aviso_cirurgia av
 JOIN dbamv.cirurgia_aviso ca        ON ca.cd_aviso_cirurgia = av.cd_aviso_cirurgia
 JOIN dbamv.cirurgia ci              ON ci.cd_cirurgia       = ca.cd_cirurgia
 LEFT JOIN dbamv.prestador_aviso pa  ON pa.cd_aviso_cirurgia = av.cd_aviso_cirurgia
-                                   AND pa.cd_cirurgia       = ca.cd_cirurgia
 LEFT JOIN dbamv.prestador pr        ON pr.cd_prestador      = pa.cd_prestador
-LEFT JOIN dbamv.ati_med am          ON am.cd_ati_med        = pa.cd_ati_med
 WHERE av.cd_atendimento = :atendimento
-ORDER BY av.dt_aviso_cirurgia DESC
+ORDER BY 2 DESC
