@@ -97,6 +97,11 @@ kbd{font:inherit;font-size:12px;border:1px solid #ffffff66;border-radius:4px;pad
 .ut td{vertical-align:middle}.ut select{min-height:36px;width:auto}.acts{display:flex;flex-wrap:wrap;gap:6px}
 .nu{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end;margin-top:10px}
 .log .por{color:var(--teal)}
+textarea{font:13px/1.45 ui-monospace,Consolas,monospace;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;resize:vertical}
+details.exc{margin-top:22px;border:1px dashed var(--line);border-radius:8px;padding:4px 14px 12px}details.exc summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--mut)}
+.loc{font-weight:600;color:var(--teal)}.door .loc{font-size:13px}
+.sinal{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 14px;border-radius:8px;background:var(--warnbg);border-left:6px solid var(--warn);margin-bottom:10px}
+.arm input{min-height:38px}.arm td{padding:4px 6px}
 .mvl{display:grid;gap:6px;margin-top:12px;max-height:55dvh;overflow:auto}
 .mvi{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;font-weight:400;padding:10px 12px;min-height:56px}
 .mvi:hover{border-color:var(--teal);background:var(--tealbg)}.mvi b{display:block}.mvi span{font-size:13px;color:var(--mut)}
@@ -143,7 +148,7 @@ kbd{font:inherit;font-size:12px;border:1px solid #ffffff66;border-radius:4px;pad
 <main class="band"><div class="wrap">
   <div class="legend">
     <span><i style="background:var(--teal)"></i>Em uso</span>
-    <span><i style="background:var(--warn)"></i>Troca de acompanhante com pertences</span>
+    <span><i style="background:var(--warn)"></i>Troca de acompanhante (avisar / entregar)</span>
     <span><i style="background:var(--alert)"></i>Alta — entregar pertences</span>
     <span><i style="background:var(--mut)"></i>Alta sem pertences — liberar armário</span>
   </div>
@@ -163,9 +168,13 @@ kbd{font:inherit;font-size:12px;border:1px solid #ffffff66;border-radius:4px;pad
 
 <dialog id="mvDlg"><div class="dh"><div><h2 style="margin:0">Pacientes internados no MV</h2><div class="small" id="mvSub"></div></div><button class="sm" id="mvClose">Fechar</button></div>
 <div class="db"><input id="mvBusca" type="search" placeholder="Buscar por nome, leito, atendimento ou prontuário" aria-label="Buscar no MV" autocomplete="off"><div class="mvl" id="mvLista"></div>
-<div class="row"><button id="mvManual">Cadastrar sem o MV</button><button id="mvSync">Atualizar lista do MV</button></div></div></dialog>
+<div class="row"><button id="mvManual">Cadastro excepcional (sem MV)</button><button id="mvSync">Atualizar lista do MV</button></div></div></dialog>
 <dialog id="admDlg"><div class="dh"><div><h2 style="margin:0">Administração</h2><div class="small">Usuários do sistema e conexão com o MV</div></div><button type="button" class="sm" id="admClose">Fechar</button></div>
-<div class="db"><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="usu" aria-selected="true">Usuários</button><button type="button" role="tab" data-tab="mv" aria-selected="false">Conexão com o MV</button></div>
+<div class="db"><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="usu" aria-selected="true">Usuários</button><button type="button" role="tab" data-tab="arm" aria-selected="false">Armários</button><button type="button" role="tab" data-tab="mv" aria-selected="false">Conexão com o MV</button></div>
+<div id="tabArm" hidden><p class="small" style="margin-top:0">Cadastre os armários e onde ficam. A portaria escolhe um armário livre desta lista e vê o local nos avisos.</p>
+<div class="nu"><label>De (número)<input id="armDe" inputmode="numeric"></label><label>Até<input id="armAte" inputmode="numeric"></label><label>Local<input id="armLoc" placeholder="ex.: Térreo, ao lado da recepção"></label><button type="button" id="armFaixa">Adicionar faixa</button></div>
+<div class="scroll" style="margin-top:14px"><table class="ut arm"><thead><tr><th>Número</th><th>Local</th><th>Situação</th><th></th></tr></thead><tbody id="armT"></tbody></table></div>
+<div class="row"><button type="button" id="armAdd">+ Um armário</button><button type="button" class="pri" id="armSalvar">Salvar armários</button></div><div class="msg" id="armMsg" style="margin-top:10px"></div></div>
 <div id="tabUsu"><div id="admPend"></div><h2>Usuários</h2><div class="scroll"><table class="ut stack"><thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="admUsu"></tbody></table></div>
 <h2 style="margin-top:22px">Criar usuário</h2><form class="nu" id="nuForm" autocomplete="off"><label>Nome<input name="nome" required></label><label>Usuário<input name="usuario" required autocapitalize="none"></label><label>Senha inicial<input name="senha" type="password" minlength="6" required autocomplete="new-password"></label><label>Perfil<select name="perfil"><option value="porteiro">Porteiro</option><option value="admin">Administrador</option></select></label><button class="pri">Criar</button></form>
 <div class="msg" id="admMsg" style="margin-top:12px"></div></div>
@@ -175,6 +184,13 @@ kbd{font:inherit;font-size:12px;border:1px solid #ffffff66;border-radius:4px;pad
 <label>Conexão (IP:porta/serviço) *<input name="conexao" required placeholder="ex.: 10.0.0.5:1521/PRD"></label>
 <label>Pasta do Oracle Instant Client (só para Oracle 11g ou mais antigo)<input name="clienteOracle" placeholder="ex.: C:/oracle/instantclient_21_13"></label>
 </div>
+<p class="small" id="cfgAcInfo"></p>
+<details id="cfgQ" style="margin-top:8px"><summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">Consultas ao MV (para o TI)</summary>
+<div class="fields"><p class="small" style="margin:0">Acompanhantes: a consulta deve trazer as colunas ATENDIMENTO e NOME e, se houver, DOCUMENTO, PARENTESCO, DT_ENTRADA e DT_SAIDA. Cada MV guarda isso numa tabela diferente; use o botão abaixo para procurar. Deixe internados ou altas em branco para voltar ao padrão.</p>
+<label>Acompanhantes<textarea name="qAcomp" rows="7" placeholder="SELECT x.cd_atendimento AS atendimento, x.nm_acompanhante AS nome, ... FROM dbamv.TABELA x WHERE ..."></textarea></label>
+<div><button type="button" id="cfgProcurar">Procurar tabelas de acompanhante no MV</button><div id="cfgProcRes" class="small" style="margin-top:8px"></div></div>
+<label>Internados<textarea name="qInternados" rows="7"></textarea></label>
+<label>Altas<textarea name="qAltas" rows="5"></textarea></label></div></details>
 <div id="cfgRes" class="small" style="margin-top:14px" aria-live="polite"></div>
 <div class="row"><button class="pri" id="cfgTest">Testar e salvar</button><button type="button" id="cfgSem">Salvar sem testar</button></div>
 </form></div></dialog>
@@ -190,7 +206,7 @@ const rel=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'agora':m<60?`
 const fmt=t=>t?new Date(t).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
 const clone=o=>JSON.parse(JSON.stringify(o));
 const LS='guardavolumes.pacientes.v1',LB='guardavolumes.ultimoBackup';
-let state=new Map(), api=false, me=null, mvInfo=null, nPend=-1, openId=null, filtro='';
+let state=new Map(), api=false, me=null, armarios=[], armEdit=[], versoes=new Map(), mvInfo=null, nPend=-1, openId=null, filtro='';
 const chains={};
 
 // Dados de pacientes não ficam guardados no navegador (computador da portaria pode ser compartilhado).
@@ -201,27 +217,45 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 
 function save(p,msg){
   if(msg)p.historico.unshift({t:Date.now(),msg});
-  p.atualizado=Date.now();state.set(p.id,p);persistLocal();render();
-  if(api){const body=JSON.stringify(p);chains[p.id]=(chains[p.id]||Promise.resolve()).then(()=>fetch('api/pacientes/'+encodeURIComponent(p.id),{method:'PUT',headers:{'Content-Type':'application/json'},body})).then(async x=>{if(x.status===401)return mostrarLogin(false,'Sua sessão expirou. Entre de novo.');if(!x.ok)throw 0;const j=await x.json();if(j.paciente){const eraAlta=j.paciente.status!==p.status;state.set(j.paciente.id,j.paciente);render();if(eraAlta)toast('Este paciente recebeu alta no MV enquanto a ficha estava aberta.')}setSync()}).catch(()=>{setSync('Servidor não respondeu — a última alteração pode não ter sido gravada',1);toast('Não foi possível gravar no servidor. Confira se o sistema está aberto e faça a alteração de novo.');carregar()})}
+  state.set(p.id,p);render();
+  if(!api)return;
+  const id=p.id;
+  chains[id]=(chains[id]||Promise.resolve()).then(async()=>{
+    const body=JSON.stringify({...p,versao:versoes.has(id)?versoes.get(id):(p.versao||0)});
+    const x=await fetch('api/pacientes/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body});
+    if(x.status===401)return mostrarLogin(false,'Sua sessão expirou. Entre de novo.');
+    const j=await x.json().catch(()=>({}));
+    if(j.paciente){versoes.set(id,j.paciente.versao||0);state.set(id,j.paciente);render()}
+    if(x.status===409){toast(j.erro);return}
+    if(!x.ok)throw 0;setSync();
+  }).catch(()=>{setSync('Servidor não respondeu — a última alteração pode não ter sido gravada',1);toast('Não foi possível gravar no servidor. Confira se o sistema está aberto e faça a alteração de novo.');carregar()});
 }
 const get=id=>clone(state.get(id));
 
 /* ---- regras ---- */
 const guardados=(p,dono)=>p.itens.filter(i=>i.status==='guardado'&&(dono===undefined||i.dono===dono));
 const acompAtual=p=>p.acompanhantes.find(a=>a.ativo);
+const acompsAtivos=p=>p.acompanhantes.filter(a=>a.ativo);
 const donoNome=(p,d)=>d==='paciente'?'Paciente — '+p.nome:((p.acompanhantes.find(a=>a.id===d)||{}).nome||'Acompanhante');
+const localDe=n=>(armarios.find(a=>a.numero.toLowerCase()===String(n).toLowerCase())||{}).local||'';
+const onde=p=>{const l=localDe(p.armario);return `armário ${p.armario}${l?' ('+l+')':''}`};
+const sinaisAbertos=p=>(p.sinais||[]).filter(x=>!x.ciente);
+const TIPO={troca:'Troca de acompanhante na recepção',saida:'Acompanhante saiu',entrada:'Novo acompanhante'};
 function situacao(p){
   if(p.status==='alta')return guardados(p).length?'alta':'livre';
-  return p.acompanhantes.some(a=>!a.ativo&&guardados(p,a.id).length)?'troca':'ok';
+  return sinaisAbertos(p).length||p.acompanhantes.some(a=>!a.ativo&&guardados(p,a.id).length)?'troca':'ok';
 }
 function avisos(){
   const out=[];
   for(const p of state.values()){
     if(p.status==='finalizado')continue;
     if(p.status==='alta'){const n=guardados(p).length;
-      out.push({p,cls:'',ord:0,t:n?`ALTA — entregar ${n} ${n>1?'itens':'item'} do armário ${p.armario}`:`Alta sem pertences — liberar armário ${p.armario}`,s:`${p.nome} · leito ${p.leito} · alta ${rel(p.altaEm)} (${fmt(p.altaEm)})`})}
-    else for(const a of p.acompanhantes){const n=guardados(p,a.id).length;
-      if(!a.ativo&&n)out.push({p,cls:'troca',ord:1,t:`Troca de acompanhante — ${a.nome} deixou ${n} ${n>1?'itens':'item'} no armário ${p.armario}`,s:`Paciente ${p.nome} · saiu ${rel(a.saida)} (${fmt(a.saida)})`})}
+      out.push({p,cls:'',ord:0,t:n?`ALTA — entregar ${n} ${n>1?'itens':'item'} do ${onde(p)}`:`Alta sem pertences — liberar ${onde(p)}`,s:`${p.nome} · leito ${p.leito} · alta ${rel(p.altaEm)} (${fmt(p.altaEm)})`});continue}
+    const ab=sinaisAbertos(p),avisados=new Set(ab.flatMap(x=>x.saiu));
+    for(const x of ab)out.push({p,sid:x.id,cls:'troca',ord:1,t:`${TIPO[x.tipo]} — ${onde(p)}`,
+      s:`Paciente ${p.nome}${x.saiu.length?' · saiu '+x.saiu.join(', '):''}${x.entrou.length?' · entrou '+x.entrou.join(', '):''} · ${rel(x.t)}${x.comPertences.length?' · ATENÇÃO: '+x.comPertences.join(', ')+' deixou pertences no armário':''}`});
+    for(const a of p.acompanhantes){const n=guardados(p,a.id).length;
+      if(!a.ativo&&n&&!avisados.has(a.nome))out.push({p,cls:'troca',ord:2,t:`Pertences de acompanhante que saiu — ${a.nome} deixou ${n} ${n>1?'itens':'item'} no ${onde(p)}`,s:`Paciente ${p.nome} · saiu ${rel(a.saida)} (${fmt(a.saida)})`})}
   }
   return out.sort((a,b)=>a.ord-b.ord);
 }
@@ -244,13 +278,13 @@ function render(){
   setSync();
   document.title=(al.length?`(${al.length}) `:'')+'Guarda-volumes da portaria';
   if(nPend>=0&&al.length>nPend){bip();toast('Nova pendência para a portaria.')}nPend=al.length;
-  $('#alertas').innerHTML=al.length?`<div class="wrap"><h2>Pendências da portaria (${al.length})</h2>${al.map(a=>`<div class="al ${a.cls}"><div><b>${esc(a.t)}</b><span>${esc(a.s)}</span></div><button class="sm pri" data-open="${esc(a.p.id)}">Abrir ficha</button></div>`).join('')}</div>`:'';
+  $('#alertas').innerHTML=al.length?`<div class="wrap"><h2>Pendências da portaria (${al.length})</h2>${al.map(a=>`<div class="al ${a.cls}"><div><b>${esc(a.t)}</b><span>${esc(a.s)}</span></div><div class="acts">${a.sid?`<button class="sm" data-ciente="${esc(a.p.id)}" data-sid="${esc(a.sid)}">Ciente</button>`:''}<button class="sm pri" data-open="${esc(a.p.id)}">Abrir ficha</button></div></div>`).join('')}</div>`:'';
   const q=filtro.toLowerCase();
   const ativos=[...state.values()].filter(p=>p.status!=='finalizado').filter(p=>!q||[p.nome,p.leito,p.armario,...p.acompanhantes.map(a=>a.nome)].join(' ').toLowerCase().includes(q))
     .sort((a,b)=>String(a.armario).localeCompare(String(b.armario),'pt',{numeric:true}));
-  const tags={ok:'Em uso',troca:'Troca c/ pertences',alta:'Alta — entregar',livre:'Liberar armário'};
+  const tags={ok:'Em uso',troca:'Troca de acompanhante',alta:'Alta — entregar',livre:'Liberar armário'};
   $('#grade').innerHTML=ativos.length?ativos.map(p=>{const s=situacao(p),ac=acompAtual(p),n=guardados(p).length;
-    return `<button class="door ${s}" data-open="${esc(p.id)}"><span class="num">${esc(p.armario)}</span><span class="nm">${esc(p.nome)}</span><span class="meta">Leito ${esc(p.leito)} · ${n} ${n===1?'item':'itens'}</span><span class="meta">${ac?'Acomp.: '+esc(ac.nome):'Sem acompanhante'}</span><span class="tag">${tags[s]}</span></button>`}).join('')
+    return `<button class="door ${s}" data-open="${esc(p.id)}"><span class="num">${esc(p.armario)}</span><span class="nm">${esc(p.nome)}</span><span class="meta">Leito ${esc(p.leito)} · ${n} ${n===1?'item':'itens'}</span><span class="meta">${acompsAtivos(p).length?'Acomp.: '+esc(acompsAtivos(p).map(a=>a.nome).join(', ')):'Sem acompanhante'}</span>${localDe(p.armario)?`<span class="loc">${esc(localDe(p.armario))}</span>`:''}<span class="tag">${tags[s]}</span></button>`}).join('')
     :`<div class="empty" style="grid-column:1/-1">${q?'Nenhum armário encontrado para essa busca.':'Nenhum armário em uso. Use “Novo paciente” para registrar a entrada.'}</div>`;
   const fin=[...state.values()].filter(p=>p.status==='finalizado').sort((a,b)=>b.finalizadoEm-a.finalizadoEm);
   $('#histT').innerHTML=fin.length?fin.map(p=>`<tr><td>${esc(p.armario)}</td><td><button class="sm" data-open="${esc(p.id)}">${esc(p.nome)}</button></td><td>${fmt(p.altaEm)}</td><td>${fmt(p.finalizadoEm)}</td></tr>`).join(''):'<tr><td colspan="4" class="small">Nenhum armário liberado ainda.</td></tr>';
@@ -259,27 +293,30 @@ function render(){
 
 function renderFicha(){
   const p=state.get(openId);if(!p){$('#ficha').close();return}
-  const s=situacao(p),ac=acompAtual(p),fin=p.status==='finalizado';
+  const s=situacao(p),fin=p.status==='finalizado',ativos=acompsAtivos(p),loc=localDe(p.armario);
   $('#fT').textContent=`Armário ${p.armario} — ${p.nome}`;
-  $('#fS').innerHTML=`${p.mv?'Atendimento MV '+esc(p.mv.atendimento)+' · prontuário '+esc(p.mv.prontuario)+'<br>':''}Leito ${esc(p.leito)} · entrada ${fmt(p.entrada)} · ${p.status==='internado'?'<span class="pill">Internado</span>':fin?'<span class="pill off">Armário liberado</span>':'<span class="pill alta">Alta '+fmt(p.altaEm)+'</span>'}`;
+  $('#fS').innerHTML=`${loc?'<span class="loc">Local: '+esc(loc)+'</span><br>':''}${p.mv?'Atendimento MV '+esc(p.mv.atendimento)+' · prontuário '+esc(p.mv.prontuario)+'<br>':''}Leito ${esc(p.leito)} · entrada ${fmt(p.entrada)} · ${p.status==='internado'?'<span class="pill">Internado</span>':fin?'<span class="pill off">Armário liberado</span>':'<span class="pill alta">Alta '+fmt(p.altaEm)+'</span>'}${p.excepcional?' <span class="pill troca">Cadastro excepcional</span>':''}`;
   const donos=['paciente',...p.acompanhantes.map(a=>a.id)];
   const grupos=donos.map(d=>{
     const a=p.acompanhantes.find(x=>x.id===d),its=p.itens.filter(i=>i.dono===d),pend=guardados(p,d).length;
     if(!its.length&&d!=='paciente'&&!(a&&a.ativo))return '';
     const warn=a&&!a.ativo&&pend;
-    const head=d==='paciente'?`<b>Paciente</b> <span class="small">${esc(p.nome)}</span>`:`<b>${esc(a.nome)}</b> <span class="pill ${a.ativo?'':warn?'troca':'off'}">${a.ativo?'Acompanhante atual':warn?'Saiu — pertences no armário':'Saiu'}</span><div class="small">${esc(a.parentesco||'')}${a.documento?' · doc. '+esc(a.documento):''} · entrou ${fmt(a.entrada)}${a.saida?' · saiu '+fmt(a.saida):''}</div>`;
+    const head=d==='paciente'?`<b>Paciente</b> <span class="small">${esc(p.nome)}</span>`:`<b>${esc(a.nome)}</b> <span class="pill ${a.ativo?'':warn?'troca':'off'}">${a.ativo?'Acompanhante atual':warn?'Saiu — pertences no armário':'Saiu'}</span> <span class="pill off">${a.origem==='MV'?'do MV':'manual (exceção)'}</span><div class="small">${esc(a.parentesco||'')}${a.documento?' · doc. '+esc(a.documento):''} · entrou ${fmt(a.entrada)}${a.saida?' · saiu '+fmt(a.saida):''}</div>`;
     return `<div class="grp ${warn?'warn':''}"><div class="gh"><div>${head}</div>${pend?`<button class="sm" data-entregar-tudo="${esc(d)}">Entregar tudo (${pend})</button>`:''}</div>
       ${its.length?its.map(i=>`<div class="it ${i.status==='entregue'?'done':''}"><div>${i.status==='entregue'?'<s>':''}${esc(i.qtd)}× ${esc(i.desc)}${i.status==='entregue'?'</s>':''}<div class="small">Guardado ${fmt(i.em)}${i.status==='entregue'?` · entregue a ${esc(i.entregueA)} em ${fmt(i.entregueEm)}`:''}</div></div>${i.status==='guardado'?`<button class="sm" data-entregar="${esc(i.id)}">Entregar</button>`:'<span class="pill off">Entregue</span>'}</div>`).join(''):'<div class="small" style="padding-top:6px">Nenhum pertence guardado.</div>'}</div>`}).join('');
+  const ab=sinaisAbertos(p);
+  const notaAc=!p.mv?'':mvInfo&&mvInfo.temAcompanhantes?'Os acompanhantes vêm do MV. A troca é feita na recepção; aqui a portaria só é avisada.':'A leitura de acompanhantes do MV ainda não foi configurada (Administração > Conexão com o MV).';
   $('#fB').innerHTML=`
+    ${ab.map(x=>`<div class="sinal"><div><b>${TIPO[x.tipo]}</b><div class="small">${x.saiu.length?'Saiu: '+esc(x.saiu.join(', '))+' · ':''}${x.entrou.length?'Entrou: '+esc(x.entrou.join(', '))+' · ':''}${fmt(x.t)}${x.comPertences.length?' · <b>'+esc(x.comPertences.join(', '))+' deixou pertences</b>':''}</div></div><button class="sm pri" data-ciente="${esc(p.id)}" data-sid="${esc(x.id)}">Ciente</button></div>`).join('')}
     ${s==='alta'?`<div class="al"><div><b>Alta registrada: entregar ${guardados(p).length} item(ns)</b><span>Confira com o documento de quem retira e marque cada entrega.</span></div></div>`:''}
     ${s==='livre'&&!fin?`<div class="al"><div><b>Todos os pertences entregues</b><span>O armário já pode ser liberado.</span></div><button class="sm pri" id="fFin">Liberar armário</button></div>`:''}
-    <div class="row" style="margin-top:${s==='alta'||s==='livre'?'16px':'0'}">
-      ${!fin&&p.status==='internado'?`<button class="pri" id="fAc">${ac?'Trocar acompanhante':'Registrar acompanhante'}</button>${ac?'<button id="fSai">Acompanhante saiu sem substituto</button>':''}<button class="dan" id="fAlta">Registrar alta</button>`:''}
-      ${!fin?'<button id="fEd">Editar dados</button>':''}
+    <div class="row" style="margin-top:${ab.length||s==='alta'||s==='livre'?'16px':'0'}">
+      ${!fin?`<button id="fEd">${p.mv?'Trocar de armário':'Editar dados'}</button>`:''}
       ${p.itens.some(i=>i.status==='entregue')?'<button id="fPrint">Imprimir comprovante</button>':''}
     </div>
-    <h2 style="margin-top:22px">Pertences no armário</h2>${grupos}
+    <h2 style="margin-top:22px">Pertences no armário</h2>${notaAc?`<p class="small" style="margin-top:-6px">${notaAc}</p>`:''}${grupos}
     ${!fin?`<form class="add" id="fAdd"><select name="dono" aria-label="Dono">${donos.filter(d=>d==='paciente'||(p.acompanhantes.find(a=>a.id===d)||{}).ativo).map(d=>`<option value="${esc(d)}">${esc(d==='paciente'?'Paciente':donoNome(p,d))}</option>`).join('')}</select><input name="desc" placeholder="Descrição do pertence (ex.: mochila preta)" required aria-label="Descrição"><input name="qtd" type="number" min="1" value="1" inputmode="numeric" aria-label="Quantidade"><button class="pri">Guardar</button></form>`:''}
+    ${!fin?`<details class="exc"><summary>Exceções — usar só em casos excepcionais</summary><p class="small" style="margin-top:0">Cada ação aqui pede um motivo e fica registrada no histórico com o seu nome.</p><div class="row" style="margin-top:0"><button id="xAc">Registrar acompanhante manualmente</button>${ativos.length?'<button id="xSai">Registrar saída de acompanhante</button>':''}${p.status==='internado'?'<button class="dan" id="xAlta">Registrar alta manual</button>':''}</div></details>`:''}
     <h2 style="margin-top:22px">Histórico</h2><ul class="log">${p.historico.map(h=>`<li>${fmt(h.t)} — ${esc(h.msg)}${h.por?` <span class="por">(${esc(h.por)})</span>`:''}</li>`).join('')}</ul>`;
 }
 
@@ -287,10 +324,11 @@ function renderFicha(){
 function ask(title,fields,ok='Salvar',note=''){
   return new Promise(res=>{
     $('#askT').textContent=title;$('#askN').textContent=note;$('#askOk').textContent=ok;
-    $('#askF').innerHTML=fields.map(f=>`<label>${esc(f.label)}${f.req?' *':''}<input name="${f.name}" type="${f.type||'text'}" value="${esc(f.value||'')}" ${f.req?'required':''} ${f.type==='number'?'min="1" inputmode="numeric"':''} autocomplete="off"></label>`).join('');
+    $('#askF').innerHTML=fields.map(f=>f.type==='select'?`<label>${esc(f.label)}${f.req?' *':''}<select name="${f.name}" ${f.req?'required':''}>${f.options.map(o=>`<option value="${esc(o.v)}" ${o.v===f.value?'selected':''}>${esc(o.t)}</option>`).join('')}</select></label>`
+      :`<label>${esc(f.label)}${f.req?' *':''}<input name="${f.name}" type="${f.type||'text'}" value="${esc(f.value||'')}" ${f.req?'required':''} ${f.type==='number'?'min="1" inputmode="numeric"':''} autocomplete="off"></label>`).join('');
     const d=$('#ask');d.returnValue='';
     d.onclose=()=>{d.onclose=null;if(d.returnValue!=='ok')return res(null);res(Object.fromEntries([...new FormData($('#askForm'))].map(([k,v])=>[k,String(v).trim()])))};
-    d.showModal();const f=d.querySelector('input');if(f)f.focus();
+    d.showModal();const f=d.querySelector('#askF input,#askF select');if(f)f.focus();
   });
 }
 const armOcupado=(arm,excl)=>[...state.values()].some(p=>p.status!=='finalizado'&&p.id!==excl&&String(p.armario).toLowerCase()===String(arm).toLowerCase());
@@ -299,48 +337,62 @@ const armOcupado=(arm,excl)=>[...state.values()].some(p=>p.status!=='finalizado'
 function novoPaciente(){
   if(mvInfo&&mvInfo.ativo){$('#mvBusca').value='';listaMV();$('#mvDlg').showModal();$('#mvBusca').focus()}else novoManual();
 }
+function campoArmario(atual){
+  if(!armarios.length)return {name:'armario',label:'Número do armário',req:1,value:atual||''};
+  const livres=armarios.filter(a=>a.numero===atual||!armOcupado(a.numero));
+  if(!livres.length)return null;
+  return {name:'armario',label:'Armário livre',type:'select',req:1,value:atual||'',options:[{v:'',t:'Escolha o armário…'},...livres.map(a=>({v:a.numero,t:a.numero+(a.local?' — '+a.local:'')}))]};
+}
 function listaMV(){
   const q=$('#mvBusca').value.toLowerCase().trim(),usados=new Set([...state.values()].filter(p=>p.status!=='finalizado'&&p.mv).map(p=>p.mv.atendimento));
-  const l=(mvInfo.internados||[]).filter(i=>!q||[i.nome,i.leito,i.atendimento,i.prontuario].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  const l=(mvInfo.internados||[]).filter(i=>!q||[i.nome,i.leito,i.atendimento,i.prontuario,...(i.acompanhantes||[]).map(a=>a.nome)].join(' ').toLowerCase().includes(q)).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
   $('#mvSub').textContent=mvInfo.erro?'Erro ao ler o MV: '+mvInfo.erro:`${(mvInfo.internados||[]).length} internados · atualizado ${mvInfo.ultimaSync?rel(mvInfo.ultimaSync):'—'}`;
-  $('#mvLista').innerHTML=l.length?l.slice(0,200).map(i=>`<button class="mvi" data-at="${esc(i.atendimento)}" ${usados.has(i.atendimento)?'disabled':''}><div><b>${esc(i.nome)}</b><span>${esc(i.leito||'sem leito')} · atend. ${esc(i.atendimento)} · pront. ${esc(i.prontuario)}</span></div><em>${usados.has(i.atendimento)?'Já tem armário':'Escolher'}</em></button>`).join(''):'<p class="small">Nenhum internado encontrado.</p>';
+  $('#mvLista').innerHTML=l.length?l.slice(0,200).map(i=>`<button class="mvi" data-at="${esc(i.atendimento)}" ${usados.has(i.atendimento)?'disabled':''}><div><b>${esc(i.nome)}</b><span>${esc(i.leito||'sem leito')} · atend. ${esc(i.atendimento)} · pront. ${esc(i.prontuario)}${mvInfo.temAcompanhantes?' · acomp.: '+esc((i.acompanhantes||[]).map(a=>a.nome).join(', ')||'nenhum'):''}</span></div><em>${usados.has(i.atendimento)?'Já tem armário':'Escolher'}</em></button>`).join(''):'<p class="small">Nenhum internado encontrado.</p>';
 }
 async function deMV(at){
   const i=(mvInfo.internados||[]).find(x=>x.atendimento===at);if(!i)return;
-  const r=await ask('Abrir armário',[{name:'armario',label:'Número do armário',req:1},{name:'acomp',label:'Acompanhante (opcional)'},{name:'parentesco',label:'Parentesco do acompanhante'},{name:'documento',label:'Documento do acompanhante'}],'Registrar entrada',`${i.nome} · ${i.leito||'sem leito'} · atendimento ${i.atendimento}`);
-  if(!r)return;criar({nome:i.nome,leito:i.leito||'—',...r},{atendimento:i.atendimento,prontuario:i.prontuario});
+  const ca=campoArmario();if(!ca)return toast('Nenhum armário livre. Libere um armário ou peça ao administrador para cadastrar mais.');
+  const ac=i.acompanhantes||[];
+  const r=await ask('Abrir armário',[ca],'Abrir armário',`${i.nome} · ${i.leito||'sem leito'} · atendimento ${i.atendimento}. ${mvInfo.temAcompanhantes?(ac.length?'Acompanhante (do MV): '+ac.map(a=>a.nome+(a.parentesco?' ('+a.parentesco+')':'')).join(', '):'Sem acompanhante no MV.'):''}`);
+  if(!r)return;criar({nome:i.nome,leito:i.leito||'—',armario:r.armario},{atendimento:i.atendimento,prontuario:i.prontuario},ac);
 }
 async function novoManual(){
-  const r=await ask('Novo paciente',[{name:'nome',label:'Nome do paciente',req:1},{name:'leito',label:'Leito / quarto',req:1},{name:'armario',label:'Número do armário',req:1},{name:'acomp',label:'Acompanhante (opcional)'},{name:'parentesco',label:'Parentesco do acompanhante'},{name:'documento',label:'Documento do acompanhante'}],'Registrar entrada');
-  if(r)criar(r,null);
+  const ca=campoArmario();if(!ca)return toast('Nenhum armário livre.');
+  const r=await ask('Cadastro excepcional (sem MV)',[{name:'motivo',label:'Motivo da exceção',req:1},{name:'nome',label:'Nome do paciente',req:1},{name:'leito',label:'Leito / quarto',req:1},ca,{name:'acomp',label:'Acompanhante (opcional)'},{name:'parentesco',label:'Parentesco do acompanhante'},{name:'documento',label:'Documento do acompanhante'}],'Registrar exceção','Use só quando o paciente não aparece no MV. O cadastro fica marcado como excepcional, com o motivo e o seu nome.');
+  if(r)criar(r,null,null,r.motivo);
 }
-function criar(r,mvRef){
+function criar(r,mvRef,acomps,motivo){
   if(armOcupado(r.armario))return toast(`O armário ${r.armario} já está em uso.`);
   if($('#mvDlg').open)$('#mvDlg').close();
-  const t=Date.now(),p={id:uid(),nome:r.nome,leito:r.leito,armario:r.armario,status:'internado',entrada:t,acompanhantes:[],itens:[],historico:[]};
+  const t=Date.now(),p={id:uid(),nome:r.nome,leito:r.leito,armario:r.armario,status:'internado',entrada:t,acompanhantes:[],itens:[],historico:[],sinais:[]};
   if(mvRef)p.mv=mvRef;
-  if(r.acomp)p.acompanhantes.push({id:uid(),nome:r.acomp,parentesco:r.parentesco,documento:r.documento,ativo:true,entrada:t});
-  save(p,`Entrada do paciente${mvRef?' (MV, atendimento '+mvRef.atendimento+')':''}, armário ${r.armario}${r.acomp?', acompanhante '+r.acomp:''}`);
+  for(const a of acomps||[])p.acompanhantes.push({id:uid(),nome:a.nome,documento:a.documento,parentesco:a.parentesco,entrada:a.entrada||t,ativo:true,origem:'MV'});
+  if(r.acomp)p.acompanhantes.push({id:uid(),nome:r.acomp,parentesco:r.parentesco,documento:r.documento,ativo:true,entrada:t,origem:'manual'});
+  if(motivo)p.excepcional=true;
+  const nomesAc=p.acompanhantes.map(a=>a.nome).join(', ');
+  save(p,(motivo?`CADASTRO EXCEPCIONAL (sem MV) — motivo: ${motivo}. `:`Entrada do paciente (MV, atendimento ${mvRef.atendimento}). `)+`Armário ${r.armario}`+(nomesAc?`, acompanhante ${nomesAc}`:''));
   abrir(p.id);
 }
 function abrir(id){openId=id;renderFicha();if(!$('#ficha').open)$('#ficha').showModal()}
 
-async function trocarAcomp(){
-  const p=get(openId),ant=acompAtual(p);
-  const r=await ask(ant?'Trocar acompanhante':'Registrar acompanhante',[{name:'nome',label:'Nome do novo acompanhante',req:1},{name:'parentesco',label:'Parentesco'},{name:'documento',label:'Documento'}],'Confirmar',ant?`${ant.nome} sairá como acompanhante.${guardados(p,ant.id).length?' Os pertences dele(a) continuam no armário e ficam sinalizados até a entrega.':''}`:'');
-  if(!r)return;const t=Date.now();let msg=`Acompanhante ${r.nome} registrado(a)`;
-  if(ant){ant.ativo=false;ant.saida=t;const n=guardados(p,ant.id).length;msg=`Troca de acompanhante: ${ant.nome} → ${r.nome}`+(n?` (SINALIZADO: ${n} pertence(s) de ${ant.nome} no armário)`:'')}
-  p.acompanhantes.push({id:uid(),nome:r.nome,parentesco:r.parentesco,documento:r.documento,ativo:true,entrada:t});
-  save(p,msg);if(ant&&guardados(p,ant.id).length)toast(`Atenção: ${ant.nome} deixou pertences no armário ${p.armario}.`);
+async function excAcomp(){
+  const p=get(openId);
+  const r=await ask('Exceção: registrar acompanhante',[{name:'motivo',label:'Motivo da exceção',req:1},{name:'nome',label:'Nome do acompanhante',req:1},{name:'parentesco',label:'Parentesco'},{name:'documento',label:'Documento'}],'Registrar exceção','O normal é a recepção registrar no MV. Use só se não for possível.');
+  if(!r)return;
+  p.acompanhantes.push({id:uid(),nome:r.nome,parentesco:r.parentesco,documento:r.documento,ativo:true,entrada:Date.now(),origem:'manual'});
+  save(p,`EXCEÇÃO — acompanhante ${r.nome} registrado manualmente. Motivo: ${r.motivo}`);
 }
-function saidaAcomp(){
-  const p=get(openId),a=acompAtual(p);if(!a)return;a.ativo=false;a.saida=Date.now();const n=guardados(p,a.id).length;
-  save(p,`Acompanhante ${a.nome} saiu`+(n?` (SINALIZADO: ${n} pertence(s) no armário)`:''));
+async function excSaida(){
+  const p=get(openId),at=acompsAtivos(p);if(!at.length)return;
+  const r=await ask('Exceção: saída de acompanhante',[{name:'motivo',label:'Motivo da exceção',req:1},{name:'quem',label:'Acompanhante',type:'select',req:1,value:at.length===1?at[0].id:'',options:[...(at.length>1?[{v:'',t:'Escolha…'}]:[]),...at.map(a=>({v:a.id,t:a.nome}))]}],'Registrar exceção','O normal é a saída ser registrada na recepção (MV).');
+  if(!r)return;const a=p.acompanhantes.find(x=>x.id===r.quem);if(!a)return;
+  a.ativo=false;a.saida=Date.now();const n=guardados(p,a.id).length;
+  save(p,`EXCEÇÃO — saída de ${a.nome} registrada manualmente. Motivo: ${r.motivo}`+(n?` (SINALIZADO: ${n} pertence(s) no armário)`:''));
 }
 async function alta(){
   const p=get(openId),n=guardados(p).length;
-  const r=await ask('Registrar alta',[{name:'obs',label:'Observação (opcional)'}],'Registrar alta',`${p.mv?'Normalmente a alta chega sozinha pelo MV; use isto só se ela não aparecer. ':''}Paciente ${p.nome}, armário ${p.armario}. ${n?`Há ${n} pertence(s) guardado(s): a portaria será avisada para entregá-los.`:'Não há pertences guardados.'}`);
-  if(!r)return;p.status='alta';p.altaEm=Date.now();save(p,'Alta do paciente'+(r.obs?' — '+r.obs:''));
+  const r=await ask('Exceção: alta manual',[{name:'motivo',label:'Motivo da exceção',req:1}],'Registrar alta',`${p.mv?'Normalmente a alta chega sozinha pelo MV; use isto só se ela não aparecer. ':''}Paciente ${p.nome}, ${onde(p)}. ${n?`Há ${n} pertence(s) guardado(s) para entregar.`:'Não há pertences guardados.'}`);
+  if(!r)return;p.status='alta';p.altaEm=Date.now();save(p,'EXCEÇÃO — alta registrada manualmente. Motivo: '+r.motivo);
 }
 async function entregar(ids){
   const p=get(openId),its=p.itens.filter(i=>ids.includes(i.id));if(!its.length)return;
@@ -351,20 +403,26 @@ async function entregar(ids){
   toast('Entrega registrada. Use “Imprimir comprovante” para a assinatura.');
 }
 async function editar(){
-  const p=get(openId);
-  const r=await ask('Editar dados',[{name:'nome',label:'Nome do paciente',req:1,value:p.nome},{name:'leito',label:'Leito / quarto',req:1,value:p.leito},{name:'armario',label:'Número do armário',req:1,value:p.armario}]);
+  const p=get(openId),ca=campoArmario(p.armario);if(!ca)return toast('Nenhum armário livre.');
+  const r=await ask(p.mv?'Trocar de armário':'Editar dados',p.mv?[ca]:[{name:'nome',label:'Nome do paciente',req:1,value:p.nome},{name:'leito',label:'Leito / quarto',req:1,value:p.leito},ca],'Salvar',p.mv?'Nome e leito vêm do MV.':'');
   if(!r)return;if(armOcupado(r.armario,p.id))return toast(`O armário ${r.armario} já está em uso.`);
-  const m=[];if(r.armario!==p.armario)m.push(`armário ${p.armario} → ${r.armario}`);if(r.leito!==p.leito)m.push(`leito ${p.leito} → ${r.leito}`);if(r.nome!==p.nome)m.push('nome corrigido');
-  Object.assign(p,r);save(p,'Dados editados'+(m.length?': '+m.join(', '):''));
+  const m=[];if(r.armario!==p.armario)m.push(`armário ${p.armario} → ${r.armario}`);if(r.leito&&r.leito!==p.leito)m.push(`leito ${p.leito} → ${r.leito}`);if(r.nome&&r.nome!==p.nome)m.push('nome corrigido');
+  if(!m.length)return;Object.assign(p,r);save(p,(p.mv?'Troca de armário':'Dados editados')+': '+m.join(', '));
 }
 
+function ciente(pid,sid){
+  const p=get(pid);if(!p)return;const x=(p.sinais||[]).find(y=>y.id===sid);if(!x||x.ciente)return;
+  x.ciente={t:Date.now(),por:me.nome};
+  save(p,`Portaria ciente: ${TIPO[x.tipo].toLowerCase()}${x.saiu.length?' (saiu '+x.saiu.join(', ')+')':''}${x.entrou.length?' (entrou '+x.entrou.join(', ')+')':''}`);
+}
 document.addEventListener('click',e=>{
+  const c=e.target.closest('[data-ciente]');if(c)return ciente(c.dataset.ciente,c.dataset.sid);
   const o=e.target.closest('[data-open]');if(o)return abrir(o.dataset.open);
   const t=e.target.closest('button');if(!t||!$('#ficha').contains(t))return;
   if(t.id==='fClose')return $('#ficha').close();
-  if(t.id==='fAc')return trocarAcomp();
-  if(t.id==='fSai')return saidaAcomp();
-  if(t.id==='fAlta')return alta();
+  if(t.id==='xAc')return excAcomp();
+  if(t.id==='xSai')return excSaida();
+  if(t.id==='xAlta')return alta();
   if(t.id==='fEd')return editar();
   if(t.id==='fPrint')return imprimir(state.get(openId));
   if(t.id==='fFin'){const p=get(openId);p.status='finalizado';p.finalizadoEm=Date.now();save(p,`Armário ${p.armario} liberado`);toast(`Armário ${p.armario} liberado.`);return $('#ficha').close()}
@@ -422,6 +480,8 @@ async function carregar(){
     const ae=document.activeElement;
     if($('#ask').open||($('#ficha').contains(ae)&&ae.value))return setSync();
     if(!carregar.ok){carregar.ok=1;nPend=-1}
+    try{const a=await fetch('api/armarios',{cache:'no-store'});if(a.ok)armarios=await a.json()}catch(e){}
+    for(const p of lista)versoes.set(p.id,p.versao||0);
     state=new Map(lista.map(p=>[p.id,p]));persistLocal();render();
     if($('#mvDlg').open&&mvInfo)listaMV();
   }catch(e){setSync('Servidor não respondeu — confira se o sistema está aberto',1)}
@@ -432,6 +492,9 @@ async function carregarCfg(){
   const f=$('#cfgForm'),r=$('#cfgRes');r.textContent='';r.style.color='';
   try{const x=await fetch('api/mv/config',{cache:'no-store'});const j=await x.json();if(!x.ok)return toast(j.erro||'Não foi possível abrir a configuração.');
     f.usuario.value=j.usuario;f.conexao.value=j.conexao;f.clienteOracle.value=j.clienteOracle;f.senha.value='';
+    const q=j.consultas||{};f.qInternados.value=(q.internados||'').trim();f.qAltas.value=(q.altas||'').trim();f.qAcomp.value=(q.acompanhantes||'').trim();
+    $('#cfgAcInfo').textContent=!(q.acompanhantes||'').trim()&&!j.simulacao?'Acompanhantes: a consulta ainda não foi configurada, então os acompanhantes não vêm do MV. Abra “Consultas ao MV (para o TI)” abaixo.':'';
+    if(!(q.acompanhantes||'').trim())$('#cfgQ').open=true;
     $('#cfgSenha').placeholder=j.senhaPreenchida?'já salva — deixe em branco para manter':'';$('#cfgSenha').required=!j.senhaPreenchida;
   }catch(e){return toast('Servidor não respondeu.')}
 }
@@ -439,11 +502,13 @@ async function salvarCfg(semTestar){
   const f=$('#cfgForm'),r=$('#cfgRes');if(!f.reportValidity())return;
   const btns=f.querySelectorAll('button');btns.forEach(b=>b.disabled=true);r.style.color='';r.textContent=semTestar?'Salvando…':'Testando a conexão com o MV… (pode levar até 1 minuto)';
   try{
-    const x=await fetch('api/mv/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:f.usuario.value,senha:f.senha.value,conexao:f.conexao.value,clienteOracle:f.clienteOracle.value,semTestar})});
+    const x=await fetch('api/mv/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({usuario:f.usuario.value,senha:f.senha.value,conexao:f.conexao.value,clienteOracle:f.clienteOracle.value,consultas:{internados:f.qInternados.value,altas:f.qAltas.value,acompanhantes:f.qAcomp.value},semTestar})});
     const j=await x.json();
     if(!x.ok||!j.ok){r.style.color='var(--alert)';r.textContent='Não conectou: '+(j.erro||'erro desconhecido');return}
     r.style.color='var(--teal)';r.textContent=j.testado?`Conectado! ${j.internados} internados encontrados no MV. Configuração salva.`:'Configuração salva (sem teste).';
     if(j.testado&&!j.internados)r.textContent+=' Atenção: a consulta não trouxe internados — peça ao TI para conferir as tabelas.';
+    if(j.testado)r.textContent+=j.temAcompanhantes?` Acompanhantes: ${j.acompanhantes} encontrados.`:' Acompanhantes: consulta não configurada (não virão do MV).';
+    carregarCfg();
     f.senha.value='';carregar();
   }catch(e){r.style.color='var(--alert)';r.textContent='Servidor não respondeu.'}
   finally{btns.forEach(b=>b.disabled=false)}
@@ -500,8 +565,36 @@ $('#senhaBtn').addEventListener('click',async()=>{
 
 /* ---- administração ---- */
 let usuarios=[];
-async function abrirAdm(tab='usu'){aba(tab);await listarUsu();await carregarCfg();if(!$('#admDlg').open)$('#admDlg').showModal()}
-function aba(t){for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);$('#tabUsu').hidden=t!=='usu';$('#cfgForm').hidden=t!=='mv'}
+async function abrirAdm(tab='usu'){aba(tab);await listarUsu();await carregarCfg();armEdit=armarios.map(a=>({...a}));renderArm();$('#armMsg').textContent='';if(!$('#admDlg').open)$('#admDlg').showModal()}
+function aba(t){for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);$('#tabUsu').hidden=t!=='usu';$('#tabArm').hidden=t!=='arm';$('#cfgForm').hidden=t!=='mv'}
+/* armários */
+function renderArm(){
+  const uso=n=>[...state.values()].find(p=>p.status!=='finalizado'&&String(p.armario).toLowerCase()===String(n).toLowerCase());
+  $('#armT').innerHTML=armEdit.length?armEdit.map((a,i)=>{const u=uso(a.numero);return `<tr><td><input data-ai="${i}" data-k="numero" value="${esc(a.numero)}" aria-label="Número" style="max-width:110px"></td><td><input data-ai="${i}" data-k="local" value="${esc(a.local)}" aria-label="Local" placeholder="Onde fica"></td><td>${u?`<span class="pill">Em uso — ${esc(u.nome)}</span>`:'<span class="pill off">Livre</span>'}</td><td>${u?'':`<button type="button" class="sm" data-arm-rm="${i}">Remover</button>`}</td></tr>`}).join('')
+    :'<tr><td colspan="4" class="small">Nenhum armário cadastrado. Use “Adicionar faixa” (ex.: de 1 até 40) e informe o local.</td></tr>';
+}
+$('#armT').addEventListener('input',e=>{const x=e.target.closest('[data-ai]');if(x)armEdit[+x.dataset.ai][x.dataset.k]=x.value});
+$('#armT').addEventListener('click',e=>{const b=e.target.closest('[data-arm-rm]');if(b){armEdit.splice(+b.dataset.armRm,1);renderArm()}});
+$('#armAdd').addEventListener('click',()=>{armEdit.push({numero:'',local:''});renderArm();const l=$('#armT').querySelectorAll('input[data-k=numero]');l[l.length-1].focus()});
+$('#armFaixa').addEventListener('click',()=>{
+  const de=parseInt($('#armDe').value),ate=parseInt($('#armAte').value||$('#armDe').value),loc=$('#armLoc').value.trim(),m=$('#armMsg');
+  if(!(de>=0)||!(ate>=de)||ate-de>1000){m.classList.remove('ok');m.textContent='Informe uma faixa válida (ex.: de 1 até 40).';return}
+  const tem=new Set(armEdit.map(a=>String(a.numero).toLowerCase()));let n=0;
+  for(let k=de;k<=ate;k++)if(!tem.has(String(k))){armEdit.push({numero:String(k),local:loc});n++}
+  armEdit.sort((a,b)=>String(a.numero).localeCompare(String(b.numero),'pt',{numeric:true}));renderArm();
+  m.classList.add('ok');m.textContent=`${n} armário(s) adicionados. Clique em “Salvar armários”.`;
+});
+$('#armSalvar').addEventListener('click',async()=>{
+  const {ok,j}=await post('api/armarios',armEdit.map(a=>({numero:String(a.numero).trim(),local:String(a.local||'').trim()})).filter(a=>a.numero||a.local),'PUT');
+  const m=$('#armMsg');m.classList.toggle('ok',ok);m.textContent=ok?`${j.length} armários salvos.`:(j.erro||'Não foi possível salvar.');
+  if(ok){armarios=j;armEdit=j.map(a=>({...a}));renderArm();render()}
+});
+$('#cfgProcurar').addEventListener('click',async()=>{
+  const o=$('#cfgProcRes');o.textContent='Procurando no MV… (use a conexão já salva)';
+  const {j}=await post('api/mv/procurar').catch(()=>({j:{erro:'Servidor não respondeu.'}}));
+  if(!j.ok){o.textContent='Não deu: '+(j.erro||'erro');return}
+  o.innerHTML=j.tabelas.length?'Tabelas com ACOMP ou VISIT no nome (mostre ao TI):<ul>'+j.tabelas.map(t=>`<li><b>${esc(t.tabela)}</b>: ${esc(t.colunas.join(', '))}</li>`).join('')+'</ul>':'Nenhuma tabela com ACOMP ou VISIT no nome visível para este usuário. Peça ao TI qual tabela guarda os acompanhantes e a permissão de leitura nela.';
+});
 async function listarUsu(){const {ok,j}=await post('api/usuarios',undefined,'GET');if(ok)usuarios=j;renderUsu()}
 const ST={ativo:'Ativo',pendente:'Aguardando autorização',bloqueado:'Bloqueado'};
 function renderUsu(){

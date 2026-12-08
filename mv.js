@@ -8,7 +8,12 @@ const ARQ_CONFIG = path.join(__dirname, 'mv.config.json');
 
 // Consultas padrão nas tabelas do MV (esquema DBAMV). Confirme com o TI do hospital:
 // cada instalação pode ter nomes ou regras diferentes. Para trocar, defina
-// "consultas.internados" e "consultas.altas" no mv.config.json.
+// as consultas em Administração > Conexão com o MV (ou "consultas" no mv.config.json).
+//
+// ACOMPANHANTES: o MV de cada hospital guarda o acompanhante em tabelas diferentes, por isso
+// essa consulta vem vazia. O TI informa qual é (o botão "Procurar tabelas de acompanhante" ajuda).
+// Ela deve trazer as colunas ATENDIMENTO, NOME e, se houver, DOCUMENTO, PARENTESCO, DT_ENTRADA, DT_SAIDA.
+// Linhas com DT_SAIDA preenchida são tratadas como acompanhante que já saiu.
 const PADRAO = {
   internados: `
     SELECT a.cd_atendimento AS atendimento,
@@ -30,6 +35,7 @@ const PADRAO = {
       FROM dbamv.atendime a
      WHERE a.tp_atendimento = 'I'
        AND a.dt_alta >= TRUNC(SYSDATE) - 3`,
+  acompanhantes: '',
 };
 
 function lerConfig() {
@@ -68,29 +74,38 @@ function momentoAlta(r) {
   return data(h) || data(d) || Date.now();
 }
 
-function normalizar(internados, altas) {
+function normalizar(internados, altas, acomps) {
+  const porAt = new Map();
+  for (const r of acomps || []) {
+    const a = { atendimento: txt(r.ATENDIMENTO), nome: txt(r.NOME), documento: txt(r.DOCUMENTO), parentesco: txt(r.PARENTESCO), entrada: data(r.DT_ENTRADA) };
+    if (!a.atendimento || !a.nome || data(r.DT_SAIDA)) continue;
+    if (!porAt.has(a.atendimento)) porAt.set(a.atendimento, []);
+    const l = porAt.get(a.atendimento);
+    if (!l.some(x => chaveAcomp(x) === chaveAcomp(a))) l.push(a);
+  }
   return {
+    temAcompanhantes: acomps !== null,
     internados: internados.map(r => ({
       atendimento: txt(r.ATENDIMENTO),
       prontuario: txt(r.PRONTUARIO),
       nome: txt(r.NOME),
       leito: [txt(r.UNIDADE), txt(r.LEITO)].filter(Boolean).join(' · '),
       internacao: data(r.DT_INTERNACAO),
+      acompanhantes: (porAt.get(txt(r.ATENDIMENTO)) || []).map(({ atendimento, ...a }) => a),
     })).filter(i => i.atendimento && i.nome),
     altas: altas.map(r => ({ atendimento: txt(r.ATENDIMENTO), em: momentoAlta(r) })).filter(a => a.atendimento),
   };
 }
 
+// Mesmo acompanhante = mesmo documento, ou mesmo nome quando não há documento.
+function chaveAcomp(a) {
+  const doc = String(a.documento || '').replace(/\D/g, '');
+  return doc ? 'd:' + doc : 'n:' + String(a.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/\s+/g, ' ').trim();
+}
+
 let oracledb = null, pool = null;
 
-async function buscar(cfg) {
-  if (cfg.simulacao) {
-    // Modo de teste sem MV: lê mv.simulacao.json. Para simular uma alta, preencha DT_ALTA de um paciente.
-    const lista = JSON.parse(fs.readFileSync(path.join(__dirname, 'mv.simulacao.json'), 'utf8'));
-    const conv = r => ({ ...r, DT_ALTA: r.DT_ALTA ? new Date(r.DT_ALTA) : null, DT_INTERNACAO: r.DT_INTERNACAO ? new Date(r.DT_INTERNACAO) : null });
-    const todos = lista.map(conv);
-    return normalizar(todos.filter(r => !r.DT_ALTA), todos.filter(r => r.DT_ALTA));
-  }
+async function conectar(cfg) {
   if (!cfg.usuario || !cfg.senha || !cfg.conexao) throw new Error('mv.config.json sem usuario, senha ou conexao');
   if (!oracledb) {
     try { oracledb = require('oracledb'); } catch (e) { throw new Error('driver Oracle não instalado: rode "npm install" na pasta do sistema'); }
@@ -99,14 +114,50 @@ async function buscar(cfg) {
   }
   if (!pool) pool = await oracledb.createPool({ user: cfg.usuario, password: cfg.senha, connectString: cfg.conexao, poolMin: 0, poolMax: 2, poolTimeout: 120 });
   const con = await pool.getConnection();
+  con.callTimeout = 30000;
+  return con;
+}
+
+async function buscar(cfg) {
+  if (cfg.simulacao) {
+    // Modo de teste sem MV: lê mv.simulacao.json. Para simular uma alta, preencha DT_ALTA de um paciente.
+    const lista = JSON.parse(fs.readFileSync(path.join(__dirname, 'mv.simulacao.json'), 'utf8'));
+    // Acompanhantes: lista "ACOMPANHANTES" em cada paciente. Para simular uma troca, troque o nome lá.
+    const d = v => (v ? new Date(v) : null);
+    const todos = lista.map(r => ({ ...r, DT_ALTA: d(r.DT_ALTA), DT_INTERNACAO: d(r.DT_INTERNACAO) }));
+    const acomps = [];
+    for (const r of todos) for (const a of r.ACOMPANHANTES || []) acomps.push({ ...a, ATENDIMENTO: r.ATENDIMENTO, DT_ENTRADA: d(a.DT_ENTRADA), DT_SAIDA: d(a.DT_SAIDA) });
+    return normalizar(todos.filter(r => !r.DT_ALTA), todos.filter(r => r.DT_ALTA), acomps);
+  }
+  const con = await conectar(cfg);
   try {
-    con.callTimeout = 30000;
     const i = await con.execute(cfg.consultas.internados, [], { maxRows: 5000 });
     const a = await con.execute(cfg.consultas.altas, [], { maxRows: 5000 });
-    return normalizar(i.rows, a.rows);
+    let ac = null;
+    if (String(cfg.consultas.acompanhantes || '').trim()) {
+      try { ac = (await con.execute(cfg.consultas.acompanhantes, [], { maxRows: 20000 })).rows; }
+      catch (e) { e.message = 'consulta de acompanhantes: ' + e.message; throw e; }
+    }
+    return normalizar(i.rows, a.rows, ac);
   } finally {
     await con.close();
   }
+}
+
+// Ajuda o TI a achar onde o MV guarda acompanhantes: lista tabelas e colunas com ACOMP ou VISIT no nome.
+async function procurarAcompanhantes(cfg) {
+  if (cfg.simulacao) return [{ tabela: 'SIMULACAO.ACOMPANHANTES', colunas: ['ATENDIMENTO', 'NOME', 'DOCUMENTO', 'PARENTESCO', 'DT_ENTRADA', 'DT_SAIDA'] }];
+  const con = await conectar(cfg);
+  try {
+    const r = await con.execute(`
+      SELECT owner, table_name, column_name FROM all_tab_columns
+       WHERE (table_name LIKE '%ACOMP%' OR table_name LIKE '%VISIT%')
+         AND owner NOT IN ('SYS', 'SYSTEM')
+       ORDER BY owner, table_name, column_id`, [], { maxRows: 3000 });
+    const t = new Map();
+    for (const x of r.rows) { const k = x.OWNER + '.' + x.TABLE_NAME; if (!t.has(k)) t.set(k, []); t.get(k).push(x.COLUMN_NAME); }
+    return [...t].map(([tabela, colunas]) => ({ tabela, colunas }));
+  } finally { await con.close(); }
 }
 
 // Traduz os erros mais comuns do Oracle para o que fazer.
@@ -120,7 +171,7 @@ function explicar(e) {
     [/ORA-12514|NJS-518|service.*not registered/i, 'o nome do serviço na "conexao" está errado (a parte depois da barra, ex.: IP:1521/PRD). Confirme com o TI.'],
     [/ORA-12505|SID/i, 'o banco usa SID em vez de nome de serviço. Use na "conexao": (DESCRIPTION=(ADDRESS=(PROTOCOL=TCP)(HOST=IP)(PORT=1521))(CONNECT_DATA=(SID=NOME)))'],
     [/ORA-12541|ORA-12543|NJS-503|NJS-500|ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENOTFOUND|NJS-510|timed out/i, 'não consegui chegar no servidor do banco. Confira o IP e a porta na "conexao" e se este computador está na rede do hospital (firewall/VPN).'],
-    [/ORA-00942/, 'a tabela não existe ou o usuário não tem permissão de leitura nela. Peça ao TI: GRANT SELECT nas tabelas DBAMV.ATENDIME, PACIENTE, LEITO e UNID_INT.'],
+    [/ORA-00942/, 'a tabela não existe ou o usuário não tem permissão de leitura nela. Peça ao TI: GRANT SELECT nas tabelas usadas (DBAMV.ATENDIME, PACIENTE, LEITO, UNID_INT e a de acompanhantes).'],
     [/ORA-00904/, 'uma coluna da consulta não existe neste MV. Peça ao TI os nomes corretos e ajuste "consultas" no mv.config.json.'],
     [/driver Oracle não instalado/, 'o driver do Oracle não está instalado. Rode "npm install" na pasta do sistema (o iniciar.bat faz isso).'],
   ];
@@ -136,9 +187,18 @@ function salvarConfig(d) {
   const novo = { ...c, ativo: true, simulacao: false, usuario: d.usuario, conexao: d.conexao };
   if (d.senha) novo.senha = d.senha;
   if (d.clienteOracle) novo.clienteOracle = d.clienteOracle; else delete novo.clienteOracle;
+  if (d.consultas) {
+    const q = { ...(c.consultas || {}) };
+    for (const k of ['internados', 'altas', 'acompanhantes']) {
+      if (typeof d.consultas[k] !== 'string') continue;
+      const v = d.consultas[k].trim().replace(/;\s*$/, '');
+      if (!v || v === PADRAO[k].trim()) delete q[k]; else q[k] = v;
+    }
+    novo.consultas = q;
+  }
   fs.writeFileSync(ARQ_CONFIG, JSON.stringify(novo, null, 2));
 }
 
 async function fechar() { if (pool) { try { await pool.close(0); } catch (e) {} pool = null; } }
 
-module.exports = { lerConfig, buscar, fechar, explicar, salvarConfig };
+module.exports = { lerConfig, buscar, fechar, explicar, salvarConfig, procurarAcompanhantes, chaveAcomp, PADRAO };

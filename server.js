@@ -7,6 +7,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const mv = require('./mv');
 const auth = require('./auth');
 
@@ -39,49 +40,70 @@ function gravar() {
 }
 
 const fmt = t => new Date(t).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const RANK = { internado: 0, alta: 1, finalizado: 2 };
+const novoId = () => crypto.randomUUID().replace(/-/g, '').slice(0, 12);
+// Cada gravação aumenta a versão do paciente. A tela manda a versão que conhecia;
+// se outra pessoa (ou o MV) mudou a ficha antes, a gravação é recusada e a tela recarrega.
+const tocar = p => { p.versao = (p.versao || 0) + 1; p.atualizado = Date.now(); };
 
-// A tela pode mandar uma cópia antiga de um paciente que o MV já deu alta.
-// Nesse caso a situação mais avançada vence e os históricos são unidos.
-function mesclar(antigo, novo) {
-  if (!antigo || (RANK[antigo.status] || 0) <= (RANK[novo.status] || 0)) return novo;
-  const m = { ...novo, status: antigo.status, altaEm: antigo.altaEm, altaOrigem: antigo.altaOrigem, finalizadoEm: antigo.finalizadoEm };
-  const vistos = new Set(), hist = [];
-  for (const h of [...antigo.historico, ...novo.historico]) { const k = h.t + '|' + h.msg; if (!vistos.has(k)) { vistos.add(k); hist.push(h); } }
-  m.historico = hist.sort((a, b) => b.t - a.t);
-  return m;
-}
+// ---- armários (número e local), cadastrados pelo administrador ----
+const ARQ_ARM = path.join(DIR, 'armarios.json');
+let armarios = [];
+try { armarios = JSON.parse(fs.readFileSync(ARQ_ARM, 'utf8')); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+function gravarArmarios() { fs.writeFileSync(ARQ_ARM + '.tmp', JSON.stringify(armarios, null, 1)); fs.renameSync(ARQ_ARM + '.tmp', ARQ_ARM); }
 
 // ---- MV ----
 let cfgMV = mv.lerConfig();
 let usaMV = cfgMV.ativo || cfgMV.simulacao;
 let timerMV = null;
-let estadoMV = { ativo: usaMV, simulacao: cfgMV.simulacao, ultimaSync: null, erro: usaMV ? null : cfgMV.erroConfig, internados: [] };
+let estadoMV = { ativo: usaMV, simulacao: cfgMV.simulacao, ultimaSync: null, erro: usaMV ? null : cfgMV.erroConfig, internados: [], temAcompanhantes: false };
+
+// Compara os acompanhantes do MV com os da ficha. A troca é feita na recepção (no MV);
+// aqui só sinalizamos para a portaria. Acompanhantes cadastrados à mão (exceção) não são tocados.
+function aplicarAcompanhantes(p, lista) {
+  const ativosMV = p.acompanhantes.filter(a => a.ativo && a.origem === 'MV');
+  const noMV = new Set(lista.map(mv.chaveAcomp)), naFicha = new Set(ativosMV.map(mv.chaveAcomp));
+  const saiu = ativosMV.filter(a => !noMV.has(mv.chaveAcomp(a)));
+  const entrou = lista.filter(a => !naFicha.has(mv.chaveAcomp(a)));
+  if (!saiu.length && !entrou.length) return false;
+  const t = Date.now();
+  for (const a of saiu) { a.ativo = false; a.saida = t; }
+  for (const a of entrou) p.acompanhantes.push({ id: novoId(), nome: a.nome, documento: a.documento, parentesco: a.parentesco, entrada: a.entrada || t, ativo: true, origem: 'MV' });
+  const comPertences = saiu.filter(a => p.itens.some(i => i.dono === a.id && i.status === 'guardado')).map(a => a.nome);
+  const tipo = saiu.length && entrou.length ? 'troca' : saiu.length ? 'saida' : 'entrada';
+  (p.sinais = p.sinais || []).unshift({ id: novoId(), t, tipo, saiu: saiu.map(a => a.nome), entrou: entrou.map(a => a.nome), comPertences, ciente: null });
+  const txt = tipo === 'troca' ? `Troca de acompanhante na recepção (MV): ${saiu.map(a => a.nome).join(', ')} → ${entrou.map(a => a.nome).join(', ')}`
+    : tipo === 'saida' ? `Acompanhante saiu (MV): ${saiu.map(a => a.nome).join(', ')}` : `Novo acompanhante (MV): ${entrou.map(a => a.nome).join(', ')}`;
+  p.historico.unshift({ t, msg: txt + (comPertences.length ? ` — SINALIZADO: pertences de ${comPertences.join(', ')} no armário` : ''), por: 'MV' });
+  console.log(`[MV] ${txt} (armário ${p.armario})`);
+  return true;
+}
 
 async function sincronizarMV() {
   try {
     if (cfgMV.erroConfig && !cfgMV.simulacao) throw new Error(cfgMV.erroConfig);
-    const { internados, altas } = await mv.buscar(cfgMV);
-    estadoMV = { ...estadoMV, ultimaSync: Date.now(), erro: null, internados };
+    const { internados, altas, temAcompanhantes } = await mv.buscar(cfgMV);
+    estadoMV = { ...estadoMV, ultimaSync: Date.now(), erro: null, internados, temAcompanhantes };
     const porAt = new Map(internados.map(i => [i.atendimento, i]));
     const altaAt = new Map(altas.map(a => [a.atendimento, a]));
-    let mudou = false;
+    let algum = false;
     for (const p of pacientes.values()) {
       if (!p.mv || p.status !== 'internado') continue;
       const i = porAt.get(p.mv.atendimento), a = altaAt.get(p.mv.atendimento);
-      const antes = mudou; mudou = false;
+      let mudou = false;
       if (a && !i) {
         p.status = 'alta'; p.altaEm = a.em; p.altaOrigem = 'MV';
-        p.historico.unshift({ t: Date.now(), msg: `Alta registrada no MV em ${fmt(a.em)} — portaria avisada` });
+        p.historico.unshift({ t: Date.now(), msg: `Alta registrada no MV em ${fmt(a.em)} — portaria avisada`, por: 'MV' });
         mudou = true; console.log(`[MV] Alta: ${p.nome} (armário ${p.armario})`);
-      } else if (i && i.leito && i.leito !== p.leito) {
-        p.historico.unshift({ t: Date.now(), msg: `Leito atualizado pelo MV: ${p.leito} → ${i.leito}` });
-        p.leito = i.leito; mudou = true;
+      } else if (i) {
+        if (i.leito && i.leito !== p.leito) {
+          p.historico.unshift({ t: Date.now(), msg: `Leito atualizado pelo MV: ${p.leito} → ${i.leito}`, por: 'MV' });
+          p.leito = i.leito; mudou = true;
+        }
+        if (temAcompanhantes && aplicarAcompanhantes(p, i.acompanhantes)) mudou = true;
       }
-      if (mudou) p.atualizado = Date.now();
-      mudou = mudou || antes;
+      if (mudou) { tocar(p); algum = true; }
     }
-    if (mudou) gravar();
+    if (algum) gravar();
   } catch (e) {
     estadoMV = { ...estadoMV, erro: mv.explicar(e) };
     console.error('[MV] Falhou:', estadoMV.erro);
@@ -185,6 +207,31 @@ const servidor = http.createServer(async (req, res) => {
       }
     }
 
+    if (url.pathname === '/api/armarios') {
+      if (req.method === 'GET') return enviar(res, 200, armarios);
+      if (req.method === 'PUT') {
+        if (soAdmin()) return;
+        const l = await corpo(req), vistos = new Set();
+        if (!Array.isArray(l) || l.length > 5000) return enviar(res, 400, { erro: 'Lista inválida.' });
+        const nova = [];
+        for (const a of l) {
+          const numero = txt(a && a.numero).slice(0, 20), local = txt(a && a.local).slice(0, 120);
+          if (!numero) return enviar(res, 400, { erro: 'Todo armário precisa de número.' });
+          if (vistos.has(numero.toLowerCase())) return enviar(res, 400, { erro: `Armário ${numero} repetido.` });
+          vistos.add(numero.toLowerCase()); nova.push({ numero, local });
+        }
+        armarios = nova; gravarArmarios();
+        console.log(`[armários] ${eu.usuario} salvou ${armarios.length} armários`);
+        return enviar(res, 200, armarios);
+      }
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/mv/procurar') {
+      if (soAdmin()) return;
+      try { return enviar(res, 200, { ok: true, tabelas: await mv.procurarAcompanhantes(cfgMV) }); }
+      catch (e) { return enviar(res, 200, { ok: false, erro: mv.explicar(e) }); }
+    }
+
     if (req.method === 'GET' && url.pathname === '/api/pacientes')
       return enviar(res, 200, [...pacientes.values()]);
 
@@ -200,18 +247,23 @@ const servidor = http.createServer(async (req, res) => {
     if (url.pathname === '/api/mv/config') {
       if (soAdmin()) return;
       if (req.method === 'GET')
-        return enviar(res, 200, { usuario: cfgMV.usuario || '', conexao: cfgMV.conexao || '', clienteOracle: cfgMV.clienteOracle || '', senhaPreenchida: !!cfgMV.senha, simulacao: cfgMV.simulacao });
+        return enviar(res, 200, { usuario: cfgMV.usuario || '', conexao: cfgMV.conexao || '', clienteOracle: cfgMV.clienteOracle || '', senhaPreenchida: !!cfgMV.senha, simulacao: cfgMV.simulacao, consultas: cfgMV.consultas });
       if (req.method === 'POST') {
         const d = await corpo(req);
-        const dados = { usuario: txt(d.usuario), senha: typeof d.senha === 'string' ? d.senha : '', conexao: txt(d.conexao), clienteOracle: txt(d.clienteOracle) };
+        const q = d.consultas && typeof d.consultas === 'object' ? d.consultas : {};
+        const consultas = {};
+        for (const k of ['internados', 'altas', 'acompanhantes']) if (typeof q[k] === 'string') consultas[k] = q[k].slice(0, 20000);
+        const dados = { usuario: txt(d.usuario), senha: typeof d.senha === 'string' ? d.senha : '', conexao: txt(d.conexao), clienteOracle: txt(d.clienteOracle), consultas };
         if (!dados.usuario || !dados.conexao || (!dados.senha && !cfgMV.senha)) return enviar(res, 400, { erro: 'Preencha usuário, senha e conexão.' });
         let resultado = { ok: true, testado: false };
         if (!d.semTestar) {
-          const teste = { ...cfgMV, ativo: true, simulacao: false, erroConfig: null, ...dados, senha: dados.senha || cfgMV.senha, clienteOracle: dados.clienteOracle || undefined };
+          const qt = { ...cfgMV.consultas };
+          for (const k of Object.keys(consultas)) qt[k] = consultas[k].trim().replace(/;\s*$/, '') || mv.PADRAO[k];
+          const teste = { ...cfgMV, ativo: true, simulacao: false, erroConfig: null, ...dados, consultas: qt, senha: dados.senha || cfgMV.senha, clienteOracle: dados.clienteOracle || undefined };
           await mv.fechar();
           try {
             const r = await mv.buscar(teste);
-            resultado = { ok: true, testado: true, internados: r.internados.length, altas: r.altas.length };
+            resultado = { ok: true, testado: true, internados: r.internados.length, altas: r.altas.length, temAcompanhantes: r.temAcompanhantes, acompanhantes: r.internados.reduce((n, i) => n + i.acompanhantes.length, 0) };
           } catch (e) {
             await mv.fechar();
             return enviar(res, 200, { ok: false, erro: mv.explicar(e) });
@@ -228,12 +280,15 @@ const servidor = http.createServer(async (req, res) => {
     if (req.method === 'PUT' && m) {
       const id = decodeURIComponent(m[1]), p = await corpo(req);
       if (!valido(p) || p.id !== id) return enviar(res, 400, { erro: 'registro inválido' });
+      const antigo = pacientes.get(id);
+      if (antigo && (p.versao || 0) !== (antigo.versao || 0))
+        return enviar(res, 409, { erro: 'A ficha foi atualizada (pelo MV ou por outra pessoa) enquanto você mexia. Confira e faça de novo.', paciente: antigo });
       // Registra no histórico quem fez cada ação nova (pelo login, não pelo que a tela diz).
-      const antigo = pacientes.get(id), ja = new Set((antigo ? antigo.historico : []).map(h => h.t + '|' + h.msg));
-      p.historico = p.historico.map(h => (ja.has(h.t + '|' + h.msg) ? (antigo.historico.find(x => x.t === h.t && x.msg === h.msg) || h) : { ...h, por: eu.nome }));
-      const final = mesclar(antigo, p);
-      pacientes.set(id, final); gravar();
-      return enviar(res, 200, { ok: true, paciente: final });
+      const ja = new Map((antigo ? antigo.historico : []).map(h => [h.t + '|' + h.msg, h]));
+      p.historico = p.historico.map(h => ja.get(h.t + '|' + h.msg) || { ...h, por: eu.nome });
+      p.versao = antigo ? antigo.versao || 0 : 0; tocar(p);
+      pacientes.set(id, p); gravar();
+      return enviar(res, 200, { ok: true, paciente: p });
     }
 
     if (req.method === 'POST' && url.pathname === '/api/restaurar') {
@@ -268,7 +323,8 @@ if (process.argv.includes('--testar-mv')) {
     }
     try {
       const { internados, altas } = await mv.buscar(cfgMV);
-      console.log(`\nConexão OK${cfgMV.simulacao ? ' (simulação)' : ''}. Internados: ${internados.length}. Altas recentes: ${altas.length}.`);
+      const nAc = internados.reduce((n, i) => n + i.acompanhantes.length, 0);
+      console.log(`\nConexão OK${cfgMV.simulacao ? ' (simulação)' : ''}. Internados: ${internados.length}. Altas recentes: ${altas.length}. Acompanhantes: ${String(cfgMV.consultas.acompanhantes || '').trim() || cfgMV.simulacao ? nAc : 'consulta não configurada'}.`);
       if (!internados.length) console.log('A conexão funcionou, mas a consulta não trouxe internados. Peça ao TI para conferir a consulta em mv.js (tipo de atendimento, tabelas) e ajuste "consultas" no mv.config.json.');
       else console.table(internados.slice(0, 5).map(i => ({ atendimento: i.atendimento, nome: i.nome, leito: i.leito })));
       process.exit(0);

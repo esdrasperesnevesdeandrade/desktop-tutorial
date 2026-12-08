@@ -20,6 +20,17 @@ Deixe a janela do servidor aberta enquanto usa o sistema.
 
 Outra porta: `PORT=3002 node server.js` (no Windows: `set PORT=3002` e depois `node server.js`).
 
+## Como a portaria trabalha
+
+- **Abrir armário:** "Novo paciente" mostra os internados do MV; o porteiro escolhe o paciente
+  e um **armário livre** da lista. Os acompanhantes vêm do MV.
+- **Troca de acompanhante:** é feita **na recepção, no MV**. O sistema percebe a troca e
+  **sinaliza** a portaria com o número e o **local do armário**. O porteiro clica em **Ciente**.
+  Se quem saiu deixou pertences, o aviso continua até a entrega.
+- **Alta:** vem do MV e vira pendência para entregar os pertences.
+- **Exceções:** cadastro de paciente sem MV, acompanhante manual, saída manual e alta manual
+  ficam escondidos em "Exceções" e exigem um **motivo**, registrado no histórico com o nome de quem fez.
+
 ## Login e administração
 
 - **Primeiro acesso:** ao abrir o sistema pela primeira vez, a tela pede para criar o
@@ -27,7 +38,7 @@ Outra porta: `PORT=3002 node server.js` (no Windows: `set PORT=3002` e depois `n
 - **Novos usuários:** a pessoa clica em "Solicitar acesso" na tela de login. O pedido fica
   aguardando até o administrador autorizar em **Administração** (como porteiro ou como admin).
   O administrador também pode criar usuários direto, bloquear, trocar a senha ou remover.
-- **Administração** (só admin): usuários e **conexão com o MV**. Restaurar backup também é só do admin.
+- **Administração** (só admin): usuários, **armários** (número e local) e **conexão com o MV**. Restaurar backup também é só do admin.
 - Cada registro no histórico mostra quem fez (pelo login).
 - Senhas guardadas só como hash em `dados/usuarios.json`. A sessão dura 12 horas; reiniciar o
   servidor pede login de novo. 5 senhas erradas seguidas bloqueiam por 1 minuto.
@@ -63,6 +74,17 @@ coloque `"consultas": {"internados": "SELECT ...", "altas": "SELECT ..."}` no
 Oracle 11g ou mais antigo: instale o Oracle Instant Client e informe a pasta em
 `"clienteOracle"` no `mv.config.json`.
 
+### Acompanhantes do MV
+
+Cada instalação do MV guarda os acompanhantes numa tabela diferente, então essa consulta
+começa vazia. Em **Administração > Conexão com o MV > Consultas ao MV (para o TI)**:
+
+1. Clique em **Procurar tabelas de acompanhante no MV** (lista tabelas com ACOMP ou VISIT no nome).
+2. Com o TI, escreva a consulta trazendo as colunas `ATENDIMENTO` e `NOME` e, se houver,
+   `DOCUMENTO`, `PARENTESCO`, `DT_ENTRADA`, `DT_SAIDA` — só dos acompanhantes atuais, ou com
+   `DT_SAIDA` preenchida para quem já saiu.
+3. **Testar e salvar** mostra quantos acompanhantes vieram.
+
 ### Testar sem o MV (simulação)
 
 ```
@@ -71,7 +93,8 @@ node server.js
 ```
 
 (Linux/Mac: `MV_SIMULACAO=1 node server.js`.) A lista vem de `mv.simulacao.json`. Para simular
-uma alta, preencha `"DT_ALTA": "2026-12-08T10:00:00"` em um paciente e salve o arquivo.
+uma alta, preencha `"DT_ALTA": "2026-12-08T10:00:00"` em um paciente; para simular uma troca
+na recepção, mude o nome em `ACOMPANHANTES`. Salve o arquivo e espere até 1 minuto.
 
 ## Onde ficam os dados
 
