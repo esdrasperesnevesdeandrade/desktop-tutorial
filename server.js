@@ -8,6 +8,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const os = require('os');
 const mv = require('./mv');
 const auth = require('./auth');
 
@@ -335,8 +336,14 @@ if (process.argv.includes('--testar-mv')) {
   })();
 } else servidor.listen(PORT, HOST, () => {
   if (usaMV) console.log(`MV: ${cfgMV.simulacao ? 'SIMULAÇÃO (mv.simulacao.json)' : 'conectando em ' + cfgMV.conexao}, a cada ${cfgMV.intervaloSegundos}s`);
-  else console.log('MV: desligado — ' + cfgMV.erroConfig + ' (ou use o botão "Configurar MV" na tela)');
+  else console.log('MV: desligado — ' + cfgMV.erroConfig + ' (configure em Administração > Conexão com o MV)');
   agendarMV();
   console.log(`Guarda-volumes rodando em http://localhost:${PORT}`);
+  if (HOST === '0.0.0.0' || HOST === '::') {
+    const ips = Object.values(os.networkInterfaces()).flat().filter(i => i && i.family === 'IPv4' && !i.internal).map(i => i.address);
+    console.log('ACESSO PELA REDE LIBERADO. Nos outros computadores, abra:');
+    for (const ip of ips) console.log(`   http://${ip}:${PORT}`);
+    if (!ips.length) console.log('   (não encontrei o IP deste computador; veja com o comando ipconfig)');
+  } else console.log('Só este computador acessa. Para outros PCs da rede, use o iniciar-rede.bat.');
   console.log(`Dados em ${ARQ} (backup diário em ${BKP})`);
 });

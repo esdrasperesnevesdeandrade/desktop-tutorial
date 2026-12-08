@@ -105,11 +105,23 @@ na recepção, mude o nome em `ACOMPANHANTES`. Salve o arquivo e espere até 1 m
 
 A pasta `dados/` tem informações de pacientes: ela não vai para o Git.
 
-## Acesso de outros computadores
+## Acesso de outros computadores da rede
 
-Por padrão o servidor só aceita conexões do próprio computador. Para abrir de outra máquina
-da rede: `HOST=0.0.0.0 node server.js` e acesse `http://IP-DO-COMPUTADOR:3001`.
-Não há senha, então use isso só em rede interna confiável.
+No computador onde o sistema roda (o "servidor"):
+
+1. **Uma vez só:** dê dois cliques em `liberar-firewall.bat` e aceite o pedido de administrador.
+   Ele libera a porta 3001 no Firewall do Windows **só para computadores da mesma rede local**.
+2. **Sempre:** inicie pelo `iniciar-rede.bat` (em vez do `iniciar.bat`). A janela mostra o
+   endereço para os outros PCs, por exemplo `http://192.168.0.50:3001`.
+
+Nos outros computadores, abra esse endereço no navegador e entre com usuário e senha.
+
+Dicas:
+- O computador servidor precisa ficar ligado e com a janela do sistema aberta.
+- Peça ao TI um **IP fixo** para o servidor, senão o endereço pode mudar.
+- Se não abrir em outro PC: confira se os dois estão na mesma rede e se há outro firewall/antivírus
+  bloqueando a porta 3001.
+- Na rede, a conexão é HTTP (sem cadeado). Use só na rede interna do hospital.
 
 Também funciona abrindo o `index.html` direto, sem servidor, mas aí os dados ficam
 só naquele navegador — use o botão de backup com frequência.
