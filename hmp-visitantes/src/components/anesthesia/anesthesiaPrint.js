@@ -39,8 +39,10 @@ const cirurgiaHora = (v) => (v && v.length >= 16 ? v.slice(11, 16) : '');
 
 export function buildAnesthesiaBody(t) {
   const tipos = t.anesthesia_types || [];
-  const medico = t.surgeon_name || '';
-  const crm = t.surgeon_crm || '';
+  // "Autorizo o(a) Dr.(a)" e a assinatura médica: o anestesista; se não houver, o cirurgião
+  const cirurgiao = t.surgeon_name || '';
+  const medico = t.anesthetist_name || cirurgiao;
+  const crm = t.anesthetist_name ? (t.anesthetist_crm || '') : (t.surgeon_crm || '');
   const signerLabel = t.signer_type === 'responsavel'
     ? `${esc(t.signer_name || '')}<br/>Responsável Legal${t.signer_relationship ? ` (${esc(t.signer_relationship)})` : ''}`
     : `${esc(t.patient_name || '')}<br/>Paciente`;
@@ -78,7 +80,7 @@ export function buildAnesthesiaBody(t) {
         &nbsp;&nbsp;<b>LEITO DE ORIGEM:</b><span class="v">${esc(t.room || '')}</span></span>
         <span><b>DATA:</b><span class="v">${esc(cirurgiaData(t.surgery_datetime))}</span>
         &nbsp;&nbsp;<b>HORA:</b><span class="v">${esc(cirurgiaHora(t.surgery_datetime))}</span></span></div>
-      <div class="l"><span><b>CIRURGIÃO:</b><span class="v">${esc(medico)}</span></span></div>
+      <div class="l"><span><b>CIRURGIÃO:</b><span class="v">${esc(cirurgiao)}</span></span></div>
     </div>
 
     <div class="an-sec">DECLARAÇÃO DO PACIENTE OU RESPONSÁVEL</div>

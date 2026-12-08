@@ -434,11 +434,13 @@ export async function oracleSurgeries(atendimento) {
         porAviso.set(k, {
           cd_aviso: str(r.CD_AVISO), surgery_datetime: localDateTime(r.DT_CIRURGIA),
           surgery_description: str(r.DS_CIRURGIA), anesthesia_description: str(r.DS_ANESTESIA).replace(/\s+$/, ''),
+          anesthesia_type_mv: str(r.DS_TIPO_ANESTESIA),
           medicos: [],
         });
       }
       const a = porAviso.get(k);
       if (!a.anesthesia_description && str(r.DS_ANESTESIA)) a.anesthesia_description = str(r.DS_ANESTESIA);
+      if (!a.anesthesia_type_mv && str(r.DS_TIPO_ANESTESIA)) a.anesthesia_type_mv = str(r.DS_TIPO_ANESTESIA);
       if (str(r.NM_PRESTADOR)) a.medicos.push({ nome: str(r.NM_PRESTADOR), crm: str(r.NR_CRM), atividade: str(r.DS_ATIVIDADE).toUpperCase() });
     }
     const surgeries = [...porAviso.values()].map(({ medicos, ...a }) => {
@@ -446,14 +448,25 @@ export async function oracleSurgeries(atendimento) {
       const anest = medicos.find(m => /ANEST/.test(m.atividade));
       // "PORTE ANESTESICO " sem número (coluna vazia no MV) não serve
       const anestesia = /^PORTE ANESTESICO\s*0*$/i.test(a.anesthesia_description) ? '' : a.anesthesia_description;
+      const { types, other } = mapAnesthesiaType(a.anesthesia_type_mv);
       return {
-        ...a, anesthesia_description: anestesia,
+        ...a, anesthesia_description: anestesia, anesthesia_types: types, anesthesia_other: other,
         surgeon_name: cir?.nome || '', surgeon_crm: cir?.crm || '',
         anesthetist_name: anest?.nome || '', anesthetist_crm: anest?.crm || '',
       };
     });
     return { available: true, surgeries, missing_columns: missing };
   });
+}
+
+// Tipo de anestesia do MV -> quadrinhos do termo (o que não reconhecer vai em "Outra")
+function mapAnesthesiaType(ds) {
+  const t = String(ds || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase();
+  if (!t) return { types: [], other: '' };
+  const map = [[/GERAL/, 'Geral'], [/RAQUI|ESPINHAL|SUBARACN/, 'Raquidiana'], [/PERIDU|EPIDU/, 'Peridural'],
+    [/PLEXO|BLOQUEIO/, 'Bloqueio de plexo'], [/SEDA/, 'Sedação'], [/LOCAL/, 'Local assistida']];
+  const types = map.filter(([re]) => re.test(t)).map(([, v]) => v);
+  return { types, other: types.length ? '' : String(ds).trim() };
 }
 
 // ORA-00904: "CI"."CD_POR_ANE": invalid identifier -> troca a linha do SELECT que usa essa coluna por NULL

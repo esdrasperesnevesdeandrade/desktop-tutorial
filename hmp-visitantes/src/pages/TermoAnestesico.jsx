@@ -23,7 +23,7 @@ import {
 
 const EMPTY = {
   patient_id: '', patient_name: '', social_name: '', patient_code: '', attendance_number: '', room: '', unit: '',
-  patient_birth_date: '', surgery_datetime: '', surgeon_name: '', surgeon_crm: '', anesthesia_description: '',
+  patient_birth_date: '', surgery_datetime: '', surgeon_name: '', surgeon_crm: '', anesthetist_name: '', anesthetist_crm: '', anesthesia_description: '',
   asa: '', anesthesia_types: [], anesthesia_other: '', transfusion: '', mv_surgery_code: '', surgery_description: '',
   signer_type: 'paciente', signer_name: '', signer_relationship: '', signature_data: '',
 };
@@ -135,6 +135,9 @@ function AnesthesiaForm({ presetPatientId, onSubmit, isLoading }) {
     mv_surgery_code: s?.cd_aviso || '', surgery_description: s?.surgery_description || '',
     surgery_datetime: s?.surgery_datetime || '',
     surgeon_name: s?.surgeon_name || f.surgeon_name, surgeon_crm: s?.surgeon_crm || '',
+    anesthetist_name: s?.anesthetist_name || '', anesthetist_crm: s?.anesthetist_crm || '',
+    anesthesia_types: s?.anesthesia_types?.length ? s.anesthesia_types : f.anesthesia_types,
+    anesthesia_other: s?.anesthesia_other || f.anesthesia_other,
     anesthesia_description: s?.anesthesia_description || '',
   }));
 
@@ -163,7 +166,7 @@ function AnesthesiaForm({ presetPatientId, onSubmit, isLoading }) {
       ...f,
       patient_id: p.id, patient_name: p.name, patient_code: p.code || '', attendance_number: p.attendance_number || p.code || '',
       room: p.room || '', unit: p.unit || '', patient_birth_date: p.birth_date || '',
-      surgeon_name: p.doctor || '', surgeon_crm: '', anesthesia_description: '', surgery_datetime: '',
+      surgeon_name: p.doctor || '', surgeon_crm: '', anesthetist_name: '', anesthetist_crm: '', anesthesia_types: [], anesthesia_other: '', anesthesia_description: '', surgery_datetime: '',
       mv_surgery_code: '', surgery_description: '',
     }));
     setSearch('');
@@ -258,12 +261,20 @@ function AnesthesiaForm({ presetPatientId, onSubmit, isLoading }) {
         <p className="text-xs text-slate-500">Confira os dados. Campos em branco saem em branco no termo, para preencher à mão se preferir.</p>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="sm:col-span-2">
-            <Label>Médico(a) / Cirurgião(ã)</Label>
+            <Label>Cirurgião(ã)</Label>
             <Input className="mt-1.5" value={form.surgeon_name} onChange={(e) => set('surgeon_name', e.target.value)} />
           </div>
           <div>
-            <Label>CRM</Label>
+            <Label>CRM do cirurgião</Label>
             <Input className="mt-1.5" value={form.surgeon_crm} onChange={(e) => set('surgeon_crm', e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>Médico(a) anestesista</Label>
+            <Input className="mt-1.5" value={form.anesthetist_name} placeholder="Se vazio, o termo usa o cirurgião" onChange={(e) => set('anesthetist_name', e.target.value)} />
+          </div>
+          <div>
+            <Label>CRM do anestesista</Label>
+            <Input className="mt-1.5" value={form.anesthetist_crm} onChange={(e) => set('anesthetist_crm', e.target.value)} />
           </div>
           <div className="sm:col-span-2">
             <Label>Anestesia a realizar</Label>
@@ -352,7 +363,7 @@ function SavedList() {
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return terms.filter(t => !q || t.patient_name?.toLowerCase().includes(q) || String(t.room || '').toLowerCase().includes(q)
-      || String(t.attendance_number || '').includes(q) || t.surgeon_name?.toLowerCase().includes(q));
+      || String(t.attendance_number || '').includes(q) || t.surgeon_name?.toLowerCase().includes(q) || t.anesthetist_name?.toLowerCase().includes(q));
   }, [terms, search]);
 
   return (
@@ -384,7 +395,10 @@ function SavedList() {
                     <div className="font-medium text-slate-900">{t.patient_name}</div>
                     <div className="text-xs text-slate-500">Leito {t.room} • Atend. {t.attendance_number || '-'}</div>
                   </td>
-                  <td className="px-4 py-3 text-slate-600">{t.surgeon_name || '-'}{t.surgeon_crm ? ` — CRM ${t.surgeon_crm}` : ''}</td>
+                  <td className="px-4 py-3 text-slate-600">
+                    <div>{t.surgeon_name || '-'}{t.surgeon_crm ? ` — CRM ${t.surgeon_crm}` : ''}</div>
+                    {t.anesthetist_name && <div className="text-xs text-slate-500">Anest.: {t.anesthetist_name}{t.anesthetist_crm ? ` — CRM ${t.anesthetist_crm}` : ''}</div>}
+                  </td>
                   <td className="px-4 py-3 text-slate-600">{t.signer_type === 'responsavel' ? `${t.signer_name} (responsável)` : 'Paciente'}</td>
                   <td className="px-4 py-3 text-slate-600">{t.registered_by_name || '-'}</td>
                   <td className="px-4 py-3">

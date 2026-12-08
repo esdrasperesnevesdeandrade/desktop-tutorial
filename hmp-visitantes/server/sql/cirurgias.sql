@@ -10,22 +10,21 @@
 --   NM_PRESTADOR   médico ligado ao aviso
 --   NR_CRM         CRM do médico
 --   DS_ATIVIDADE   atividade do médico no aviso (ex.: CIRURGIAO, ANESTESISTA)
---   DS_ANESTESIA   anestesia a realizar (ex.: PORTE ANESTESICO 03)
--- Pode vir mais de uma linha por aviso (um médico por linha): o sistema usa o CIRURGIÃO.
+--   DS_ANESTESIA   anestesia a realizar (ex.: PORTE ANESTESICO 03) — PRO_FAT.CD_POR_ANE do procedimento
+--   DS_TIPO_ANESTESIA tipo de anestesia do aviso (GERAL, RAQUI, PERIDURAL, SEDACAO...) — marca os quadrinhos
+-- Data: agenda do centro cirúrgico (AGE_CIR); se não houver, início da cirurgia ou data do aviso.
+-- Testada no MV do HMP em 08/12/2026.
+-- Pode vir mais de uma linha por aviso (um médico por linha): o sistema separa CIRURGIÃO e ANESTESISTA.
 --
--- Se uma coluna da lista do SELECT não existir no MV, o sistema a deixa em branco sozinho
--- e continua (aparece um aviso na tela). Erros em FROM/JOIN/WHERE precisam de ajuste aqui.
--- Tabelas padrão do MV (Centro Cirúrgico). Se der erro ao buscar na tela, a TI confere
--- os nomes com "Sincronização > Descobrir tabelas de cirurgia" e ajusta aqui.
--- Não coloque ";" no final.
-SELECT
+-- Se uma coluna da lista do SELECT
   av.cd_aviso_cirurgia                         AS cd_aviso,
-  av.dt_aviso_cirurgia                         AS dt_cirurgia,
+  COALESCE((SELECT MIN(ag.dt_inicio_age_cir) FROM dbamv.age_cir ag WHERE ag.cd_aviso_cirurgia = av.cd_aviso_cirurgia), av.dt_inicio_cirurgia, av.dt_aviso_cirurgia) AS dt_cirurgia,
   ci.ds_cirurgia                               AS ds_cirurgia,
   pr.nm_prestador                              AS nm_prestador,
   pr.ds_codigo_conselho                        AS nr_crm,
   (SELECT am.ds_ati_med FROM dbamv.ati_med am WHERE am.cd_ati_med = pa.cd_ati_med) AS ds_atividade,
-  NULL                                         AS ds_anestesia   -- porte anestésico: coluna a confirmar no MV do HMP
+  (SELECT 'PORTE ANESTESICO ' || LPAD(pf.cd_por_ane, 2, '0') FROM dbamv.pro_fat pf WHERE pf.cd_pro_fat = ci.cd_pro_fat) AS ds_anestesia,
+  (SELECT ta.ds_tip_anest FROM dbamv.tip_anest ta WHERE ta.cd_tip_anest = av.cd_tip_anest) AS ds_tipo_anestesia
 FROM dbamv.aviso_cirurgia av
 JOIN dbamv.cirurgia_aviso ca        ON ca.cd_aviso_cirurgia = av.cd_aviso_cirurgia
 JOIN dbamv.cirurgia ci              ON ci.cd_cirurgia       = ca.cd_cirurgia
