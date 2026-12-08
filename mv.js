@@ -144,16 +144,19 @@ async function buscar(cfg) {
   }
 }
 
-// Ajuda o TI a achar onde o MV guarda acompanhantes: lista tabelas e colunas com ACOMP ou VISIT no nome.
+// Ajuda o TI a achar onde o MV guarda acompanhantes: tabelas com ACOMP/VISIT no nome ou com alguma coluna ACOMP.
 async function procurarAcompanhantes(cfg) {
   if (cfg.simulacao) return [{ tabela: 'SIMULACAO.ACOMPANHANTES', colunas: ['ATENDIMENTO', 'NOME', 'DOCUMENTO', 'PARENTESCO', 'DT_ENTRADA', 'DT_SAIDA'] }];
   const con = await conectar(cfg);
   try {
     const r = await con.execute(`
-      SELECT owner, table_name, column_name FROM all_tab_columns
-       WHERE (table_name LIKE '%ACOMP%' OR table_name LIKE '%VISIT%')
-         AND owner NOT IN ('SYS', 'SYSTEM')
-       ORDER BY owner, table_name, column_id`, [], { maxRows: 3000 });
+      SELECT c.owner, c.table_name, c.column_name FROM all_tab_columns c
+       WHERE c.owner NOT IN ('SYS', 'SYSTEM')
+         AND (c.table_name LIKE '%ACOMP%' OR c.table_name LIKE '%VISIT%'
+              OR EXISTS (SELECT 1 FROM all_tab_columns x
+                          WHERE x.owner = c.owner AND x.table_name = c.table_name
+                            AND x.column_name LIKE '%ACOMP%'))
+       ORDER BY c.owner, c.table_name, c.column_id`, [], { maxRows: 3000 });
     const t = new Map();
     for (const x of r.rows) { const k = x.OWNER + '.' + x.TABLE_NAME; if (!t.has(k)) t.set(k, []); t.get(k).push(x.COLUMN_NAME); }
     return [...t].map(([tabela, colunas]) => ({ tabela, colunas }));

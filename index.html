@@ -593,7 +593,7 @@ $('#cfgProcurar').addEventListener('click',async()=>{
   const o=$('#cfgProcRes');o.textContent='Procurando no MV… (use a conexão já salva)';
   const {j}=await post('api/mv/procurar').catch(()=>({j:{erro:'Servidor não respondeu.'}}));
   if(!j.ok){o.textContent='Não deu: '+(j.erro||'erro');return}
-  o.innerHTML=j.tabelas.length?'Tabelas com ACOMP ou VISIT no nome (mostre ao TI):<ul>'+j.tabelas.map(t=>`<li><b>${esc(t.tabela)}</b>: ${esc(t.colunas.join(', '))}</li>`).join('')+'</ul>':'Nenhuma tabela com ACOMP ou VISIT no nome visível para este usuário. Peça ao TI qual tabela guarda os acompanhantes e a permissão de leitura nela.';
+  o.innerHTML=j.tabelas.length?'Tabelas com ACOMP ou VISIT no nome, ou com coluna ACOMP (mostre ao TI):<ul>'+j.tabelas.map(t=>`<li><b>${esc(t.tabela)}</b>: ${esc(t.colunas.join(', '))}</li>`).join('')+'</ul>':'Nenhuma tabela com ACOMP ou VISIT no nome visível para este usuário. Peça ao TI qual tabela guarda os acompanhantes e a permissão de leitura nela.';
 });
 async function listarUsu(){const {ok,j}=await post('api/usuarios',undefined,'GET');if(ok)usuarios=j;renderUsu()}
 const ST={ativo:'Ativo',pendente:'Aguardando autorização',bloqueado:'Bloqueado'};
