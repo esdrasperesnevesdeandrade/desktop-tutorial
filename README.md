@@ -82,6 +82,24 @@ O reconhecimento depende muito da câmera:
    ```
 5. Reinicie o sistema e clique em **Alertas → Testar Telegram**.
 
+## Problemas comuns
+
+**A descoberta acha a câmera, mas aparece "Usuário/senha não aceitos"**
+- Informe no campo **Usuário e senha das câmeras** no formato `admin:SuaSenha` (um por linha). Ou
+  preencha usuário e senha ao lado da câmera e clique em **Adicionar**: o sistema testa antes de salvar.
+- Confira a senha entrando na câmera pelo navegador (`http://IP-da-câmera`) ou no app do NVR.
+- Câmeras **ligadas a um NVR/DVR** às vezes usam a senha do gravador, não a de fábrica.
+- **Muitas tentativas erradas bloqueiam a conta** na câmera por alguns minutos (Intelbras e
+  Hikvision). Se isso acontecer, espere uns 30 minutos e tente com a senha certa.
+- Em algumas câmeras é preciso **ativar o RTSP/ONVIF** e criar um usuário ONVIF no menu
+  *Rede → Serviços* ou *Rede → Integração*.
+
+**Esqueci a senha do sistema**
+Dê dois cliques em `nova-senha.bat` e informe o login (ex.: `admin`).
+
+**A câmera aparece "Sem imagem"**
+Teste o endereço RTSP no VLC (*Mídia → Abrir fluxo de rede*). Se não abrir no VLC, o endereço ou a senha estão errados.
+
 ## Ajustes finos (`config.yaml`)
 
 - `limiar_confirmado` / `limiar_conferir`: rigor do reconhecimento. Se reconhecer a pessoa errada,

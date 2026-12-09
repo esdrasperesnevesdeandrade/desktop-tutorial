@@ -502,11 +502,7 @@ def criar_site(sis: Sistema) -> Flask:
         if estado_descoberta["rodando"]:
             return redirect(url_for("cameras"))
         rede = request.form.get("rede", "").strip() or None
-        creds = []
-        for ln in request.form.get("credenciais", "").splitlines():
-            if ":" in ln:
-                u, s = ln.strip().split(":", 1)
-                creds.append((u, s))
+        creds = _ler_credenciais(request.form.get("credenciais", ""))
         estado_descoberta.update(rodando=True, log=[], resultado=[])
         db.auditar(quem(), "descobrir_cameras", rede or "")
 
@@ -515,6 +511,7 @@ def criar_site(sis: Sistema) -> Flask:
                 res = descoberta.descobrir(rede, creds or None, log=estado_descoberta["log"].append)
                 estado_descoberta["resultado"] = [
                     {"ip": d.ip, "marca": d.marca, "modelo": d.modelo, "situacao": d.situacao,
+                     "porta_rtsp": d.porta_rtsp,
                      "url": d.url_com_senha(), "url_exibir": d.url_rtsp, "onvif": d.onvif,
                      "portas": d.portas} for d in res]
                 estado_descoberta["log"].append(f"Concluído: {len(res)} dispositivo(s).")
@@ -537,7 +534,24 @@ def criar_site(sis: Sistema) -> Flask:
     def adicionar_descoberta():
         i = int(request.form["indice"])
         r = estado_descoberta["resultado"][i]
-        url = request.form.get("url", "").strip() or r["url"]
+        url = r["url"]
+        usuario, senha = request.form.get("usuario", "").strip(), request.form.get("senha", "")
+        if usuario:
+            # Testa o usuário/senha digitados antes de salvar.
+            achada, sit = descoberta.encontrar_url(r["ip"], r["porta_rtsp"], r["marca"], usuario, senha)
+            if sit != "ok":
+                flash(f"Câmera {r['ip']}: " + (
+                    "usuário ou senha recusados pela câmera. Confira na própria câmera/NVR "
+                    "(atenção: muitas tentativas erradas bloqueiam a conta por alguns minutos)."
+                    if sit == "senha_recusada" else
+                    "a senha foi aceita, mas o endereço do vídeo não foi encontrado. "
+                    "Cadastre manualmente com o endereço RTSP do manual da câmera."), "erro")
+                return redirect(url_for("cameras") + "#descoberta")
+            d = descoberta.Dispositivo(ip=r["ip"], url_rtsp=achada, usuario=usuario, senha=senha)
+            url = d.url_com_senha()
+        elif r["situacao"] != "ok":
+            flash(f"Câmera {r['ip']} pede usuário e senha. Preencha antes de adicionar.", "erro")
+            return redirect(url_for("cameras") + "#descoberta")
         db.execute("INSERT INTO cameras (nome, url, funcao, ativo) VALUES (?,?,?,1)",
                    (request.form.get("nome") or f"Câmera {r['ip']}", url, "monitoramento"))
         db.auditar(quem(), "adicionou_camera_descoberta", r["ip"])
@@ -585,6 +599,23 @@ def criar_site(sis: Sistema) -> Flask:
                                lista=db.query("SELECT * FROM auditoria ORDER BY id DESC LIMIT 500"))
 
     return app
+
+
+def _ler_credenciais(texto: str) -> list[tuple[str, str]]:
+    """Aceita 'usuario:senha' ou 'usuario senha', um por linha."""
+    creds = []
+    for ln in texto.splitlines():
+        ln = ln.strip()
+        if not ln:
+            continue
+        if ":" in ln:
+            u, sn = ln.split(":", 1)
+        elif " " in ln:
+            u, sn = ln.split(None, 1)
+        else:
+            u, sn = ln, ""
+        creds.append((u.strip(), sn.strip()))
+    return creds
 
 
 def _ocultar_senha(url: str) -> str:

@@ -42,6 +42,7 @@ class Dispositivo:
     usuario: str = ""
     senha: str = ""
     situacao: str = ""         # ok | precisa_senha | caminho_desconhecido | sem_rtsp
+    porta_rtsp: int = 554
 
     def url_com_senha(self) -> str:
         if not self.url_rtsp:
@@ -154,62 +155,119 @@ def adivinhar_marca(texto: str) -> str:
 
 
 # ------------------------------------------------------------------- RTSP
-def _rtsp(ip: str, porta: int, metodo: str, url: str, cseq: int, auth: str = "") -> tuple[int, dict]:
+def _ler_resposta(s: socket.socket) -> str:
+    dados = b""
+    while b"\r\n\r\n" not in dados and len(dados) < 65536:
+        parte = s.recv(4096)
+        if not parte:
+            break
+        dados += parte
+    return dados.decode("latin-1", "ignore")
+
+
+def _enviar(s: socket.socket, metodo: str, url: str, cseq: int, auth: str = "") -> tuple[int, dict]:
     req = f"{metodo} {url} RTSP/1.0\r\nCSeq: {cseq}\r\nUser-Agent: camwatch\r\n"
     if metodo == "DESCRIBE":
         req += "Accept: application/sdp\r\n"
     if auth:
         req += f"Authorization: {auth}\r\n"
-    req += "\r\n"
-    with socket.create_connection((ip, porta), timeout=3) as s:
-        s.sendall(req.encode())
-        s.settimeout(3)
-        resp = s.recv(8192).decode("latin-1", "ignore")
+    s.sendall((req + "\r\n").encode())
+    resp = _ler_resposta(s)
     linhas = resp.split("\r\n")
     m = re.match(r"RTSP/1\.\d (\d+)", linhas[0] if linhas else "")
     if not m:
         return 0, {}
-    cab = {}
+    cab: dict[str, list[str]] = {}
     for ln in linhas[1:]:
         if ":" in ln:
             k, v = ln.split(":", 1)
-            cab.setdefault(k.strip().lower(), v.strip())
+            cab.setdefault(k.strip().lower(), []).append(v.strip())
     return int(m.group(1)), cab
 
 
-def _digest(cab_www: str, usuario: str, senha: str, metodo: str, url: str) -> str:
-    campos = dict(re.findall(r'(\w+)="?([^",]*)"?', cab_www))
-    ha1 = hashlib.md5(f"{usuario}:{campos.get('realm', '')}:{senha}".encode()).hexdigest()
-    ha2 = hashlib.md5(f"{metodo}:{url}".encode()).hexdigest()
-    resp = hashlib.md5(f"{ha1}:{campos.get('nonce', '')}:{ha2}".encode()).hexdigest()
-    return (f'Digest username="{usuario}", realm="{campos.get("realm", "")}", '
-            f'nonce="{campos.get("nonce", "")}", uri="{url}", response="{resp}"')
+def _digest(www: str, usuario: str, senha: str, metodo: str, url: str) -> str:
+    campos = {k.lower(): (a or b) for k, a, b in re.findall(r'(\w+)=(?:"([^"]*)"|([^\s,]+))', www)}
+    realm, nonce = campos.get("realm", ""), campos.get("nonce", "")
+    algoritmo = campos.get("algorithm", "MD5")
+    h = (lambda x: hashlib.sha256(x.encode()).hexdigest()) if algoritmo.upper().startswith("SHA-256") \
+        else (lambda x: hashlib.md5(x.encode()).hexdigest())
+    ha1 = h(f"{usuario}:{realm}:{senha}")
+    if algoritmo.lower().endswith("-sess"):
+        cnonce_s = uuid.uuid4().hex[:16]
+        ha1 = h(f"{ha1}:{nonce}:{cnonce_s}")
+    ha2 = h(f"{metodo}:{url}")
+    partes = [f'username="{usuario}"', f'realm="{realm}"', f'nonce="{nonce}"', f'uri="{url}"']
+    qop = campos.get("qop", "")
+    if qop:
+        qop = "auth" if "auth" in [q.strip() for q in qop.split(",")] else qop.split(",")[0].strip()
+        nc, cnonce = "00000001", uuid.uuid4().hex[:16]
+        resp = h(f"{ha1}:{nonce}:{nc}:{cnonce}:{qop}:{ha2}")
+        partes += [f"qop={qop}", f"nc={nc}", f'cnonce="{cnonce}"']
+    else:
+        resp = h(f"{ha1}:{nonce}:{ha2}")
+    partes.append(f'response="{resp}"')
+    if "algorithm" in campos:
+        partes.append(f"algorithm={algoritmo}")
+    if "opaque" in campos:
+        partes.append(f'opaque="{campos["opaque"]}"')
+    return "Digest " + ", ".join(partes)
 
 
 def testar_rtsp(ip: str, porta: int, caminho: str, usuario: str = "", senha: str = "") -> int:
-    """Retorna o código RTSP do DESCRIBE (200 = funcionou, 401 = senha, 404 = caminho)."""
+    """Código RTSP do DESCRIBE: 200 = funcionou, 401 = usuário/senha, 404 = caminho, 0 = sem resposta.
+
+    A autenticação é feita na MESMA conexão: muitas câmeras (Intelbras/Dahua) só aceitam
+    a resposta à senha na conexão em que o desafio foi enviado.
+    """
     import base64
     url = f"rtsp://{ip}:{porta}{caminho}"
     try:
-        cod, cab = _rtsp(ip, porta, "DESCRIBE", url, 1)
-        if cod == 401 and usuario:
-            www = cab.get("www-authenticate", "")
-            if www.lower().startswith("digest"):
-                auth = _digest(www, usuario, senha, "DESCRIBE", url)
+        with socket.create_connection((ip, porta), timeout=4) as s:
+            s.settimeout(4)
+            cod, cab = _enviar(s, "DESCRIBE", url, 1)
+            if cod != 401 or not usuario:
+                return cod
+            desafios = cab.get("www-authenticate", [])
+            digest = next((d for d in desafios if d.lower().startswith("digest")), None)
+            if digest:
+                auth = _digest(digest, usuario, senha, "DESCRIBE", url)
             else:
                 auth = "Basic " + base64.b64encode(f"{usuario}:{senha}".encode()).decode()
-            cod, _ = _rtsp(ip, porta, "DESCRIBE", url, 2, auth)
-        return cod
+            cod2, _ = _enviar(s, "DESCRIBE", url, 2, auth)
+            if cod2 == 0:  # câmera fechou a conexão: tenta numa conexão nova
+                with socket.create_connection((ip, porta), timeout=4) as s2:
+                    s2.settimeout(4)
+                    cod2, _ = _enviar(s2, "DESCRIBE", url, 1, auth)
+            return cod2
     except OSError:
         return 0
 
 
 def servidor_rtsp(ip: str, porta: int) -> str | None:
     try:
-        cod, cab = _rtsp(ip, porta, "OPTIONS", f"rtsp://{ip}:{porta}/", 1)
-        return cab.get("server", "") if cod else None
+        with socket.create_connection((ip, porta), timeout=3) as s:
+            s.settimeout(3)
+            cod, cab = _enviar(s, "OPTIONS", f"rtsp://{ip}:{porta}/", 1)
+        return (cab.get("server") or [""])[0] if cod else None
     except OSError:
         return None
+
+
+def caminhos_para(marca: str) -> list[str]:
+    proprios = CAMINHOS.get(marca, [])
+    return proprios + [c for c in CAMINHOS["generico"] if c not in proprios]
+
+
+def encontrar_url(ip: str, porta: int, marca: str, usuario: str, senha: str) -> tuple[str, str]:
+    """Testa os caminhos da marca com um usuário/senha. Retorna (url_sem_senha, situacao)."""
+    for caminho in caminhos_para(marca):
+        cod = testar_rtsp(ip, porta, caminho, usuario, senha)
+        if cod == 200:
+            return f"rtsp://{ip}:{porta}{caminho}", "ok"
+        if cod == 401:
+            # A câmera recusou o usuário/senha. Não insiste (evita bloquear a conta na câmera).
+            return f"rtsp://{ip}:{porta}{caminho}", "senha_recusada"
+    return "", "caminho_desconhecido"
 
 
 # ---------------------------------------------------------------- principal
@@ -249,25 +307,19 @@ def descobrir(rede: str | None = None, credenciais: list[tuple[str, str]] | None
             resultado.append(d)
             continue
         d.marca = adivinhar_marca(texto_marca)
-        caminhos = CAMINHOS.get(d.marca, []) + [c for c in CAMINHOS["generico"]
-                                                 if c not in CAMINHOS.get(d.marca, [])]
+        d.porta_rtsp = porta_rtsp
         d.situacao = "caminho_desconhecido"
-        for caminho in caminhos:
-            cod = testar_rtsp(ip, porta_rtsp, caminho)
-            if cod == 200:
-                d.url_rtsp, d.situacao = f"rtsp://{ip}:{porta_rtsp}{caminho}", "ok"
-                break
-            if cod == 401:
-                for u, s in credenciais:
-                    if testar_rtsp(ip, porta_rtsp, caminho, u, s) == 200:
-                        d.url_rtsp, d.usuario, d.senha, d.situacao = (
-                            f"rtsp://{ip}:{porta_rtsp}{caminho}", u, s, "ok")
-                        break
-                else:
-                    # A câmera pede senha e nenhuma das informadas funcionou.
-                    d.situacao = "precisa_senha"
-                    d.url_rtsp = f"rtsp://{ip}:{porta_rtsp}{caminho}"
-                break
+        # 1º sem senha; se a câmera pedir senha, testa cada usuário/senha informado.
+        url, sit = encontrar_url(ip, porta_rtsp, d.marca, "", "")
+        if sit == "ok":
+            d.url_rtsp, d.situacao = url, "ok"
+        elif sit == "senha_recusada":
+            d.url_rtsp, d.situacao = url, "precisa_senha"
+            for u, sn in credenciais:
+                url2, sit2 = encontrar_url(ip, porta_rtsp, d.marca, u, sn)
+                if sit2 == "ok":
+                    d.url_rtsp, d.usuario, d.senha, d.situacao = url2, u, sn, "ok"
+                    break
         log(f"  {ip:15s} {d.marca:12s} {d.situacao:22s} {d.url_rtsp}")
         resultado.append(d)
     return resultado

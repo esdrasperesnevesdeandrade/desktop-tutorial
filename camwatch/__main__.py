@@ -2,6 +2,7 @@
     python -m camwatch                   inicia o sistema (site + câmeras)
     python -m camwatch descobrir         procura câmeras na rede e mostra o resultado
     python -m camwatch baixar-modelos    baixa os modelos de reconhecimento facial
+    python -m camwatch nova-senha admin  troca a senha de um usuário do sistema
     python -m camwatch --config outro.yaml ...
 """
 from __future__ import annotations
@@ -21,6 +22,8 @@ def main(argv=None):
     d.add_argument("--rede", help="ex.: 192.168.1.0/24 (padrão: a rede deste computador)")
     d.add_argument("--senha", action="append", default=[], help="usuario:senha (pode repetir)")
     sub.add_parser("baixar-modelos")
+    ns = sub.add_parser("nova-senha", help="troca a senha de um usuário do sistema (ex.: admin esquecido)")
+    ns.add_argument("login")
     args = ap.parse_args(argv)
 
     from .config import Config
@@ -34,6 +37,24 @@ def main(argv=None):
         from .faces import baixar_modelos
         baixar_modelos(cfg.models_dir)
         print("Modelos prontos em", cfg.models_dir)
+        return
+
+    if args.cmd == "nova-senha":
+        import getpass
+        from werkzeug.security import generate_password_hash
+        from .db import Database
+        db = Database(cfg.db_path)
+        u = db.one("SELECT id FROM usuarios WHERE login=?", (args.login,))
+        if not u:
+            print("Usuário não encontrado. Usuários:", ", ".join(r["login"] for r in db.query("SELECT login FROM usuarios")))
+            return
+        senha = getpass.getpass("Nova senha (mínimo 8 caracteres): ")
+        if len(senha) < 8:
+            print("Senha muito curta.")
+            return
+        db.execute("UPDATE usuarios SET senha_hash=?, ativo=1 WHERE id=?", (generate_password_hash(senha), u["id"]))
+        db.auditar("terminal", "nova_senha", args.login)
+        print("Senha alterada.")
         return
 
     if args.cmd == "descobrir":
