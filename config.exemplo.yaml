@@ -9,13 +9,10 @@ hospital:
 data_dir: ./dados
 
 web:
-  host: 0.0.0.0     # 0.0.0.0 = acessível pelos outros computadores da rede
+  host: 0.0.0.0     # 0.0.0.0 = outros computadores da rede acessam · 127.0.0.1 = só este computador
   port: 8080
 
-telegram:
-  ativo: false
-  token: ""         # token do bot (fale com @BotFather no Telegram)
-  chat_id: ""       # id do grupo que recebe os alertas (ex.: -1001234567890)
+# O Telegram é configurado pela tela "Telegram" do sistema (não precisa mexer aqui).
 
 reconhecimento:
   limiar_confirmado: 0.40     # acima disso: registra automaticamente

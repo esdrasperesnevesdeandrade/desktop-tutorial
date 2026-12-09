@@ -72,6 +72,10 @@ CREATE TABLE IF NOT EXISTS alertas (
     pessoa_id INTEGER,
     lido INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS configuracoes (
+    chave TEXT PRIMARY KEY,
+    valor TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS auditoria (
     id INTEGER PRIMARY KEY,
     ts TEXT NOT NULL,
@@ -125,6 +129,17 @@ class Database:
         with self.conn() as c:
             cur = c.execute(sql, params)
             return cur.lastrowid
+
+    def conf(self, chave: str, padrao=None):
+        import json
+        r = self.one("SELECT valor FROM configuracoes WHERE chave=?", (chave,))
+        return json.loads(r["valor"]) if r else padrao
+
+    def salvar_conf(self, chave: str, valor) -> None:
+        import json
+        self.execute("INSERT INTO configuracoes (chave, valor) VALUES (?,?) "
+                     "ON CONFLICT(chave) DO UPDATE SET valor=excluded.valor",
+                     (chave, json.dumps(valor, ensure_ascii=False)))
 
     def auditar(self, usuario: str | None, acao: str, detalhe: str = "") -> None:
         self.execute(

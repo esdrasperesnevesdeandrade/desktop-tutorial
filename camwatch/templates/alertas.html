@@ -4,7 +4,7 @@
 <div style="display:flex;gap:8px">
 <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="testar"><button class="btn sec">Testar Telegram</button></form>
 <form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="lidos"><button class="btn">Marcar todos como lidos</button></form></div></div>
-{% if not telegram %}<div class="msg erro">Telegram desativado. Configure em <code>config.yaml</code> (veja o LEIA-ME).</div>{% endif %}
+{% if not telegram %}<div class="msg erro">Telegram desativado: os alertas só aparecem nesta tela.{% if usuario.perfil=='admin' %} <a href="{{ url_for('telegram') }}">Configurar o Telegram</a>{% endif %}</div>{% endif %}
 <div class="cartao"><table>
 <tr><th></th><th>Data</th><th>Tipo</th><th>Mensagem</th></tr>
 {% for a in lista %}<tr>

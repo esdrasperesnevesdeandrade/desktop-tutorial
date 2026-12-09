@@ -17,7 +17,7 @@
     <a href="{{ url_for('conferir') }}">Conferir {% if n_conferir %}<span class="selo">{{ n_conferir }}</span>{% endif %}</a>{% endif %}
     {% if perf in ('admin','gestao','seguranca') %}<a href="{{ url_for('passagens') }}">Passagens</a>
     <a href="{{ url_for('alertas') }}">Alertas {% if n_alertas %}<span class="selo">{{ n_alertas }}</span>{% endif %}</a>{% endif %}
-    {% if perf == 'admin' %}<a href="{{ url_for('cameras') }}">Câmeras</a><a href="{{ url_for('usuarios') }}">Usuários</a><a href="{{ url_for('auditoria') }}">Auditoria</a>{% endif %}
+    {% if perf == 'admin' %}<a href="{{ url_for('cameras') }}">Câmeras</a><a href="{{ url_for('telegram') }}">Telegram</a><a href="{{ url_for('usuarios') }}">Usuários</a><a href="{{ url_for('auditoria') }}">Auditoria</a>{% endif %}
   </nav>
   <div class="usuario">{{ usuario.nome }} ({{ PERFIS[usuario.perfil] }}) · <a href="{{ url_for('sair') }}">Sair</a></div>
 </header>

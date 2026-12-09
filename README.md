@@ -20,7 +20,7 @@ na unidade**. Tem **telas de monitoramento** para a central e envia **alertas pe
 | Registro manual | Entrada/saída manual com motivo obrigatório (fica na auditoria) |
 | Quem está na unidade | Lista em tempo real com o tempo de permanência |
 | Tela de monitoramento | Página para TV/monitor da central: câmeras ao vivo, contagem, passagens e alertas (atualiza sozinha) |
-| Alertas (tela + Telegram) | Funcionário em portaria não autorizada · pessoa não cadastrada na portaria de funcionários · permanência acima de X horas sem saída · câmera fora do ar |
+| Alertas (tela + Telegram, configurado pelo próprio sistema) | Funcionário em portaria não autorizada · pessoa não cadastrada na portaria de funcionários · permanência acima de X horas sem saída · câmera fora do ar |
 | LGPD | Login com perfis (Administrador, Gestão, Recepção, Segurança), auditoria de acessos, apagamento automático de fotos antigas, exclusão de cadastro com fotos; tudo roda **dentro da rede do hospital** |
 
 **Próximas etapas:**
@@ -33,12 +33,13 @@ na unidade**. Tem **telas de monitoramento** para a central e envia **alertas pe
    Na instalação, marque **"Add python.exe to PATH"**.
 2. Baixe este projeto: no GitHub, botão **Code → Download ZIP**. Descompacte, por exemplo, em `C:\monitoramento`.
 3. Dê dois cliques em **`instalar.bat`**. Ele instala tudo e baixa os modelos de reconhecimento (cerca de 40 MB).
-4. Abra o **`config.yaml`** no Bloco de Notas e coloque o nome do hospital (e o Telegram; veja abaixo).
+4. Abra o **`config.yaml`** no Bloco de Notas e coloque o nome do hospital.
 5. Dê dois cliques em **`iniciar.bat`**. O navegador abre em `http://localhost:8080`.
 6. No primeiro acesso, crie o **usuário administrador**.
 
 Os outros computadores da rede acessam por `http://IP-DESTE-COMPUTADOR:8080`. Libere a porta
-8080 no Firewall do Windows, se ele pedir.
+8080 no Firewall do Windows, se ele pedir. Para usar **só neste computador**, coloque
+`host: 127.0.0.1` no `config.yaml`.
 
 > Linux: `./instalar.sh` e depois `.venv/bin/python -m camwatch`.
 
@@ -88,19 +89,16 @@ O reconhecimento depende muito da câmera:
 - **Máscara:** a câmera deve ficar **antes** do ponto onde se coloca a máscara. Passagens incertas
   vão para a tela **Conferir**.
 
-## Telegram
+## Telegram (único envio para fora do computador)
 
-1. No Telegram, fale com **@BotFather**, envie `/newbot` e copie o **token**.
-2. Crie um grupo (ex.: "Alertas Hospital"), adicione o bot e mande uma mensagem no grupo.
-3. Abra `https://api.telegram.org/botSEU_TOKEN/getUpdates` e copie o `chat` → `id` (começa com `-100`).
-4. No `config.yaml`:
-   ```yaml
-   telegram:
-     ativo: true
-     token: "123456:ABC..."
-     chat_id: "-1001234567890"
-   ```
-5. Reinicie o sistema e clique em **Alertas → Testar Telegram**.
+O sistema roda **localmente**. A única comunicação com a internet é o envio dos alertas pelo
+Telegram: o texto do alerta e a foto do rosto. O computador precisa acessar `api.telegram.org`.
+
+Tudo é configurado pelo sistema, em **Telegram** (menu do administrador):
+1. **Criar o bot:** no Telegram, fale com **@BotFather**, envie `/newbot`, copie o **token** e cole no sistema.
+2. **Escolher o grupo:** crie um grupo com quem deve receber os alertas, adicione o bot, mande `/start`
+   no grupo e clique em **Procurar grupos → Usar este**. Uma mensagem de teste é enviada.
+3. **Escolher os alertas:** marque quais alertas vão para o Telegram. Todos continuam aparecendo nas telas do sistema.
 
 ## Problemas comuns
 

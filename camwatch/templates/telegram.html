@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% block titulo %}Telegram{% endblock %}
+{% block conteudo %}
+<h1>Alertas pelo Telegram</h1>
+<p class="muted">O sistema roda neste computador. O Telegram é a <b>única</b> comunicação com a internet: só as mensagens de alerta (texto e a foto do rosto) saem do computador.</p>
+{% if ativo %}<div class="msg ok">✅ Ativo: alertas sendo enviados para <b>{{ tg.grupo or tg.chat_id }}</b>{% if tg.bot %} pelo bot {{ tg.bot }}{% endif %}.</div>{% endif %}
+
+<div class="grade g2">
+<div class="cartao"><h2>Passo 1 — Criar o bot</h2>
+<ol>
+<li>No Telegram, procure <b>@BotFather</b> e envie <code>/newbot</code>.</li>
+<li>Escolha um nome (ex.: <i>Alertas {{ hospital.nome }}</i>) e um usuário terminado em <code>bot</code>.</li>
+<li>O BotFather envia um <b>token</b> (parecido com <code>123456789:AAH...</code>). Cole aqui:</li>
+</ol>
+<form method="post" class="form-linha"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="token">
+<div style="flex:3"><input name="token" type="password" placeholder="{{ 'Token já salvo — cole outro para trocar' if tg.token else 'Cole o token aqui' }}" required style="width:100%"></div>
+<div style="flex:0"><button class="btn">Salvar token</button></div></form>
+{% if tg.bot %}<p>Bot conectado: <b>{{ tg.bot }}</b></p>{% endif %}
+</div>
+
+<div class="cartao"><h2>Passo 2 — Escolher o grupo</h2>
+<ol>
+<li>Crie um grupo no Telegram (ex.: <i>Alertas Portaria</i>) com as pessoas que devem receber os alertas.</li>
+<li>Adicione o bot {{ tg.bot or '' }} ao grupo.</li>
+<li>Mande uma mensagem no grupo, por exemplo <code>/start</code>.</li>
+<li>Clique em <b>Procurar grupos</b> e escolha o grupo.</li>
+</ol>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="buscar">
+<button class="btn" {{ 'disabled' if not tg.token }}>Procurar grupos</button></form>
+{% if grupos %}<table style="margin-top:10px">{% for g_ in grupos %}<tr><td>{{ g_.nome }} <span class="tag">{{ g_.tipo }}</span></td>
+<td><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="grupo">
+<input type="hidden" name="chat_id" value="{{ g_.id }}"><input type="hidden" name="nome" value="{{ g_.nome }}"><button class="btn ok peq">Usar este</button></form></td></tr>{% endfor %}</table>{% endif %}
+</div>
+</div>
+
+<div class="cartao"><h2>Passo 3 — Quais alertas enviar</h2>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="tipos">
+<label style="font-weight:400"><input type="checkbox" name="ativo" {{ 'checked' if tg.ativo }}> <b>Enviar alertas pelo Telegram</b></label>
+{% for k,(icone,desc) in TIPOS_ALERTA.items() %}<label style="font-weight:400"><input type="checkbox" name="tipo_{{k}}" {{ 'checked' if k in tg.tipos }}> {{ icone }} {{ desc }}</label>{% endfor %}
+<p style="display:flex;gap:8px"><button class="btn">Salvar</button></p></form>
+<div style="display:flex;gap:8px">
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="testar"><button class="btn sec">Enviar mensagem de teste</button></form>
+{% if tg.token %}<form method="post" onsubmit="return confirm('Desconectar o Telegram?')"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="remover"><button class="btn perigo">Desconectar</button></form>{% endif %}
+</div>
+<p class="muted">Os alertas sempre aparecem também na tela <a href="{{ url_for('alertas') }}">Alertas</a> e na tela de monitoramento.</p>
+</div>
+{% endblock %}

@@ -19,6 +19,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import descoberta
 from .acesso import formatar_horas
+from .alertas import TIPOS_ALERTA
 from .app import Sistema
 from .db import agora
 
@@ -455,6 +456,51 @@ def criar_site(sis: Sistema) -> Flask:
             return redirect(url_for("alertas"))
         lista = db.query("SELECT * FROM alertas ORDER BY ts DESC, id DESC LIMIT 300")
         return render_template("alertas.html", lista=lista, telegram=sis.alertas.telegram_ativo)
+
+    # -------------------------------------------------------------- Telegram
+    @app.route("/telegram", methods=["GET", "POST"])
+    @requer("admin")
+    def telegram():
+        al = sis.alertas
+        grupos = None
+        if request.method == "POST":
+            f = request.form
+            acao = f.get("acao")
+            if acao == "token":
+                token = f.get("token", "").strip()
+                ok, msg = al.verificar_token(token)
+                if ok:
+                    al.salvar_tg(token=token, bot=msg)
+                    flash(f"Bot {msg} conectado. Agora adicione o bot ao grupo e clique em \"Procurar grupos\".", "ok")
+                else:
+                    flash(msg, "erro")
+            elif acao == "buscar":
+                try:
+                    grupos = al.buscar_grupos(al.tg["token"])
+                    if not grupos:
+                        flash("Nenhum grupo encontrado ainda. Adicione o bot ao grupo, mande uma mensagem "
+                              "no grupo (ex.: /start) e clique de novo.", "erro")
+                except Exception as e:  # noqa: BLE001
+                    flash(f"Não foi possível procurar: {e}", "erro")
+            elif acao == "grupo":
+                al.salvar_tg(chat_id=f["chat_id"], grupo=f.get("nome", ""), ativo=True)
+                ok, msg = al.testar_telegram()
+                flash(("Grupo escolhido. " + msg) if ok else msg, "ok" if ok else "erro")
+            elif acao == "tipos":
+                al.salvar_tg(tipos=[t for t in TIPOS_ALERTA if f.get(f"tipo_{t}")],
+                             ativo=bool(f.get("ativo")))
+                flash("Preferências salvas.", "ok")
+            elif acao == "testar":
+                ok, msg = al.testar_telegram()
+                flash(msg, "ok" if ok else "erro")
+            elif acao == "remover":
+                db.salvar_conf("telegram", {"ativo": False, "token": "", "chat_id": ""})
+                flash("Telegram desconectado.", "ok")
+            db.auditar(quem(), f"telegram_{acao}")
+            if grupos is None:
+                return redirect(url_for("telegram"))
+        return render_template("telegram.html", tg=al.tg, ativo=al.telegram_ativo, grupos=grupos,
+                               TIPOS_ALERTA=TIPOS_ALERTA)
 
     # -------------------------------------------------- câmeras e portarias
     @app.route("/cameras", methods=["GET", "POST"])
