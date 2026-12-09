@@ -48,6 +48,14 @@ Outra porta: `PORT=3002 node server.js` (no Windows: `set PORT=3002` e depois `n
 - Esqueceu a senha do único admin? Pare o sistema, apague `dados/usuarios.json` e abra de novo:
   ele pede para criar o administrador (os pacientes não são apagados).
 
+### Esvaziar armários (administrador)
+
+Em **Administração > Armários**, cada armário ocupado tem o botão **Esvaziar**. Para esvaziar vários de uma vez, marque os armários (ou use a caixa do título para marcar todos) e clique em **Esvaziar marcados**.
+
+O sistema pede um **motivo**. Os pertences que ainda estavam guardados ficam como *retirados pela administração* e o armário fica livre. O motivo e o nome do administrador ficam no histórico do paciente, em **Armários liberados**.
+
+Armários ocupados com um número que não está cadastrado também aparecem na lista, com a indicação "não cadastrado", para poder esvaziar.
+
 ## Integração com o MV
 
 O sistema lê do banco do MV (Oracle) **só com SELECT** — nunca grava nada no MV:

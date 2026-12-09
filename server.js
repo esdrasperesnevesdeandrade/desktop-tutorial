@@ -244,6 +244,28 @@ async function atender(req, res) {
       }
     }
 
+    // Administrador esvazia armários: tudo que estava guardado sai e o armário fica livre.
+    if (req.method === 'POST' && url.pathname === '/api/armarios/esvaziar') {
+      if (soAdmin()) return;
+      const d = await corpo(req), motivo = txt(d && d.motivo).slice(0, 300);
+      const ids = Array.isArray(d && d.ids) ? d.ids.filter(x => typeof x === 'string') : [];
+      if (!ids.length) return enviar(res, 400, { erro: 'Escolha pelo menos um armário.' });
+      if (motivo.length < 3) return enviar(res, 400, { erro: 'Informe o motivo.' });
+      const t = Date.now(), feitos = [];
+      for (const id of ids) {
+        const p = pacientes.get(id);
+        if (!p || p.status === 'finalizado') continue;
+        const its = p.itens.filter(i => i.status === 'guardado');
+        for (const i of its) { i.status = 'entregue'; i.entregueA = 'Esvaziado pela administração'; i.entregueEm = t; i.esvaziado = true; }
+        p.status = 'finalizado'; p.finalizadoEm = t; p.esvaziadoPor = eu.nome;
+        p.historico.unshift({ t, msg: `Armário ${p.armario} esvaziado pela administração (${its.length} ${its.length === 1 ? 'item retirado' : 'itens retirados'}). Motivo: ${motivo}`, por: eu.nome });
+        tocar(p); feitos.push(p.armario);
+      }
+      if (feitos.length) gravar();
+      console.log(`[armários] ${eu.usuario} esvaziou: ${feitos.join(', ') || 'nenhum'} — ${motivo}`);
+      return enviar(res, 200, { ok: true, armarios: feitos });
+    }
+
     if (req.method === 'POST' && url.pathname === '/api/mv/procurar') {
       if (soAdmin()) return;
       try { return enviar(res, 200, { ok: true, tabelas: await mv.procurarAcompanhantes(cfgMV) }); }

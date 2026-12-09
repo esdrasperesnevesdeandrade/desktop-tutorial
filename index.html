@@ -69,6 +69,7 @@ dialog::backdrop{background:#0b1a1c99}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 .pill{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--tealbg);color:var(--teal);white-space:nowrap}
 .pill.alta{background:var(--alertbg);color:var(--alert)}.pill.troca{background:var(--warnbg);color:var(--warn)}.pill.off{background:var(--card);color:var(--mut)}
+button.perigo{color:var(--alert);border-color:var(--alert)}button.perigo:disabled{opacity:.45;cursor:not-allowed}
 .grp{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin-top:12px}
 .grp.warn{border-color:var(--warn);background:var(--warnbg)}
 .gh{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center}
@@ -168,7 +169,7 @@ details.exc{margin-top:22px;border:1px dashed var(--line);border-radius:8px;padd
 
 <dialog id="ask"><form method="dialog" id="askForm">
   <div class="dh"><h2 id="askT" style="margin:0"></h2></div>
-  <div class="db"><p id="askN" class="small" style="margin-top:0"></p><div class="fields" id="askF"></div>
+  <div class="db"><p id="askN" class="small" style="margin-top:0;white-space:pre-line"></p><div class="fields" id="askF"></div>
   <div class="row"><button class="pri" value="ok" id="askOk">Salvar</button><button value="cancel" formnovalidate>Cancelar</button></div></div>
 </form></dialog>
 
@@ -177,10 +178,10 @@ details.exc{margin-top:22px;border:1px dashed var(--line);border-radius:8px;padd
 <div class="row"><button id="mvManual">Cadastro excepcional (sem MV)</button><button id="mvSync">Atualizar lista do MV</button></div></div></dialog>
 <dialog id="admDlg"><div class="dh"><div><h2 style="margin:0">Administração</h2><div class="small">Usuários do sistema e conexão com o MV</div></div><button type="button" class="sm" id="admClose">Fechar</button></div>
 <div class="db"><div class="tabs" role="tablist"><button type="button" role="tab" data-tab="usu" aria-selected="true">Usuários</button><button type="button" role="tab" data-tab="arm" aria-selected="false">Armários</button><button type="button" role="tab" data-tab="mv" aria-selected="false">Conexão com o MV</button></div>
-<div id="tabArm" hidden><p class="small" style="margin-top:0">Cadastre os armários e onde ficam. A portaria escolhe um armário livre desta lista e vê o local nos avisos.</p>
+<div id="tabArm" hidden><p class="small" style="margin-top:0">Cadastre os armários e onde ficam. A portaria escolhe um armário livre desta lista e vê o local nos avisos. Para liberar armários ocupados, marque e clique em “Esvaziar”.</p>
 <div class="nu"><label>De (número)<input id="armDe" inputmode="numeric"></label><label>Até<input id="armAte" inputmode="numeric"></label><label>Local<input id="armLoc" placeholder="ex.: Térreo, ao lado da recepção"></label><button type="button" id="armFaixa">Adicionar faixa</button></div>
-<div class="scroll" style="margin-top:14px"><table class="ut arm"><thead><tr><th>Número</th><th>Local</th><th>Situação</th><th></th></tr></thead><tbody id="armT"></tbody></table></div>
-<div class="row"><button type="button" id="armAdd">+ Um armário</button><button type="button" class="pri" id="armSalvar">Salvar armários</button></div><div class="msg" id="armMsg" style="margin-top:10px"></div></div>
+<div class="scroll" style="margin-top:14px"><table class="ut arm"><thead><tr><th><input type="checkbox" id="armTodos" aria-label="Marcar todos os armários em uso"></th><th>Número</th><th>Local</th><th>Situação</th><th></th></tr></thead><tbody id="armT"></tbody></table></div>
+<div class="row"><button type="button" id="armAdd">+ Um armário</button><button type="button" class="pri" id="armSalvar">Salvar armários</button><button type="button" class="perigo" id="armEsv" disabled>Esvaziar marcados</button></div><div class="msg" id="armMsg" style="margin-top:10px"></div></div>
 <div id="tabUsu"><div id="admPend"></div><h2>Usuários</h2><div class="scroll"><table class="ut stack"><thead><tr><th>Nome</th><th>Usuário</th><th>Perfil</th><th>Situação</th><th>Último acesso</th><th>Ações</th></tr></thead><tbody id="admUsu"></tbody></table></div>
 <h2 style="margin-top:22px">Criar usuário</h2><form class="nu" id="nuForm" autocomplete="off"><label>Nome<input name="nome" required></label><label>Usuário<input name="usuario" required autocapitalize="none"></label><label>Senha inicial<input name="senha" type="password" minlength="6" required autocomplete="new-password"></label><label>Perfil<select name="perfil"><option value="porteiro">Porteiro</option><option value="admin">Administrador</option></select></label><button class="pri">Criar</button></form>
 <div class="msg" id="admMsg" style="margin-top:12px"></div></div>
@@ -337,7 +338,7 @@ function ask(title,fields,ok='Salvar',note=''){
   return new Promise(res=>{
     $('#askT').textContent=title;$('#askN').textContent=note;$('#askOk').textContent=ok;
     $('#askF').innerHTML=fields.map(f=>f.type==='select'?`<label>${esc(f.label)}${f.req?' *':''}<select name="${f.name}" ${f.req?'required':''}>${f.options.map(o=>`<option value="${esc(o.v)}" ${o.v===f.value?'selected':''}>${esc(o.t)}</option>`).join('')}</select></label>`
-      :`<label>${esc(f.label)}${f.req?' *':''}<input name="${f.name}" type="${f.type||'text'}" value="${esc(f.value||'')}" ${f.req?'required':''} ${f.type==='number'?'min="1" inputmode="numeric"':''} autocomplete="off"></label>`).join('');
+      :`<label>${esc(f.label)}${f.req?' *':''}<input name="${f.name}" type="${f.type||'text'}" value="${esc(f.value||'')}" ${f.req?'required':''} ${f.type==='number'?'min="1" inputmode="numeric"':''}${f.placeholder?` placeholder="${esc(f.placeholder)}"`:''} autocomplete="off"></label>`).join('');
     const d=$('#ask');d.returnValue='';
     d.onclose=()=>{d.onclose=null;if(d.returnValue!=='ok')return res(null);res(Object.fromEntries([...new FormData($('#askForm'))].map(([k,v])=>[k,String(v).trim()])))};
     d.showModal();const f=d.querySelector('#askF input,#askF select');if(f)f.focus();
@@ -665,13 +666,38 @@ let usuarios=[];
 async function abrirAdm(tab='usu'){aba(tab);await listarUsu();await carregarCfg();armEdit=armarios.map(a=>({...a}));renderArm();$('#armMsg').textContent='';if(!$('#admDlg').open)$('#admDlg').showModal()}
 function aba(t){for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-selected',b.dataset.tab===t);$('#tabUsu').hidden=t!=='usu';$('#tabArm').hidden=t!=='arm';$('#cfgForm').hidden=t!=='mv'}
 /* armários */
+const usoArm=n=>[...state.values()].find(p=>p.status!=='finalizado'&&String(p.armario).toLowerCase()===String(n).toLowerCase());
+let armMarc=new Set();
 function renderArm(){
-  const uso=n=>[...state.values()].find(p=>p.status!=='finalizado'&&String(p.armario).toLowerCase()===String(n).toLowerCase());
-  $('#armT').innerHTML=armEdit.length?armEdit.map((a,i)=>{const u=uso(a.numero);return `<tr><td><input data-ai="${i}" data-k="numero" value="${esc(a.numero)}" aria-label="Número" style="max-width:110px"></td><td><input data-ai="${i}" data-k="local" value="${esc(a.local)}" aria-label="Local" placeholder="Onde fica"></td><td>${u?`<span class="pill">Em uso — ${esc(u.nome)}</span>`:'<span class="pill off">Livre</span>'}</td><td>${u?'':`<button type="button" class="sm" data-arm-rm="${i}">Remover</button>`}</td></tr>`}).join('')
-    :'<tr><td colspan="4" class="small">Nenhum armário cadastrado. Use “Adicionar faixa” (ex.: de 1 até 40) e informe o local.</td></tr>';
+  const emUso=[...state.values()].filter(p=>p.status!=='finalizado');
+  for(const id of armMarc)if(!emUso.some(p=>p.id===id))armMarc.delete(id);
+  // armários em uso que não estão na lista cadastrada também aparecem, para poder esvaziar
+  const semCad=emUso.filter(p=>!armEdit.some(a=>String(a.numero).toLowerCase()===String(p.armario).toLowerCase()));
+  const linha=(u,cel)=>`<td>${u?`<input type="checkbox" data-arm-marca="${esc(u.id)}" ${armMarc.has(u.id)?'checked':''} aria-label="Marcar armário ${esc(u.armario)}">`:''}</td>${cel}<td>${u?`<span class="pill ${u.status==='alta'?'alta':''}">${u.status==='alta'?'Alta':'Em uso'} — ${esc(u.nome)} · ${guardados(u).length} ${guardados(u).length===1?'item':'itens'}</span>`:'<span class="pill off">Livre</span>'}</td>`;
+  $('#armT').innerHTML=(armEdit.length||semCad.length)?armEdit.map((a,i)=>{const u=usoArm(a.numero);return `<tr>${linha(u,`<td><input data-ai="${i}" data-k="numero" value="${esc(a.numero)}" aria-label="Número" style="max-width:110px"></td><td><input data-ai="${i}" data-k="local" value="${esc(a.local)}" aria-label="Local" placeholder="Onde fica"></td>`)}<td>${u?`<button type="button" class="sm perigo" data-arm-esv="${esc(u.id)}">Esvaziar</button>`:`<button type="button" class="sm" data-arm-rm="${i}">Remover</button>`}</td></tr>`}).join('')
+    +semCad.map(u=>`<tr>${linha(u,`<td><b>${esc(u.armario)}</b></td><td class="small">não cadastrado</td>`)}<td><button type="button" class="sm perigo" data-arm-esv="${esc(u.id)}">Esvaziar</button></td></tr>`).join('')
+    :'<tr><td colspan="5" class="small">Nenhum armário cadastrado. Use “Adicionar faixa” (ex.: de 1 até 40) e informe o local.</td></tr>';
+  $('#armEsv').disabled=!armMarc.size;$('#armEsv').textContent=armMarc.size?`Esvaziar ${armMarc.size} marcado(s)`:'Esvaziar marcados';
+  $('#armTodos').checked=emUso.length>0&&armMarc.size===emUso.length;$('#armTodos').disabled=!emUso.length;
+}
+async function esvaziar(ids){
+  const ps=ids.map(id=>state.get(id)).filter(Boolean);if(!ps.length)return;
+  const n=ps.reduce((k,p)=>k+guardados(p).length,0);
+  const r=await ask(ps.length===1?`Esvaziar o armário ${ps[0].armario}`:`Esvaziar ${ps.length} armários`,
+    [{name:'motivo',label:'Motivo (fica no histórico)',req:1,placeholder:'ex.: pertences entregues ao serviço social / armário com dados de teste'}],'Esvaziar',
+    `${ps.length===1?'Armário':'Armários'}: ${ps.map(p=>`${p.armario} (${p.nome})`).join(', ')}.\n${n?`${n} ${n===1?'pertence guardado será marcado como retirado':'pertences guardados serão marcados como retirados'} pela administração. `:'Sem pertences guardados. '}${ps.length===1?'O armário fica livre':'Os armários ficam livres'}. Isso não pode ser desfeito.`);
+  if(!r)return;
+  const {ok,j}=await post('api/armarios/esvaziar',{ids:ps.map(p=>p.id),motivo:r.motivo});
+  const m=$('#armMsg');m.classList.toggle('ok',ok);
+  m.textContent=ok?(j.armarios.length?`Esvaziado(s): ${j.armarios.join(', ')}.`:'Nada a esvaziar (já estavam livres).'):(j.erro||'Não foi possível esvaziar.');
+  if(ok){armMarc.clear();await carregar();renderArm();toast(m.textContent)}
 }
 $('#armT').addEventListener('input',e=>{const x=e.target.closest('[data-ai]');if(x)armEdit[+x.dataset.ai][x.dataset.k]=x.value});
-$('#armT').addEventListener('click',e=>{const b=e.target.closest('[data-arm-rm]');if(b){armEdit.splice(+b.dataset.armRm,1);renderArm()}});
+$('#armT').addEventListener('click',e=>{const b=e.target.closest('[data-arm-rm]');if(b){armEdit.splice(+b.dataset.armRm,1);renderArm();return}
+  const v=e.target.closest('[data-arm-esv]');if(v)return esvaziar([v.dataset.armEsv]);
+  const c=e.target.closest('[data-arm-marca]');if(c){c.checked?armMarc.add(c.dataset.armMarca):armMarc.delete(c.dataset.armMarca);renderArm()}});
+$('#armTodos').addEventListener('change',e=>{armMarc=new Set(e.target.checked?[...state.values()].filter(p=>p.status!=='finalizado').map(p=>p.id):[]);renderArm()});
+$('#armEsv').addEventListener('click',()=>esvaziar([...armMarc]));
 $('#armAdd').addEventListener('click',()=>{armEdit.push({numero:'',local:''});renderArm();const l=$('#armT').querySelectorAll('input[data-k=numero]');l[l.length-1].focus()});
 $('#armFaixa').addEventListener('click',()=>{
   const de=parseInt($('#armDe').value),ate=parseInt($('#armAte').value||$('#armDe').value),loc=$('#armLoc').value.trim(),m=$('#armMsg');
