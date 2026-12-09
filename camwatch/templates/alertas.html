@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block titulo %}Alertas{% endblock %}
+{% block conteudo %}
+<div style="display:flex;justify-content:space-between;align-items:center"><h1>Alertas</h1>
+<div style="display:flex;gap:8px">
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="testar"><button class="btn sec">Testar Telegram</button></form>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="lidos"><button class="btn">Marcar todos como lidos</button></form></div></div>
+{% if not telegram %}<div class="msg erro">Telegram desativado. Configure em <code>config.yaml</code> (veja o LEIA-ME).</div>{% endif %}
+<div class="cartao"><table>
+<tr><th></th><th>Data</th><th>Tipo</th><th>Mensagem</th></tr>
+{% for a in lista %}<tr>
+<td>{% if a.foto %}<a href="{{ url_for('foto', caminho=a.foto) }}" target="_blank"><img class="mini" src="{{ url_for('foto', caminho=a.foto) }}"></a>{% endif %}</td>
+<td style="white-space:nowrap">{{ a.ts|dt }}</td><td><span class="tag {{ 'vermelho' if not a.lido }}">{{ a.tipo.replace('_',' ') }}</span></td>
+<td>{% if not a.lido %}<b>{% endif %}{{ a.mensagem }}{% if not a.lido %}</b>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Nenhum alerta.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

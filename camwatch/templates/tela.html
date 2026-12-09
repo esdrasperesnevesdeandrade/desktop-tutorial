@@ -1,0 +1,49 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Monitoramento · {{ hospital.nome }}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+<style>
+body{background:#0b1220;color:#e5e7eb}
+.topo{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;background:#0b5ea8;color:#fff}
+.topo h1{margin:0;font-size:20px}#relogio{font-size:22px;font-weight:700}
+.corpo{display:grid;grid-template-columns:1fr 420px;gap:12px;padding:12px;height:calc(100vh - 52px)}
+.lado{display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.bloco{background:#111a2e;border-radius:10px;padding:12px;overflow:auto}
+.bloco h2{color:#93c5fd;font-size:14px;text-transform:uppercase;letter-spacing:.05em}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}.nums b{display:block;font-size:34px;color:#fff}.nums span{font-size:12px;color:#9ca3af}
+.item{display:flex;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid #1f2a44;font-size:14px}
+.item img{width:40px;height:40px;object-fit:cover;border-radius:6px}
+.alerta{color:#fecaca}.mosaico{grid-template-columns:repeat(auto-fill,minmax(360px,1fr));align-content:start;overflow:auto}
+</style></head><body>
+<div class="topo"><h1>🏥 {{ hospital.nome }} — {{ hospital.unidade }}</h1><div id="relogio"></div></div>
+<div class="corpo">
+  <div class="mosaico">
+  {% for c in cameras if c.ativo %}
+    <div class="cam"><img src="{{ url_for('video', cid=c.id) }}"><div class="rotulo"><span>{{ c.nome }}{% if c.portaria %} · {{ c.portaria }}{% endif %}</span><span class="{{ 'on' if c.online else 'off' }}" id="st{{ c.id }}">●</span></div></div>
+  {% endfor %}
+  </div>
+  <div class="lado">
+    <div class="bloco"><h2>Na unidade agora</h2><div class="nums">
+      <div><b id="nf">{{ contagem.funcionario }}</b><span>Funcionários</span></div>
+      <div><b id="nv">{{ contagem.visitante }}</b><span>Visitantes</span></div>
+      <div><b id="na">{{ contagem.acompanhante }}</b><span>Acompanhantes</span></div></div></div>
+    <div class="bloco" style="flex:1"><h2>Últimas passagens</h2><div id="passagens"></div></div>
+    <div class="bloco" style="flex:1"><h2>Alertas</h2><div id="alertas"></div></div>
+  </div>
+</div>
+<script>
+const foto = f => f ? `{{ url_for('foto', caminho='') }}${f}` : '';
+const hora = ts => ts ? ts.slice(11,16) : '';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function atualizar(){
+  try{
+    const r = await fetch('{{ url_for("api_status") }}'); if(!r.ok) return;
+    const s = await r.json();
+    nf.textContent = s.contagem.funcionario; nv.textContent = s.contagem.visitante; na.textContent = s.contagem.acompanhante;
+    passagens.innerHTML = s.passagens.map(p => `<div class="item">${p.foto?`<img src="${foto(p.foto)}">`:''}<div><b>${esc(p.nome || 'Desconhecido')}</b><br>
+      <span class="${p.direcao=='entrada'?'on':'off'}">${esc(p.direcao || p.status)}</span> · ${esc(p.portaria || '')} · ${hora(p.ts)}</div></div>`).join('');
+    alertas.innerHTML = s.alertas.map(a => `<div class="item alerta">${hora(a.ts)} — ${esc(a.mensagem)}</div>`).join('') || '<span class="muted">Sem alertas</span>';
+    s.cameras.forEach(c => { const e = document.getElementById('st'+c.id); if(e){ e.className = c.online?'on':'off'; e.textContent = c.online?'● online':'● sem imagem'; }});
+  }catch(e){}
+}
+setInterval(()=>{ relogio.textContent = new Date().toLocaleString('pt-BR'); }, 1000);
+atualizar(); setInterval(atualizar, 3000);
+</script></body></html>

@@ -1,0 +1,33 @@
+# Copie este arquivo para "config.yaml" e ajuste para o seu hospital.
+# Câmeras, portarias, funcionários e usuários são cadastrados pelo site.
+
+hospital:
+  nome: "Hospital Exemplo"
+  unidade: "Unidade Central"
+
+# Onde ficam banco de dados, fotos e modelos (faça backup desta pasta!)
+data_dir: ./dados
+
+web:
+  host: 0.0.0.0     # 0.0.0.0 = acessível pelos outros computadores da rede
+  port: 8080
+
+telegram:
+  ativo: false
+  token: ""         # token do bot (fale com @BotFather no Telegram)
+  chat_id: ""       # id do grupo que recebe os alertas (ex.: -1001234567890)
+
+reconhecimento:
+  limiar_confirmado: 0.40     # acima disso: registra automaticamente
+  limiar_conferir: 0.30       # entre os dois: vai para a tela "Conferir"
+  tamanho_minimo_rosto: 60    # pixels; rostos menores (longe da câmera) são ignorados
+  analisar_a_cada_ms: 300
+  intervalo_mesma_passagem_s: 90
+
+jornada:
+  alerta_permanencia_horas: 14   # alerta se funcionário ficar mais que isso sem saída
+  alerta_desconhecido_portaria_funcionarios: true
+
+privacidade:
+  dias_guardar_fotos_eventos: 30
+  dias_guardar_desconhecidos: 7

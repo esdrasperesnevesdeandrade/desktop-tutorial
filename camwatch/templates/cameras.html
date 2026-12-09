@@ -1,0 +1,65 @@
+{% extends "base.html" %}{% block titulo %}Câmeras{% endblock %}
+{% block conteudo %}
+<h1>Câmeras e portarias</h1>
+<div class="cartao"><h2>Portarias</h2>
+<p class="muted">Marque "Funcionários" só na portaria por onde os funcionários devem entrar e sair. Funcionário reconhecido em outra portaria gera alerta.</p>
+<table><tr><th>Nome</th><th>Funcionários podem usar</th><th></th></tr>
+{% for po in portarias %}<tr><td colspan="3"><form method="post" class="form-linha" style="align-items:center">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ po.id }}">
+<div><input name="nome" value="{{ po.nome }}" style="width:100%"></div>
+<div><label style="display:inline;font-weight:400"><input type="checkbox" name="permite_funcionarios" {{ 'checked' if po.permite_funcionarios }}> Portaria de funcionários</label></div>
+<div style="flex:0;display:flex;gap:6px"><button class="btn sec peq" name="acao" value="portaria_editar">Salvar</button>
+<button class="btn perigo peq" name="acao" value="portaria_apagar" onclick="return confirm('Apagar portaria?')">Apagar</button></div></form></td></tr>{% endfor %}
+<tr><td colspan="3"><form method="post" class="form-linha" style="align-items:center"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="portaria">
+<div><input name="nome" placeholder="Nova portaria (ex.: Entrada de Funcionários)" required style="width:100%"></div>
+<div><label style="display:inline;font-weight:400"><input type="checkbox" name="permite_funcionarios"> Portaria de funcionários</label></div>
+<div style="flex:0"><button class="btn peq">Adicionar</button></div></form></td></tr></table></div>
+
+<div class="cartao"><h2>Câmeras</h2>
+<table><tr><th>Status</th><th>Nome</th><th>Endereço</th><th>Portaria</th><th>Função</th><th></th></tr>
+{% for c in cams %}<tr><td>{% if not c.ativo %}<span class="tag">Desligada</span>{% elif c.online %}<span class="tag verde">Online</span>{% else %}<span class="tag vermelho">Sem imagem</span>{% endif %}</td>
+<td>{{ c.nome }}</td><td class="muted" style="font-size:12px">{{ c.url_sem_senha }}</td><td>{{ c.portaria or '—' }}</td><td>{{ FUNCOES[c.funcao] }}</td>
+<td><details><summary>Editar</summary><form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ c.id }}">
+<label>Nome</label><input name="nome" value="{{ c.nome }}" required>
+<label>Endereço RTSP (com usuário e senha)</label><input name="url" value="{{ c.url }}" required style="width:100%">
+<label>Portaria</label><select name="portaria_id"><option value="">— nenhuma —</option>{% for po in portarias %}<option value="{{ po.id }}" {{ 'selected' if po.id==c.portaria_id }}>{{ po.nome }}</option>{% endfor %}</select>
+<label>Função</label><select name="funcao">{% for k,v in FUNCOES.items() %}<option value="{{k}}" {{ 'selected' if k==c.funcao }}>{{v}}</option>{% endfor %}</select>
+<label>Situação</label><select name="ativo"><option value="1">Ligada</option><option value="0" {{ 'selected' if not c.ativo }}>Desligada</option></select>
+<p style="display:flex;gap:6px"><button class="btn peq" name="acao" value="camera_editar">Salvar</button>
+<button class="btn perigo peq" name="acao" value="camera_apagar" onclick="return confirm('Apagar câmera?')">Apagar</button></p></form></details></td></tr>
+{% else %}<tr><td colspan="6" class="muted">Nenhuma câmera. Use a descoberta abaixo ou cadastre manualmente.</td></tr>{% endfor %}
+</table>
+<details style="margin-top:12px"><summary><b>+ Cadastrar câmera manualmente</b></summary>
+<form method="post"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="camera">
+<div class="form-linha"><div><label>Nome</label><input name="nome" required placeholder="Portaria funcionários - entrada"></div>
+<div style="flex:3"><label>Endereço RTSP</label><input name="url" required style="width:100%" placeholder="rtsp://usuario:senha@192.168.1.64:554/cam/realmonitor?channel=1&subtype=0"></div></div>
+<div class="form-linha"><div><label>Portaria</label><select name="portaria_id"><option value="">— nenhuma —</option>{% for po in portarias %}<option value="{{ po.id }}">{{ po.nome }}</option>{% endfor %}</select></div>
+<div><label>Função</label><select name="funcao">{% for k,v in FUNCOES.items() %}<option value="{{k}}" {{ 'selected' if k=='alternar' }}>{{v}}</option>{% endfor %}</select></div>
+<div style="flex:0"><button class="btn">Cadastrar</button></div></div>
+<p class="muted">Dica: "0" no endereço usa a webcam deste computador (útil para testar).</p></form></details>
+</div>
+
+<div class="cartao" id="descoberta"><h2>Descobrir câmeras na rede</h2>
+<p class="muted">Procura câmeras IP (ONVIF e RTSP) na rede. Use somente na rede do hospital, com autorização da TI.</p>
+<form method="post" action="{{ url_for('descobrir') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="form-linha"><div><label>Rede</label><input name="rede" value="{{ rede }}"></div>
+<div style="flex:2"><label>Usuários e senhas a testar (um por linha, usuario:senha)</label><textarea name="credenciais" rows="2" style="width:100%" placeholder="admin:senha123"></textarea></div>
+<div style="flex:0"><button class="btn" {{ 'disabled' if desc.rodando }}>Procurar</button></div></div></form>
+<pre class="log" id="desclog">{{ desc.log|join('\n') }}</pre>
+<table id="descres"></table>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SIT = {ok:'<span class="tag verde">Pronta</span>', precisa_senha:'<span class="tag amarelo">Precisa da senha</span>', caminho_desconhecido:'<span class="tag amarelo">Endereço de vídeo não encontrado</span>', sem_rtsp:'<span class="tag">Sem vídeo RTSP</span>'};
+async function atualizar(){
+  const r = await fetch('{{ url_for("api_descoberta") }}'); const j = await r.json();
+  desclog.textContent = j.log.join('\n'); desclog.scrollTop = 1e9;
+  descres.innerHTML = j.resultado.length ? '<tr><th>IP</th><th>Marca</th><th>Situação</th><th>Endereço</th><th></th></tr>' + j.resultado.map((d,i) =>
+    `<tr><td>${esc(d.ip)}${d.onvif?' <span class="tag azul">ONVIF</span>':''}</td><td>${esc(d.marca)} ${esc(d.modelo)}</td><td>${SIT[d.situacao]||esc(d.situacao)}</td><td class="muted" style="font-size:12px">${esc(d.url_exibir)}</td>
+    <td>${d.url_exibir ? `<form method="post" action="{{ url_for('adicionar_descoberta') }}" style="display:flex;gap:4px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="indice" value="${i}">
+    <input name="nome" placeholder="Nome" required>${d.situacao!='ok'?`<input name="url" placeholder="rtsp://usuario:senha@..." value="">`:''}<button class="btn peq">Adicionar</button></form>`:''}</td></tr>`).join('') : '';
+  if(j.rodando) setTimeout(atualizar, 1500);
+}
+atualizar();
+</script>{% endblock %}

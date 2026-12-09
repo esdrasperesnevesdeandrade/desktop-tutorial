@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% block titulo %}Quem está na unidade{% endblock %}
+{% block conteudo %}
+<h1>Quem está na unidade agora ({{ dentro|length }})</h1>
+<div class="cartao"><table>
+<tr><th></th><th>Nome</th><th>Tipo</th><th>Setor</th><th>Entrou</th><th>Tempo na unidade</th><th></th></tr>
+{% for d in dentro %}
+<tr><td>{% if d.foto %}<img class="mini" src="{{ url_for('foto', caminho=d.foto) }}">{% endif %}</td>
+<td><a href="{{ url_for('pessoa', pid=d.id) }}">{{ d.nome }}</a></td><td>{{ TIPOS[d.tipo] }}</td><td>{{ d.setor or '—' }}</td>
+<td>{{ d.ts|dt }}</td><td><span class="tag {{ 'vermelho' if d.horas > 14 else 'azul' }}">{{ d.horas|horas }}</span></td>
+<td>{% if usuario.perfil in ('admin','gestao','recepcao') %}
+<form method="post" action="{{ url_for('registro_manual', pid=d.id) }}" style="display:flex;gap:6px">
+<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="direcao" value="saida">
+<input name="motivo" placeholder="Motivo da saída manual" required><button class="btn sec peq">Registrar saída</button></form>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">Ninguém registrado dentro da unidade.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

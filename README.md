@@ -1,5 +1,118 @@
-# Welcome to GitHub Desktop!
+# Monitoramento e Controle de Acesso por Câmeras — Hospitais
 
-This is your README. READMEs are where you can communicate what your project is and how to use it.
+Sistema que **encontra as câmeras IP da rede**, **reconhece os funcionários** na portaria e
+registra **a hora de entrada e de saída**. Com isso calcula **quantas horas cada pessoa ficou
+na unidade**. Tem **telas de monitoramento** para a central e envia **alertas pelo Telegram**.
+É configurável para ser instalado em outros hospitais.
 
-Write your name on line 6, save it, and then head back to GitHub Desktop.
+> Controle **interno** de permanência para a gestão. **Não substitui o ponto eletrônico
+> oficial** (Portaria MTP 671/2021).
+
+## O que já faz (Etapa 1)
+
+| Função | Como |
+|---|---|
+| Descobrir câmeras | ONVIF + varredura das portas de vídeo + teste dos endereços RTSP de Intelbras, Hikvision, Dahua, Axis e genéricos |
+| Cadastro de funcionários | Nome, matrícula, setor, cargo e 3 a 5 fotos do rosto (arquivo, câmera ao vivo ou webcam) |
+| Entrada e saída | Reconhecimento facial nas câmeras da portaria; a câmera pode ser "só entrada", "só saída" ou "alterna" (mesma porta para entrar e sair) |
+| Horas na unidade | Junta entrada → saída e calcula as horas; relatório por período e setor, exportável para Excel |
+| Tela "Conferir" | Quando o sistema não tem certeza (máscara, ângulo ruim), a gestão confirma com um clique |
+| Registro manual | Entrada/saída manual com motivo obrigatório (fica na auditoria) |
+| Quem está na unidade | Lista em tempo real com o tempo de permanência |
+| Tela de monitoramento | Página para TV/monitor da central: câmeras ao vivo, contagem, passagens e alertas (atualiza sozinha) |
+| Alertas (tela + Telegram) | Funcionário em portaria não autorizada · pessoa não cadastrada na portaria de funcionários · permanência acima de X horas sem saída · câmera fora do ar |
+| LGPD | Login com perfis (Administrador, Gestão, Recepção, Segurança), auditoria de acessos, apagamento automático de fotos antigas, exclusão de cadastro com fotos; tudo roda **dentro da rede do hospital** |
+
+**Próximas etapas:**
+- **Etapa 2:** visitantes e acompanhantes (cadastro na recepção, tempo permitido, vínculo com o paciente).
+- **Etapa 3:** escalas de trabalho (atraso e horas extras) e regras para áreas restritas.
+
+## Instalação no Windows
+
+1. Instale o **Python 3.11 ou mais novo** em https://www.python.org/downloads/.
+   Na instalação, marque **"Add python.exe to PATH"**.
+2. Baixe este projeto: no GitHub, botão **Code → Download ZIP**. Descompacte, por exemplo, em `C:\monitoramento`.
+3. Dê dois cliques em **`instalar.bat`**. Ele instala tudo e baixa os modelos de reconhecimento (cerca de 40 MB).
+4. Abra o **`config.yaml`** no Bloco de Notas e coloque o nome do hospital (e o Telegram; veja abaixo).
+5. Dê dois cliques em **`iniciar.bat`**. O navegador abre em `http://localhost:8080`.
+6. No primeiro acesso, crie o **usuário administrador**.
+
+Os outros computadores da rede acessam por `http://IP-DESTE-COMPUTADOR:8080`. Libere a porta
+8080 no Firewall do Windows, se ele pedir.
+
+> Linux: `./instalar.sh` e depois `.venv/bin/python -m camwatch`.
+
+## Primeiros passos no sistema
+
+1. **Câmeras → Portarias:** cadastre as 3 portarias. Marque **"Portaria de funcionários"**
+   somente na entrada de funcionários.
+2. **Câmeras → Descobrir câmeras na rede:** informe usuário e senha das câmeras
+   (ex.: `admin:suasenha`) e clique em **Procurar**. Adicione as câmeras encontradas.
+3. Edite cada câmera e escolha a **portaria** e a **função**:
+   - mesma porta para entrar e sair → **"Entrada e saída (alterna)"**
+   - uma câmera virada para quem entra e outra para quem sai → **"Só entrada"** / **"Só saída"**
+   - câmeras que só aparecem nas telas → **"Só monitoramento"**
+4. **Funcionários → Novo cadastro:** cadastre e adicione **3 a 5 fotos do rosto sem máscara**.
+   Dá para capturar direto da câmera da portaria (a pessoa para de frente para ela).
+5. Abra a **Tela de monitoramento** na TV da central.
+6. Crie os usuários da gestão, da recepção e da segurança em **Usuários**.
+
+## Posição da câmera da portaria (muito importante)
+
+O reconhecimento depende muito da câmera:
+
+- **Altura do rosto**, de frente para quem passa, a **2–4 metros** da porta. Câmera de teto, muito
+  alta ou muito longe erra muito.
+- **Boa iluminação** no rosto, sem contraluz (porta de vidro com sol atrás atrapalha).
+- Use o **stream principal** (alta resolução). O rosto precisa aparecer com pelo menos **60 pixels**.
+- **Máscara:** a câmera deve ficar **antes** do ponto onde se coloca a máscara. Passagens incertas
+  vão para a tela **Conferir**.
+
+## Telegram
+
+1. No Telegram, fale com **@BotFather**, envie `/newbot` e copie o **token**.
+2. Crie um grupo (ex.: "Alertas Hospital"), adicione o bot e mande uma mensagem no grupo.
+3. Abra `https://api.telegram.org/botSEU_TOKEN/getUpdates` e copie o `chat` → `id` (começa com `-100`).
+4. No `config.yaml`:
+   ```yaml
+   telegram:
+     ativo: true
+     token: "123456:ABC..."
+     chat_id: "-1001234567890"
+   ```
+5. Reinicie o sistema e clique em **Alertas → Testar Telegram**.
+
+## Ajustes finos (`config.yaml`)
+
+- `limiar_confirmado` / `limiar_conferir`: rigor do reconhecimento. Se reconhecer a pessoa errada,
+  **aumente** o `limiar_confirmado` (ex.: 0.45). Se for muita coisa para "Conferir", cadastre mais fotos.
+- `intervalo_mesma_passagem_s`: tempo em que a mesma pessoa diante da câmera conta como uma
+  passagem só (padrão 90 s).
+- `alerta_permanencia_horas`: alerta quando o funcionário passa disso sem registrar saída.
+- `dias_guardar_fotos_eventos` / `dias_guardar_desconhecidos`: por quantos dias as imagens ficam guardadas (LGPD).
+
+## LGPD — atenção do hospital
+
+O rosto é **dado biométrico (dado pessoal sensível)**. Antes de usar com os funcionários, o hospital deve:
+- definir a base legal com o jurídico e o **Encarregado (DPO)** e registrar no RIPD;
+- **informar os funcionários** (termo de ciência) e sinalizar as áreas com câmeras;
+- restringir quem tem acesso (perfis de usuário) e acompanhar a tela de **Auditoria**;
+- fazer **backup** da pasta `dados/` em local seguro (ela contém banco e fotos).
+
+## Hardware
+
+Um PC comum (Core i5 ou Ryzen 5, 8 GB de RAM) dá conta das câmeras de portaria. As câmeras de
+"Só monitoramento" quase não usam processador. Não precisa de placa de vídeo.
+
+## Para desenvolvedores
+
+```
+camwatch/
+  descoberta.py   descoberta ONVIF/RTSP
+  faces.py        detecção (YuNet) e reconhecimento (SFace), modelos do OpenCV Zoo
+  cameras.py      uma thread por câmera, reconexão automática
+  acesso.py       regras de entrada/saída, permanências, jornada, alertas
+  alertas.py      alertas na tela + Telegram
+  web.py          site (Flask) + templates/
+tests/test_sistema.py   teste de ponta a ponta com vídeo sintético
+```

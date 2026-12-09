@@ -1,0 +1,10 @@
+{% for pa in passagens %}
+<tr>
+  <td>{% if pa.foto %}<img class="mini" src="{{ url_for('foto', caminho=pa.foto) }}">{% endif %}</td>
+  <td>{{ pa.ts|dt }}</td>
+  <td>{% if pa.nome %}{{ pa.nome }}{% else %}<span class="muted">Desconhecido</span>{% endif %}</td>
+  <td>{% if pa.direcao %}<span class="dir-{{ pa.direcao }}">{{ pa.direcao|capitalize }}</span>{% else %}—{% endif %}</td>
+  <td>{{ pa.portaria or '—' }}</td>
+  <td>{% if pa.status=='confirmado' %}<span class="tag verde">Confirmado</span>{% elif pa.status=='conferir' %}<span class="tag amarelo">Conferir</span>{% elif pa.status=='descartado' %}<span class="tag">Descartado</span>{% else %}<span class="tag vermelho">Desconhecido</span>{% endif %}</td>
+</tr>
+{% else %}<tr><td colspan="6" class="muted">Nenhuma passagem ainda.</td></tr>{% endfor %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}{% block titulo %}Painel{% endblock %}
+{% block conteudo %}
+<h1>Painel</h1>
+<div class="grade g4">
+  <div class="cartao"><div class="numero">{{ contagem.funcionario }}</div><div class="legenda">Funcionários na unidade agora</div></div>
+  <div class="cartao"><div class="numero">{{ contagem.visitante + contagem.acompanhante }}</div><div class="legenda">Visitantes e acompanhantes</div></div>
+  <div class="cartao"><div class="numero">{{ cameras|selectattr('online')|list|length }}/{{ cameras|length }}</div><div class="legenda">Câmeras funcionando</div></div>
+  <div class="cartao"><div class="numero" style="color:{{ '#c98a00' if n_conferir else '#1a8a4a' }}">{{ n_conferir }}</div><div class="legenda">Passagens para conferir</div></div>
+</div>
+{% if usuario.perfil in ('admin','gestao','seguranca','recepcao') %}
+<div class="cartao"><h2>Câmeras ao vivo</h2>
+  <div class="mosaico">
+  {% for c in cameras if c.ativo %}
+    <div class="cam"><img src="{{ url_for('video', cid=c.id) }}" alt=""><div class="rotulo"><span>{{ c.nome }}{% if c.portaria %} · {{ c.portaria }}{% endif %}</span><span class="{{ 'on' if c.online else 'off' }}">● {{ 'online' if c.online else 'sem imagem' }}</span></div></div>
+  {% else %}<p class="muted">Nenhuma câmera cadastrada. {% if usuario.perfil=='admin' %}<a href="{{ url_for('cameras') }}">Cadastrar câmeras</a>{% endif %}</p>{% endfor %}
+  </div>
+</div>
+{% endif %}
+<div class="grade g2">
+  <div class="cartao"><h2>Últimas passagens</h2>
+    <table><tr><th></th><th>Hora</th><th>Pessoa</th><th>Direção</th><th>Portaria</th><th>Status</th></tr>{% include "_passagens_linhas.html" %}</table>
+  </div>
+  <div class="cartao"><h2>Últimos alertas</h2>
+    <table>{% for a in alertas %}<tr><td style="width:90px">{{ a.ts|dt }}</td><td>{% if not a.lido %}<b>{% endif %}{{ a.mensagem }}{% if not a.lido %}</b>{% endif %}</td></tr>
+    {% else %}<tr><td class="muted">Nenhum alerta.</td></tr>{% endfor %}</table>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>setTimeout(()=>location.reload(), 60000)</script>{% endblock %}

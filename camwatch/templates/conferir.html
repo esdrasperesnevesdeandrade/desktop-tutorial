@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% block titulo %}Conferir{% endblock %}
+{% block conteudo %}
+<h1>Conferir passagens ({{ lista|length }})</h1>
+<p class="muted">O sistema não teve certeza de quem passou (ex.: rosto parcialmente coberto, máscara, ângulo ruim). Confirme a pessoa ou descarte.</p>
+<div class="cartao"><table>
+<tr><th>Foto</th><th>Hora</th><th>Portaria</th><th>Sugestão do sistema</th><th>Quem é?</th><th></th></tr>
+{% for pa in lista %}<tr>
+<td>{% if pa.foto %}<a href="{{ url_for('foto', caminho=pa.foto) }}" target="_blank"><img src="{{ url_for('foto', caminho=pa.foto) }}" style="width:90px;height:90px;object-fit:cover;border-radius:8px"></a>{% endif %}</td>
+<td>{{ pa.ts|dt }}</td><td>{{ pa.portaria or '—' }}</td>
+<td>{{ pa.sugestao or '—' }} {% if pa.similaridade %}<span class="muted">({{ '%.0f%%'|format(pa.similaridade*100) }})</span>{% endif %}</td>
+<td><form method="post" action="{{ url_for('conferir_acao', paid=pa.id) }}" style="display:flex;gap:6px">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<select name="pessoa_id">{% for pe in pessoas %}<option value="{{ pe.id }}" {{ 'selected' if pe.id==pa.pessoa_id }}>{{ pe.nome }}{% if pe.matricula %} ({{ pe.matricula }}){% endif %}</option>{% endfor %}</select>
+<button class="btn ok peq">Confirmar</button></form></td>
+<td><form method="post" action="{{ url_for('conferir_acao', paid=pa.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="acao" value="descartar"><button class="btn sec peq">Descartar</button></form></td>
+</tr>{% else %}<tr><td colspan="6" class="muted">Nada para conferir. 👍</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

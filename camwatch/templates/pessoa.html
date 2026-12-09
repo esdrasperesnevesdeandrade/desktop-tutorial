@@ -1,0 +1,96 @@
+{% extends "base.html" %}{% block titulo %}{{ p.nome if p else 'Novo cadastro' }}{% endblock %}
+{% block conteudo %}
+{% set tipo_atual = p.tipo if p else tipo_novo %}
+<p><a href="{{ url_for('pessoas', tipo=tipo_atual) }}">← Voltar</a></p>
+<h1>{{ p.nome if p else 'Novo cadastro' }}</h1>
+<div class="grade g2">
+<div class="cartao"><h2>Dados</h2>
+<form method="post">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div class="form-linha">
+    <div><label>Nome completo *</label><input name="nome" value="{{ p.nome if p }}" required style="width:100%"></div>
+    <div style="flex:0 0 180px"><label>Tipo</label><select name="tipo">{% for k,v in TIPOS.items() %}<option value="{{k}}" {{'selected' if k==tipo_atual}}>{{v}}</option>{% endfor %}</select></div>
+  </div>
+  <div class="form-linha">
+    <div><label>Matrícula</label><input name="matricula" value="{{ p.matricula or '' if p }}"></div>
+    <div><label>Setor</label><input name="setor" list="setores" value="{{ p.setor or '' if p }}"><datalist id="setores">{% for s in setores %}<option value="{{ s }}">{% endfor %}</datalist></div>
+    <div><label>Cargo</label><input name="cargo" value="{{ p.cargo or '' if p }}"></div>
+  </div>
+  <div class="form-linha">
+    <div><label>Documento</label><input name="documento" value="{{ p.documento or '' if p }}"></div>
+    <div><label>Situação</label><select name="ativo"><option value="1">Ativo</option><option value="0" {{ 'selected' if p and not p.ativo }}>Inativo (não é reconhecido)</option></select></div>
+  </div>
+  <label>Observação</label><textarea name="observacao" rows="2" style="width:100%">{{ p.observacao or '' if p }}</textarea>
+  <p><button class="btn">Salvar</button></p>
+</form>
+{% if p %}
+<form method="post" action="{{ url_for('excluir_pessoa', pid=p.id) }}" onsubmit="return confirm('Excluir o cadastro e TODAS as fotos do rosto desta pessoa? Esta ação não pode ser desfeita.')">
+<input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn perigo peq">Excluir cadastro e fotos (LGPD)</button></form>
+{% endif %}
+</div>
+
+{% if p %}
+<div class="cartao"><h2>Fotos do rosto ({{ rostos|length }})</h2>
+<p class="muted">Cadastre de 3 a 5 fotos: de frente, levemente de lado, com e sem óculos. <b>Sem máscara.</b> Quanto mais parecida com a imagem da câmera da portaria, melhor.</p>
+<div class="fotos">{% for r in rostos %}<figure><img src="{{ url_for('foto', caminho=r.foto) }}">
+<form method="post" action="{{ url_for('apagar_rosto', pid=p.id, rid=r.id) }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="btn sec peq">Remover</button></form></figure>{% endfor %}</div>
+<hr style="border:0;border-top:1px solid #dde3ea;margin:14px 0">
+<form method="post" enctype="multipart/form-data" action="{{ url_for('pessoa_fotos', pid=p.id) }}" class="form-linha">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div><label>Enviar fotos (arquivo)</label><input type="file" name="fotos" accept="image/*" multiple required></div>
+  <div style="flex:0"><button class="btn">Enviar</button></div>
+</form>
+{% if cams %}
+<form method="post" action="{{ url_for('pessoa_capturar', pid=p.id) }}" class="form-linha">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <div><label>Capturar de uma câmera (pessoa de frente para ela)</label><select name="camera_id">{% for c in cams %}<option value="{{ c.id }}">{{ c.nome }}</option>{% endfor %}</select></div>
+  <div style="flex:0"><button class="btn sec">Capturar agora</button></div>
+</form>
+{% endif %}
+<div style="margin-top:10px">
+  <label>Webcam deste computador</label>
+  <video id="webcam" autoplay playsinline style="width:240px;border-radius:8px;background:#000;display:none"></video><br>
+  <button class="btn sec peq" type="button" onclick="ligarWebcam()">Ligar webcam</button>
+  <button class="btn peq" type="button" id="btnFoto" onclick="tirarFoto()" style="display:none">Tirar foto</button>
+  <span id="webcamMsg" class="muted"></span>
+</div>
+</div>
+{% endif %}
+</div>
+
+{% if p %}
+<div class="grade g2">
+<div class="cartao"><h2>Permanências — últimos 30 dias</h2>
+<table><tr><th>Entrada</th><th>Saída</th><th>Tempo</th><th>Situação</th></tr>
+{% for x in perms %}<tr><td>{{ x.entrada|dt }}</td><td>{{ x.saida|dt }}</td><td>{{ x.horas|horas if x.situacao in ('fechada','dentro') else '—' }}</td>
+<td>{% if x.situacao=='fechada' %}<span class="tag verde">OK</span>{% elif x.situacao=='dentro' %}<span class="tag azul">Na unidade</span>{% elif x.situacao=='sem_saida' %}<span class="tag amarelo">Sem saída</span>{% else %}<span class="tag amarelo">Sem entrada</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Sem registros.</td></tr>{% endfor %}</table>
+</div>
+<div class="cartao"><h2>Registro manual</h2>
+<p class="muted">Use quando a câmera não registrou (ex.: entrou de máscara, câmera fora do ar). Fica registrado quem fez e o motivo.</p>
+<form method="post" action="{{ url_for('registro_manual', pid=p.id) }}">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="form-linha">
+<div><label>Tipo</label><select name="direcao"><option value="entrada">Entrada</option><option value="saida">Saída</option></select></div>
+<div><label>Data e hora</label><input type="datetime-local" name="ts" required></div></div>
+<label>Motivo *</label><input name="motivo" required style="width:100%">
+<p><button class="btn sec">Registrar</button></p></form>
+</div></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if p %}<script>
+let stream;
+async function ligarWebcam(){
+  try{ stream = await navigator.mediaDevices.getUserMedia({video:true});
+    webcam.srcObject = stream; webcam.style.display='block'; btnFoto.style.display='inline-block'; }
+  catch(e){ webcamMsg.textContent = 'Não foi possível abrir a webcam (o navegador só libera a webcam em https ou no próprio computador do sistema).'; }
+}
+async function tirarFoto(){
+  const c = document.createElement('canvas'); c.width = webcam.videoWidth; c.height = webcam.videoHeight;
+  c.getContext('2d').drawImage(webcam, 0, 0);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .92));
+  const fd = new FormData(); fd.append('foto', blob, 'webcam.jpg'); fd.append('csrf', '{{ csrf }}');
+  const r = await fetch('{{ url_for("pessoa_webcam", pid=p.id) }}', {method:'POST', body: fd});
+  const j = await r.json(); webcamMsg.textContent = j.msg; if(j.ok) setTimeout(()=>location.reload(), 600);
+}
+</script>{% endif %}{% endblock %}

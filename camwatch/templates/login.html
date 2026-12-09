@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block titulo %}Entrar{% endblock %}
+{% block conteudo %}
+<div class="cartao login">
+  <h1>🏥 {{ hospital.nome }}</h1>
+  <p class="muted">Sistema de monitoramento e controle de acesso</p>
+  <form method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>Usuário</label><input name="login" autofocus required style="width:100%">
+    <label>Senha</label><input name="senha" type="password" required style="width:100%">
+    <p><button class="btn" style="width:100%">Entrar</button></p>
+  </form>
+</div>
+{% endblock %}

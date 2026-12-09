@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block titulo %}Passagens{% endblock %}
+{% block conteudo %}
+<h1>Passagens pelas portarias</h1>
+<div class="cartao"><form class="form-linha" method="get">
+<div><label>Dia</label><input type="date" name="dia" value="{{ dia }}"></div>
+<div><label>Status</label><select name="status"><option value="">Todos</option>
+{% for k,v in [('confirmado','Confirmado'),('conferir','Conferir'),('desconhecido','Desconhecido'),('descartado','Descartado')] %}<option value="{{k}}" {{'selected' if k==status}}>{{v}}</option>{% endfor %}</select></div>
+<div style="flex:0"><button class="btn sec">Filtrar</button></div></form></div>
+<div class="cartao"><table>
+<tr><th></th><th>Hora</th><th>Pessoa</th><th>Direção</th><th>Portaria</th><th>Câmera</th><th>Semelhança</th><th>Status</th><th>Obs.</th></tr>
+{% for pa in lista %}<tr>
+<td>{% if pa.foto %}<a href="{{ url_for('foto', caminho=pa.foto) }}" target="_blank"><img class="mini" src="{{ url_for('foto', caminho=pa.foto) }}"></a>{% endif %}</td>
+<td>{{ pa.ts[11:19] }}</td><td>{{ pa.nome or 'Desconhecido' }}</td>
+<td>{% if pa.direcao %}<span class="dir-{{ pa.direcao }}">{{ pa.direcao|capitalize }}</span>{% else %}—{% endif %}</td>
+<td>{{ pa.portaria or '—' }}</td><td>{{ pa.camera or 'manual' }}</td><td>{{ '%.0f%%'|format(pa.similaridade*100) if pa.similaridade else '—' }}</td>
+<td><span class="tag {{ {'confirmado':'verde','conferir':'amarelo','desconhecido':'vermelho'}.get(pa.status,'') }}">{{ pa.status }}</span></td><td class="muted">{{ pa.obs or '' }}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">Nenhuma passagem neste dia.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% block titulo %}Jornada{% endblock %}
+{% block conteudo %}
+<h1>Jornada dos funcionários</h1>
+<p class="muted">Controle interno de permanência na unidade (complementar ao ponto oficial). Pendências = entrada ou saída não registrada: confira em "Conferir" ou faça o registro manual no cadastro.</p>
+<div class="cartao"><form class="form-linha" method="get">
+<div><label>De</label><input type="date" name="inicio" value="{{ inicio }}"></div>
+<div><label>Até</label><input type="date" name="fim" value="{{ fim }}"></div>
+<div><label>Setor</label><select name="setor"><option value="">Todos</option>{% for s in setores %}<option {{ 'selected' if s==setor }}>{{ s }}</option>{% endfor %}</select></div>
+<div style="flex:0;display:flex;gap:6px"><button class="btn sec">Gerar</button>
+<a class="btn" href="{{ url_for('jornada_csv', inicio=inicio, fim=fim, setor=setor or '') }}">Exportar Excel (CSV)</a></div>
+</form></div>
+<div class="cartao"><table>
+<tr><th>Funcionário</th><th>Matrícula</th><th>Setor</th><th>Dias na unidade</th><th>Total de horas</th><th>Média por dia</th><th>Pendências</th><th></th></tr>
+{% for ln in linhas %}{% set pe = ln.pessoa %}
+<tr><td><a href="{{ url_for('pessoa', pid=pe.id) }}">{{ pe.nome }}</a></td><td>{{ pe.matricula or '—' }}</td><td>{{ pe.setor or '—' }}</td>
+<td>{{ ln.dias }}</td><td><b>{{ ln.total_horas|horas }}</b></td><td>{{ (ln.total_horas / ln.dias)|horas if ln.dias else '—' }}</td>
+<td>{% if ln.pendencias %}<span class="tag amarelo">{{ ln.pendencias }}</span>{% else %}<span class="tag verde">0</span>{% endif %}</td>
+<td><details><summary>Detalhes</summary><table>{% for x in ln.permanencias %}<tr><td>{{ x.entrada|dt }}</td><td>→ {{ x.saida|dt }}</td><td>{{ x.horas|horas if x.situacao in ('fechada','dentro') else x.situacao.replace('_',' ') }}</td></tr>{% endfor %}</table></details></td></tr>
+{% else %}<tr><td colspan="8" class="muted">Nenhum funcionário.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

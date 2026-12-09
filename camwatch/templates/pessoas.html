@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block titulo %}Cadastros{% endblock %}
+{% block conteudo %}
+<div style="display:flex;justify-content:space-between;align-items:center"><h1>{{ TIPOS[tipo] }}s ({{ lista|length }})</h1>
+<a class="btn" href="{{ url_for('pessoa', tipo=tipo) }}">+ Novo cadastro</a></div>
+<div class="cartao">
+<form class="form-linha" method="get">
+  <div><label>Tipo</label><select name="tipo" onchange="this.form.submit()">{% for k,v in TIPOS.items() %}<option value="{{k}}" {{'selected' if k==tipo}}>{{v}}</option>{% endfor %}</select></div>
+  <div><label>Buscar</label><input name="q" value="{{ busca }}" placeholder="Nome, matrícula ou setor"></div>
+  <div style="flex:0"><button class="btn sec">Buscar</button></div>
+</form></div>
+<div class="cartao"><table>
+<tr><th></th><th>Nome</th><th>Matrícula</th><th>Setor</th><th>Cargo</th><th>Fotos do rosto</th><th>Situação</th></tr>
+{% for p in lista %}
+<tr><td>{% if p.foto %}<img class="mini" src="{{ url_for('foto', caminho=p.foto) }}">{% endif %}</td>
+<td><a href="{{ url_for('pessoa', pid=p.id) }}">{{ p.nome }}</a></td><td>{{ p.matricula or '—' }}</td><td>{{ p.setor or '—' }}</td><td>{{ p.cargo or '—' }}</td>
+<td>{% if p.n_fotos == 0 %}<span class="tag vermelho">Sem foto</span>{% elif p.n_fotos < 3 %}<span class="tag amarelo">{{ p.n_fotos }} (recomendado 3+)</span>{% else %}<span class="tag verde">{{ p.n_fotos }}</span>{% endif %}</td>
+<td>{% if p.ativo %}<span class="tag verde">Ativo</span>{% else %}<span class="tag">Inativo</span>{% endif %}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">Nenhum cadastro.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}
