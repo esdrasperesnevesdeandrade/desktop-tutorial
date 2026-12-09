@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+import re
 import secrets
 import threading
 import time
@@ -494,7 +495,50 @@ def criar_site(sis: Sistema) -> Flask:
             cams.append(d)
         portarias = db.query("SELECT * FROM portarias ORDER BY nome")
         return render_template("cameras.html", cams=cams, portarias=portarias, desc=estado_descoberta,
-                               rede=descoberta.rede_padrao())
+                               rede=descoberta.rede_padrao(), marcas_dvr=descoberta.MARCAS_DVR)
+
+    @app.route("/cameras/gravador", methods=["POST"])
+    @requer("admin")
+    def adicionar_gravador():
+        """Cadastra todos os canais de um DVR/NVR de uma vez."""
+        f = request.form
+        marca, ip = f.get("marca", "intelbras"), f["ip"].strip()
+        porta = int(f.get("porta") or 554)
+        usuario, senha = f["usuario"].strip(), f.get("senha", "")
+        n = max(1, min(int(f.get("canais") or 16), 128))
+        portaria_canais = {int(x) for x in re.findall(r"\d+", f.get("canais_portaria", ""))}
+        portaria_id = int(f["portaria_id"]) if f.get("portaria_id") else None
+        sit = descoberta.testar_gravador(marca, ip, porta, usuario, senha)
+        if sit != "ok":
+            flash({
+                "senha_recusada": "O gravador recusou o usuário/senha. Confira (é o mesmo do DVR/app). "
+                                  "Atenção: várias tentativas erradas bloqueiam o usuário por ~30 minutos.",
+                "sem_resposta": f"O gravador {ip}:{porta} não respondeu. Confira o IP e a porta RTSP "
+                                "(Menu → Rede → Conexão no DVR).",
+                "caminho_desconhecido": "O gravador respondeu, mas não entregou o vídeo do canal 1. "
+                                        "Confira a marca escolhida.",
+            }[sit], "erro")
+            return redirect(url_for("cameras") + "#gravador")
+        nomes = descoberta.nomes_canais(marca, ip, usuario, senha)
+        existentes = {r["url"] for r in db.query("SELECT url FROM cameras")}
+        criadas = 0
+        for c in range(1, n + 1):
+            portaria = c in portaria_canais
+            d = descoberta.Dispositivo(ip=ip, usuario=usuario, senha=senha,
+                                       url_rtsp=f"rtsp://{ip}:{porta}{descoberta.caminho_canal(marca, c, portaria)}")
+            url = d.url_com_senha()
+            if url in existentes:
+                continue
+            nome = nomes.get(c) or f"Canal {c}"
+            db.execute("INSERT INTO cameras (nome, url, portaria_id, funcao, ativo) VALUES (?,?,?,?,1)",
+                       (f"{nome} (canal {c})" if nomes.get(c) else nome, url,
+                        portaria_id if portaria else None, "alternar" if portaria else "monitoramento"))
+            criadas += 1
+        db.auditar(quem(), "adicionou_gravador", f"{marca} {ip} {criadas} canais")
+        sis.cameras.sincronizar()
+        flash(f"{criadas} canal(is) do gravador {ip} cadastrado(s). Canais sem câmera ligada aparecem "
+              "\"Sem imagem\": desligue ou apague esses.", "ok")
+        return redirect(url_for("cameras"))
 
     @app.route("/cameras/descobrir", methods=["POST"])
     @requer("admin")

@@ -39,6 +39,23 @@
 <p class="muted">Dica: "0" no endereço usa a webcam deste computador (útil para testar).</p></form></details>
 </div>
 
+<div class="cartao" id="gravador"><h2>Adicionar DVR / NVR (todos os canais de uma vez)</h2>
+<p class="muted">Para câmeras ligadas a um gravador (ex.: Intelbras MHDX 1016-C). Cada canal vira uma câmera.
+Os canais da portaria usam imagem em <b>alta qualidade</b> (para reconhecer rostos); os demais usam a imagem leve, só para monitoramento.</p>
+<form method="post" action="{{ url_for('adicionar_gravador') }}"><input type="hidden" name="csrf" value="{{ csrf }}">
+<div class="form-linha">
+<div><label>Marca</label><select name="marca">{% for k,v in marcas_dvr.items() %}<option value="{{k}}">{{v}}</option>{% endfor %}</select></div>
+<div><label>IP do gravador</label><input name="ip" required placeholder="192.168.1.108"></div>
+<div style="flex:0 0 90px"><label>Porta RTSP</label><input name="porta" value="554" style="width:80px"></div>
+<div style="flex:0 0 90px"><label>Nº de canais</label><input name="canais" value="16" style="width:80px"></div></div>
+<div class="form-linha">
+<div><label>Usuário do gravador</label><input name="usuario" required value="admin"></div>
+<div><label>Senha</label><input name="senha" type="password"></div>
+<div><label>Canais da portaria (ex.: 1 ou 1,2)</label><input name="canais_portaria" placeholder="1"></div>
+<div><label>Portaria desses canais</label><select name="portaria_id"><option value="">— escolher —</option>{% for po in portarias %}<option value="{{ po.id }}">{{ po.nome }}</option>{% endfor %}</select></div>
+<div style="flex:0"><button class="btn">Adicionar gravador</button></div></div>
+</form></div>
+
 <div class="cartao" id="descoberta"><h2>Descobrir câmeras na rede</h2>
 <p class="muted">Procura câmeras IP (ONVIF e RTSP) na rede. Use somente na rede do hospital, com autorização da TI.</p>
 <form method="post" action="{{ url_for('descobrir') }}"><input type="hidden" name="csrf" value="{{ csrf }}">

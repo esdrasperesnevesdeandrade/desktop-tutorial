@@ -49,6 +49,7 @@ class CameraWorker(threading.Thread):
         self._desconhecidos: list[tuple[np.ndarray, float]] = []
         self._offline_desde: float | None = None
         self._alerta_offline_enviado = False
+        self._ja_funcionou = False  # canal vazio do DVR nunca funciona: não gera alerta
 
     # ----------------------------------------------------------------- vídeo
     def parar(self):
@@ -84,7 +85,7 @@ class CameraWorker(threading.Thread):
         agora = time.time()
         if self._offline_desde is None:
             self._offline_desde = agora
-        if not self._alerta_offline_enviado and agora - self._offline_desde > 120:
+        if self._ja_funcionou and not self._alerta_offline_enviado and agora - self._offline_desde > 120:
             self._alerta_offline_enviado = True
             self.alertas.disparar("camera_offline",
                                   f"Câmera \"{self.camera['nome']}\" está sem imagem há mais de 2 minutos.",
@@ -95,6 +96,7 @@ class CameraWorker(threading.Thread):
             self.alertas.disparar("camera_online", f"Câmera \"{self.camera['nome']}\" voltou a funcionar.",
                                   camera_id=self.camera["id"])
         self.online = True
+        self._ja_funcionou = True
         self._offline_desde = None
         self._alerta_offline_enviado = False
 

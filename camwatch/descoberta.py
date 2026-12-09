@@ -270,6 +270,45 @@ def encontrar_url(ip: str, porta: int, marca: str, usuario: str, senha: str) -> 
     return "", "caminho_desconhecido"
 
 
+# --------------------------------------------------------------- DVR / NVR
+MARCAS_DVR = {"intelbras": "Intelbras (MHDX, iMHDX, NVD...)", "dahua": "Dahua", "hikvision": "Hikvision"}
+
+
+def caminho_canal(marca: str, canal: int, principal: bool) -> str:
+    """Caminho RTSP de um canal do gravador. principal=True: alta qualidade."""
+    if marca == "hikvision":
+        return f"/Streaming/Channels/{canal}0{1 if principal else 2}"
+    return f"/cam/realmonitor?channel={canal}&subtype={0 if principal else 1}"
+
+
+def nomes_canais(marca: str, ip: str, usuario: str, senha: str) -> dict[int, str]:
+    """Lê o nome que cada canal tem no gravador (Intelbras/Dahua). Vazio se não conseguir."""
+    if marca not in ("intelbras", "dahua"):
+        return {}
+    import requests
+    from requests.auth import HTTPDigestAuth
+    try:
+        r = requests.get(f"http://{ip}/cgi-bin/configManager.cgi",
+                         params={"action": "getConfig", "name": "ChannelTitle"},
+                         auth=HTTPDigestAuth(usuario, senha), timeout=5)
+        if not r.ok:
+            return {}
+        nomes = {}
+        for m in re.finditer(r"ChannelTitle\[(\d+)\]\.Name=(.*)", r.text):
+            nome = m.group(2).strip()
+            if nome:
+                nomes[int(m.group(1)) + 1] = nome
+        return nomes
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def testar_gravador(marca: str, ip: str, porta: int, usuario: str, senha: str) -> str:
+    """Testa o canal 1. Retorna ok | senha_recusada | caminho_desconhecido | sem_resposta."""
+    cod = testar_rtsp(ip, porta, caminho_canal(marca, 1, True), usuario, senha)
+    return {200: "ok", 401: "senha_recusada", 0: "sem_resposta"}.get(cod, "caminho_desconhecido")
+
+
 # ---------------------------------------------------------------- principal
 def descobrir(rede: str | None = None, credenciais: list[tuple[str, str]] | None = None,
               log=print) -> list[Dispositivo]:

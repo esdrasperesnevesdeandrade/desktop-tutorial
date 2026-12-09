@@ -57,6 +57,26 @@ Os outros computadores da rede acessam por `http://IP-DESTE-COMPUTADOR:8080`. Li
 5. Abra a **Tela de monitoramento** na TV da central.
 6. Crie os usuários da gestão, da recepção e da segurança em **Usuários**.
 
+## Câmeras ligadas a DVR/NVR (ex.: Intelbras MHDX 1016-C)
+
+Câmeras analógicas (cabo coaxial) não têm IP próprio: o vídeo sai pelo **gravador**.
+Em **Câmeras → Adicionar DVR / NVR**, informe:
+- o IP do gravador, a porta RTSP (padrão 554) e o usuário/senha do DVR;
+- os **canais da portaria** (ex.: `1`) e a portaria deles.
+
+O sistema cadastra todos os canais de uma vez:
+- **canais da portaria:** imagem em alta qualidade, com reconhecimento facial;
+- **demais canais:** imagem leve, só para monitoramento.
+
+Canais sem câmera aparecem "Sem imagem": desligue ou apague esses.
+
+Endereço de um canal Intelbras/Dahua, para testar no VLC:
+```
+rtsp://USUARIO:SENHA@IP-DO-DVR:554/cam/realmonitor?channel=1&subtype=0
+```
+`channel` = número do canal · `subtype=0` alta qualidade · `subtype=1` imagem leve.
+Para Hikvision: `/Streaming/Channels/101` (canal 1, alta) e `/Streaming/Channels/102` (canal 1, leve).
+
 ## Posição da câmera da portaria (muito importante)
 
 O reconhecimento depende muito da câmera:
