@@ -262,7 +262,10 @@ def servidor_rtsp(ip: str, porta: int) -> str | None:
 
 
 def caminhos_para(marca: str) -> list[str]:
-    proprios = CAMINHOS.get(marca, [])
+    proprios = list(CAMINHOS.get(marca, []))
+    if marca in ("intelbras", "dahua", "hikvision"):
+        # Gravador com o canal 1 vazio: procura vídeo nos outros canais.
+        proprios += [caminho_canal(marca, c, False) for c in range(2, 17)]
     return proprios + [c for c in CAMINHOS["generico"] if c not in proprios]
 
 
@@ -321,27 +324,56 @@ def ajustar_qualidade(url: str, alta: bool) -> str:
     return url
 
 
+def _canais_com_video(marca: str, ip: str, porta: int, usuario: str, senha: str,
+                      canais: range, parar_no_primeiro: bool = False) -> list[int]:
+    """Canais que entregam vídeo (código 200). Canais sem câmera costumam responder erro."""
+    ok = []
+    for c in canais:
+        if testar_rtsp(ip, porta, caminho_canal(marca, c, False), usuario, senha) == 200:
+            ok.append(c)
+            if parar_no_primeiro:
+                break
+    return ok
+
+
 def contar_canais(marca: str, ip: str, porta: int, usuario: str, senha: str) -> int:
     """Quantos canais o aparelho tem (1 = câmera; mais = gravador)."""
     if marca not in ("intelbras", "dahua", "hikvision"):
         return 1
-    if testar_rtsp(ip, porta, caminho_canal(marca, 2, False), usuario, senha) != 200:
-        return 1
+    # 1) Lista de canais lida do próprio gravador (mais confiável).
     nomes = nomes_canais(marca, ip, usuario, senha)
-    if nomes:
+    if len(nomes) > 1:
         return max(len(nomes), max(nomes))
-    n = 2
-    for c in (4, 8, 16, 32, 64):
-        if testar_rtsp(ip, porta, caminho_canal(marca, c, False), usuario, senha) != 200:
+    # 2) Testa os canais: qualquer canal acima do 1 com vídeo = gravador.
+    #    (canais sem câmera ligada respondem erro, por isso não basta testar o canal 2)
+    com_video = _canais_com_video(marca, ip, porta, usuario, senha, range(2, 17))
+    if not com_video:
+        return 1
+    # Sem a lista do gravador, assume 16 (o mais comum); canais vazios só aparecem "Sem imagem".
+    n = max(16, max(com_video))
+    for c in (32, 64):
+        if not _canais_com_video(marca, ip, porta, usuario, senha, range(n + 1, c + 1), True):
             break
         n = c
     return n
 
 
 def testar_gravador(marca: str, ip: str, porta: int, usuario: str, senha: str) -> str:
-    """Testa o canal 1. Retorna ok | senha_recusada | caminho_desconhecido | sem_resposta."""
-    cod = testar_rtsp(ip, porta, caminho_canal(marca, 1, True), usuario, senha)
-    return {200: "ok", 401: "senha_recusada", 0: "sem_resposta"}.get(cod, "caminho_desconhecido")
+    """Testa usuário/senha no gravador. Retorna ok | senha_recusada | caminho_desconhecido | sem_resposta.
+
+    Tenta vários canais, porque o canal 1 pode estar sem câmera ligada.
+    """
+    respostas = set()
+    for c in range(1, 17):
+        cod = testar_rtsp(ip, porta, caminho_canal(marca, c, False), usuario, senha)
+        if cod == 200:
+            return "ok"
+        if cod == 401:
+            return "senha_recusada"
+        if cod == 0 and c == 1:
+            return "sem_resposta"
+        respostas.add(cod)
+    return "caminho_desconhecido"
 
 
 # ---------------------------------------------------------------- principal

@@ -593,8 +593,8 @@ def criar_site(sis: Sistema) -> Flask:
                                   "Atenção: várias tentativas erradas bloqueiam o usuário por ~30 minutos.",
                 "sem_resposta": f"O gravador {ip}:{porta} não respondeu. Confira o IP e a porta RTSP "
                                 "(Menu → Rede → Conexão no DVR).",
-                "caminho_desconhecido": "O gravador respondeu, mas não entregou o vídeo do canal 1. "
-                                        "Confira a marca escolhida.",
+                "caminho_desconhecido": "O gravador aceitou a conexão, mas nenhum canal de 1 a 16 entregou "
+                                        "vídeo. Confira a marca escolhida e se as câmeras aparecem no navegador.",
             }[sit], "erro")
             return redirect(url_for("cameras") + "#gravador")
         criadas = _cadastrar_canais(marca, ip, porta, usuario, senha, n, portaria_canais, portaria_id)
