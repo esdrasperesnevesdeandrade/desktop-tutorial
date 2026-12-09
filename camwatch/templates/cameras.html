@@ -63,6 +63,8 @@ Os canais da portaria usam imagem em <b>alta qualidade</b> (para reconhecer rost
 <div style="flex:2"><label>Usuário e senha das câmeras (um por linha, ex.: <code>admin:MinhaSenha</code>)</label><textarea name="credenciais" rows="2" style="width:100%" placeholder="admin:senha123"></textarea></div>
 <div style="flex:0"><button class="btn" {{ 'disabled' if desc.rodando }}>Procurar</button></div></div></form>
 <pre class="log" id="desclog">{{ desc.log|join('\n') }}</pre>
+<form method="post" action="{{ url_for('adicionar_todas') }}" id="formTodas" style="display:none;margin:10px 0"><input type="hidden" name="csrf" value="{{ csrf }}">
+<button class="btn ok">Adicionar todas as câmeras encontradas</button> <span class="muted">(gravadores: todos os canais)</span></form>
 <table id="descres"></table>
 </div>
 {% endblock %}
@@ -73,9 +75,10 @@ async function atualizar(){
   const r = await fetch('{{ url_for("api_descoberta") }}'); const j = await r.json();
   desclog.textContent = j.log.join('\n'); desclog.scrollTop = 1e9;
   descres.innerHTML = j.resultado.length ? '<tr><th>IP</th><th>Marca</th><th>Situação</th><th>Endereço</th><th></th></tr>' + j.resultado.map((d,i) =>
-    `<tr><td>${esc(d.ip)}${d.onvif?' <span class="tag azul">ONVIF</span>':''}</td><td>${esc(d.marca)} ${esc(d.modelo)}</td><td>${SIT[d.situacao]||esc(d.situacao)}</td><td class="muted" style="font-size:12px">${esc(d.url_exibir)}</td>
+    `<tr><td>${esc(d.ip)}${d.onvif?' <span class="tag azul">ONVIF</span>':''}</td><td>${esc(d.marca)} ${esc(d.modelo)}${d.canais>1?` <span class="tag azul">Gravador · ${d.canais} canais</span>`:''}</td><td>${SIT[d.situacao]||esc(d.situacao)}</td><td class="muted" style="font-size:12px">${esc(d.url_exibir)}</td>
     <td>${d.url_exibir ? `<form method="post" action="{{ url_for('adicionar_descoberta') }}" style="display:flex;gap:4px"><input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="indice" value="${i}">
     <input name="nome" placeholder="Nome" required>${d.situacao!='ok'?`<input name="usuario" placeholder="Usuário da câmera" required style="width:130px"><input name="senha" type="password" placeholder="Senha" style="width:110px">`:''}<button class="btn peq">Adicionar</button></form>`:''}</td></tr>`).join('') : '';
+  formTodas.style.display = (!j.rodando && j.resultado.some(d => d.situacao=='ok')) ? 'block' : 'none';
   if(j.rodando) setTimeout(atualizar, 1500);
 }
 atualizar();

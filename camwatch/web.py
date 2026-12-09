@@ -518,8 +518,11 @@ def criar_site(sis: Sistema) -> Flask:
             elif acao == "portaria_apagar":
                 db.execute("DELETE FROM portarias WHERE id=?", (int(f["id"]),))
             elif acao in ("camera", "camera_editar"):
-                dados = (f["nome"].strip(), f["url"].strip(), int(f["portaria_id"]) if f.get("portaria_id") else None,
-                         f.get("funcao", "alternar"), 1 if f.get("ativo", "1") == "1" else 0)
+                funcao = f.get("funcao", "alternar")
+                # Reconhecimento facial precisa da imagem principal; monitoramento usa a leve.
+                url = descoberta.ajustar_qualidade(f["url"].strip(), funcao != "monitoramento")
+                dados = (f["nome"].strip(), url, int(f["portaria_id"]) if f.get("portaria_id") else None,
+                         funcao, 1 if f.get("ativo", "1") == "1" else 0)
                 if acao == "camera":
                     db.execute("INSERT INTO cameras (nome, url, portaria_id, funcao, ativo) VALUES (?,?,?,?,?)", dados)
                 else:
@@ -543,6 +546,35 @@ def criar_site(sis: Sistema) -> Flask:
         return render_template("cameras.html", cams=cams, portarias=portarias, desc=estado_descoberta,
                                rede=descoberta.rede_padrao(), marcas_dvr=descoberta.MARCAS_DVR)
 
+    def _cadastrar_canais(marca, ip, porta, usuario, senha, n, portaria_canais=(), portaria_id=None) -> int:
+        """Cadastra os canais 1..n de um gravador (pula os que já existem)."""
+        nomes = descoberta.nomes_canais(marca, ip, usuario, senha)
+        existentes = {r["url"] for r in db.query("SELECT url FROM cameras")}
+        criadas = 0
+        for c in range(1, n + 1):
+            portaria = c in portaria_canais
+            d = descoberta.Dispositivo(ip=ip, usuario=usuario, senha=senha,
+                                       url_rtsp=f"rtsp://{ip}:{porta}{descoberta.caminho_canal(marca, c, portaria)}")
+            url = d.url_com_senha()
+            if url in existentes or descoberta.ajustar_qualidade(url, not portaria) in existentes:
+                continue
+            nome = f"{nomes[c]} (canal {c})" if nomes.get(c) else f"Canal {c}"
+            db.execute("INSERT INTO cameras (nome, url, portaria_id, funcao, ativo) VALUES (?,?,?,?,1)",
+                       (nome, url, portaria_id if portaria else None, "alternar" if portaria else "monitoramento"))
+            criadas += 1
+        return criadas
+
+    def _cadastrar_encontrado(r: dict, nome: str | None, url: str | None = None) -> int:
+        """Cadastra um aparelho da descoberta: gravador = todos os canais; câmera = 1."""
+        if r.get("canais", 1) > 1:
+            return _cadastrar_canais(r["marca"], r["ip"], r["porta_rtsp"], r["usuario"], r["senha"], r["canais"])
+        url = descoberta.ajustar_qualidade(url or r["url"], False)
+        if db.one("SELECT id FROM cameras WHERE url=? OR url=?", (url, descoberta.ajustar_qualidade(url, True))):
+            return 0
+        db.execute("INSERT INTO cameras (nome, url, funcao, ativo) VALUES (?,?,?,1)",
+                   (nome or f"Câmera {r['ip']}", url, "monitoramento"))
+        return 1
+
     @app.route("/cameras/gravador", methods=["POST"])
     @requer("admin")
     def adicionar_gravador():
@@ -565,21 +597,7 @@ def criar_site(sis: Sistema) -> Flask:
                                         "Confira a marca escolhida.",
             }[sit], "erro")
             return redirect(url_for("cameras") + "#gravador")
-        nomes = descoberta.nomes_canais(marca, ip, usuario, senha)
-        existentes = {r["url"] for r in db.query("SELECT url FROM cameras")}
-        criadas = 0
-        for c in range(1, n + 1):
-            portaria = c in portaria_canais
-            d = descoberta.Dispositivo(ip=ip, usuario=usuario, senha=senha,
-                                       url_rtsp=f"rtsp://{ip}:{porta}{descoberta.caminho_canal(marca, c, portaria)}")
-            url = d.url_com_senha()
-            if url in existentes:
-                continue
-            nome = nomes.get(c) or f"Canal {c}"
-            db.execute("INSERT INTO cameras (nome, url, portaria_id, funcao, ativo) VALUES (?,?,?,?,1)",
-                       (f"{nome} (canal {c})" if nomes.get(c) else nome, url,
-                        portaria_id if portaria else None, "alternar" if portaria else "monitoramento"))
-            criadas += 1
+        criadas = _cadastrar_canais(marca, ip, porta, usuario, senha, n, portaria_canais, portaria_id)
         db.auditar(quem(), "adicionou_gravador", f"{marca} {ip} {criadas} canais")
         sis.cameras.sincronizar()
         flash(f"{criadas} canal(is) do gravador {ip} cadastrado(s). Canais sem câmera ligada aparecem "
@@ -601,7 +619,7 @@ def criar_site(sis: Sistema) -> Flask:
                 res = descoberta.descobrir(rede, creds or None, log=estado_descoberta["log"].append)
                 estado_descoberta["resultado"] = [
                     {"ip": d.ip, "marca": d.marca, "modelo": d.modelo, "situacao": d.situacao,
-                     "porta_rtsp": d.porta_rtsp,
+                     "porta_rtsp": d.porta_rtsp, "canais": d.canais, "usuario": d.usuario, "senha": d.senha,
                      "url": d.url_com_senha(), "url_exibir": d.url_rtsp, "onvif": d.onvif,
                      "portas": d.portas} for d in res]
                 estado_descoberta["log"].append(f"Concluído: {len(res)} dispositivo(s).")
@@ -616,7 +634,7 @@ def criar_site(sis: Sistema) -> Flask:
     @requer("admin")
     def api_descoberta():
         return jsonify(rodando=estado_descoberta["rodando"], log=estado_descoberta["log"][-50:],
-                       resultado=[{k: v for k, v in r.items() if k != "url"}
+                       resultado=[{k: v for k, v in r.items() if k not in ("url", "senha")}
                                   for r in estado_descoberta["resultado"]])
 
     @app.route("/cameras/adicionar-descoberta", methods=["POST"])
@@ -642,11 +660,23 @@ def criar_site(sis: Sistema) -> Flask:
         elif r["situacao"] != "ok":
             flash(f"Câmera {r['ip']} pede usuário e senha. Preencha antes de adicionar.", "erro")
             return redirect(url_for("cameras") + "#descoberta")
-        db.execute("INSERT INTO cameras (nome, url, funcao, ativo) VALUES (?,?,?,1)",
-                   (request.form.get("nome") or f"Câmera {r['ip']}", url, "monitoramento"))
-        db.auditar(quem(), "adicionou_camera_descoberta", r["ip"])
+        if usuario:
+            r = dict(r, usuario=usuario, senha=senha, url=url,
+                     canais=descoberta.contar_canais(r["marca"], r["ip"], r["porta_rtsp"], usuario, senha))
+        n = _cadastrar_encontrado(r, request.form.get("nome"), url)
+        db.auditar(quem(), "adicionou_camera_descoberta", f"{r['ip']} ({n})")
         sis.cameras.sincronizar()
-        flash(f"Câmera {r['ip']} adicionada. Edite para escolher a portaria e a função.", "ok")
+        flash(f"{r['ip']}: {n} câmera(s) adicionada(s). Edite a da portaria para escolher a portaria e a função.", "ok")
+        return redirect(url_for("cameras"))
+
+    @app.route("/cameras/adicionar-todas", methods=["POST"])
+    @requer("admin")
+    def adicionar_todas():
+        total = sum(_cadastrar_encontrado(r, None) for r in estado_descoberta["resultado"] if r["situacao"] == "ok")
+        db.auditar(quem(), "adicionou_todas_descoberta", str(total))
+        sis.cameras.sincronizar()
+        flash(f"{total} câmera(s) adicionada(s). Agora edite a(s) câmera(s) da portaria: escolha a portaria "
+              "e a função (ela passa automaticamente para alta qualidade).", "ok")
         return redirect(url_for("cameras"))
 
     # -------------------------------------------------------------- usuários

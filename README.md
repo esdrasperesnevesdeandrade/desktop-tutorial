@@ -48,8 +48,11 @@ Os outros computadores da rede acessam por `http://IP-DESTE-COMPUTADOR:8080`. Li
 1. **Câmeras → Portarias:** cadastre as 3 portarias. Marque **"Portaria de funcionários"**
    somente na entrada de funcionários.
 2. **Câmeras → Descobrir câmeras na rede:** informe usuário e senha das câmeras
-   (ex.: `admin:suasenha`) e clique em **Procurar**. Adicione as câmeras encontradas.
-3. Edite cada câmera e escolha a **portaria** e a **função**:
+   (ex.: `admin:suasenha`, o mesmo usado no navegador) e clique em **Procurar**.
+   O sistema identifica câmeras e **gravadores (DVR/NVR)**. Clique em **Adicionar todas as câmeras
+   encontradas**: cada canal dos gravadores vira uma câmera.
+3. Edite a(s) câmera(s) da portaria e escolha a **portaria** e a **função**. Ao escolher uma função
+   com reconhecimento, a câmera passa sozinha para a imagem em alta qualidade:
    - mesma porta para entrar e sair → **"Entrada e saída (alterna)"**
    - uma câmera virada para quem entra e outra para quem sai → **"Só entrada"** / **"Só saída"**
    - câmeras que só aparecem nas telas → **"Só monitoramento"**

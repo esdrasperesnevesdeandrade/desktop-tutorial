@@ -43,6 +43,11 @@ class Dispositivo:
     senha: str = ""
     situacao: str = ""         # ok | precisa_senha | caminho_desconhecido | sem_rtsp
     porta_rtsp: int = 554
+    canais: int = 1            # > 1 = gravador (DVR/NVR)
+
+    @property
+    def eh_gravador(self) -> bool:
+        return self.canais > 1
 
     def url_com_senha(self) -> str:
         if not self.url_rtsp:
@@ -141,7 +146,7 @@ def _http_banner(ip: str, porta: int) -> str:
         return ""
 
 
-def adivinhar_marca(texto: str) -> str:
+def adivinhar_marca(texto: str, portas: list[int] | None = None) -> str:
     t = texto.lower()
     for marca, chaves in {
         "intelbras": ["intelbras"],
@@ -151,6 +156,9 @@ def adivinhar_marca(texto: str) -> str:
     }.items():
         if any(k in t for k in chaves):
             return marca
+    # Família Intelbras/Dahua: porta de serviço 37777 ou servidor RTSP "Rtsp Server/x.x".
+    if 37777 in (portas or []) or "rtsp server/" in t:
+        return "intelbras"
     return "desconhecida"
 
 
@@ -303,6 +311,33 @@ def nomes_canais(marca: str, ip: str, usuario: str, senha: str) -> dict[int, str
         return {}
 
 
+def ajustar_qualidade(url: str, alta: bool) -> str:
+    """Troca entre imagem principal (alta, para reconhecer rostos) e secundária (leve)."""
+    if "/cam/realmonitor" in url:
+        return re.sub(r"subtype=\d", f"subtype={0 if alta else 1}", url)
+    m = re.search(r"/Streaming/Channels/(\d+)0([12])\b", url)
+    if m:
+        return url[:m.start()] + f"/Streaming/Channels/{m.group(1)}0{1 if alta else 2}" + url[m.end():]
+    return url
+
+
+def contar_canais(marca: str, ip: str, porta: int, usuario: str, senha: str) -> int:
+    """Quantos canais o aparelho tem (1 = câmera; mais = gravador)."""
+    if marca not in ("intelbras", "dahua", "hikvision"):
+        return 1
+    if testar_rtsp(ip, porta, caminho_canal(marca, 2, False), usuario, senha) != 200:
+        return 1
+    nomes = nomes_canais(marca, ip, usuario, senha)
+    if nomes:
+        return max(len(nomes), max(nomes))
+    n = 2
+    for c in (4, 8, 16, 32, 64):
+        if testar_rtsp(ip, porta, caminho_canal(marca, c, False), usuario, senha) != 200:
+            break
+        n = c
+    return n
+
+
 def testar_gravador(marca: str, ip: str, porta: int, usuario: str, senha: str) -> str:
     """Testa o canal 1. Retorna ok | senha_recusada | caminho_desconhecido | sem_resposta."""
     cod = testar_rtsp(ip, porta, caminho_canal(marca, 1, True), usuario, senha)
@@ -317,8 +352,11 @@ def descobrir(rede: str | None = None, credenciais: list[tuple[str, str]] | None
     log(f"Procurando câmeras ONVIF na rede ...")
     onvif = onvif_descobrir()
     log(f"  {len(onvif)} responderam ao ONVIF")
-    log(f"Varrendo a rede {rede} (portas {', '.join(map(str, PORTAS))}) ...")
-    abertos = varrer(rede)
+    rede_obj = ipaddress.ip_network(rede, strict=False)
+    portas_busca = PORTAS if rede_obj.num_addresses <= 1024 else [554, 37777, 80]  # rede grande: mais rápido
+    log(f"Varrendo a rede {rede} ({rede_obj.num_addresses} endereços, portas "
+        f"{', '.join(map(str, portas_busca))}) ...")
+    abertos = varrer(rede, portas_busca)
     ips = sorted(set(abertos) | set(onvif), key=lambda i: tuple(int(x) for x in i.split(".")))
     resultado = []
     for ip in ips:
@@ -342,10 +380,10 @@ def descobrir(rede: str | None = None, credenciais: list[tuple[str, str]] | None
                 break
         else:
             d.situacao = "sem_rtsp"
-            d.marca = adivinhar_marca(texto_marca)
+            d.marca = adivinhar_marca(texto_marca, portas)
             resultado.append(d)
             continue
-        d.marca = adivinhar_marca(texto_marca)
+        d.marca = adivinhar_marca(texto_marca, portas)
         d.porta_rtsp = porta_rtsp
         d.situacao = "caminho_desconhecido"
         # 1º sem senha; se a câmera pedir senha, testa cada usuário/senha informado.
@@ -359,6 +397,9 @@ def descobrir(rede: str | None = None, credenciais: list[tuple[str, str]] | None
                 if sit2 == "ok":
                     d.url_rtsp, d.usuario, d.senha, d.situacao = url2, u, sn, "ok"
                     break
-        log(f"  {ip:15s} {d.marca:12s} {d.situacao:22s} {d.url_rtsp}")
+        if d.situacao == "ok":
+            d.canais = contar_canais(d.marca, ip, porta_rtsp, d.usuario, d.senha)
+        tipo = f"gravador {d.canais} canais" if d.eh_gravador else "câmera"
+        log(f"  {ip:15s} {d.marca:10s} {tipo:20s} {d.situacao:20s} {d.url_rtsp}")
         resultado.append(d)
     return resultado
