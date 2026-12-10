@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AcessoRemoto</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #1e2230; color: #eee; height: 100vh; display: flex; flex-direction: column; }
+  #login { margin: auto; background: #2a2f42; padding: 32px; border-radius: 12px; width: 340px; box-shadow: 0 10px 30px #0006; }
+  #login h1 { margin: 0 0 20px; font-size: 22px; color: #ef4444; }
+  label { display: block; font-size: 13px; margin: 12px 0 4px; color: #aab; }
+  input { width: 100%; padding: 10px; font-size: 18px; border-radius: 6px; border: 1px solid #445; background: #1e2230; color: #fff; letter-spacing: 1px; }
+  button { cursor: pointer; border: 0; border-radius: 6px; padding: 10px 16px; font-size: 15px; background: #ef4444; color: #fff; }
+  button.sec { background: #445; }
+  #login button { width: 100%; margin-top: 20px; }
+  #msg { margin-top: 14px; min-height: 20px; font-size: 14px; color: #fbbf24; }
+  #sessao { display: none; flex: 1; flex-direction: column; min-height: 0; }
+  #barra { display: flex; gap: 8px; align-items: center; padding: 6px 10px; background: #2a2f42; }
+  #barra span { flex: 1; font-size: 14px; color: #aab; }
+  #area { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; overflow: hidden; background: #000; }
+  canvas { max-width: 100%; max-height: 100%; outline: none; cursor: default; }
+</style>
+</head>
+<body>
+<div id="login">
+  <h1>AcessoRemoto</h1>
+  <label for="rid">ID do computador remoto</label>
+  <input id="rid" inputmode="numeric" placeholder="123 456 789" autocomplete="off">
+  <label for="rpw">Senha</label>
+  <input id="rpw" type="password" autocomplete="off">
+  <button id="btnConectar">Conectar</button>
+  <div id="msg"></div>
+</div>
+
+<div id="sessao">
+  <div id="barra">
+    <span id="info"></span>
+    <button class="sec" id="btnTela">Tela cheia</button>
+    <button id="btnSair">Desconectar</button>
+  </div>
+  <div id="area"><canvas id="tela" tabindex="0"></canvas></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const canvas = $("tela"), ctx = canvas.getContext("2d");
+let ws = null, conectado = false;
+
+function msg(t) { $("msg").textContent = t; }
+
+function voltarLogin(texto) {
+  conectado = false;
+  $("sessao").style.display = "none";
+  $("login").style.display = "block";
+  msg(texto || "");
+  if (document.fullscreenElement) document.exitFullscreen();
+}
+
+function conectar() {
+  const id = $("rid").value.replace(/\D/g, "");
+  const pw = $("rpw").value;
+  if (id.length !== 9) return msg("O ID tem 9 dígitos.");
+  if (!pw) return msg("Informe a senha.");
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws/viewer`);
+  ws.binaryType = "blob";
+  msg("Conectando...");
+  ws.onopen = () => ws.send(JSON.stringify({ type: "connect", id, password: pw }));
+  ws.onmessage = async ev => {
+    if (typeof ev.data !== "string") { desenhar(ev.data); return; }
+    const d = JSON.parse(ev.data);
+    if (d.type === "waiting") msg("Aguardando o usuário remoto aceitar...");
+    else if (d.type === "accepted") iniciarSessao(id, d);
+    else if (d.type === "rejected" || d.type === "error") msg(d.reason);
+    else if (d.type === "end") voltarLogin(d.reason);
+  };
+  ws.onclose = () => { if (conectado) voltarLogin("Conexão encerrada."); };
+  ws.onerror = () => msg("Não foi possível conectar ao servidor.");
+}
+
+function iniciarSessao(id, d) {
+  conectado = true;
+  $("login").style.display = "none";
+  $("sessao").style.display = "flex";
+  $("info").textContent = `Conectado a ${id.replace(/(\d{3})(?=\d)/g, "$1 ")} (${d.width}×${d.height})`;
+  canvas.focus();
+}
+
+let desenhando = false, pendente = null;
+async function desenhar(blob) {
+  if (desenhando) { pendente = blob; return; }   // descarta quadros atrasados
+  desenhando = true;
+  try {
+    const img = await createImageBitmap(blob);
+    if (canvas.width !== img.width || canvas.height !== img.height) {
+      canvas.width = img.width; canvas.height = img.height;
+    }
+    ctx.drawImage(img, 0, 0);
+    img.close();
+  } catch (e) {}
+  desenhando = false;
+  if (pendente) { const b = pendente; pendente = null; desenhar(b); }
+}
+
+function enviar(o) { if (conectado && ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+
+function pos(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)),
+           y: Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) };
+}
+
+// mouse (movimento limitado a 1 envio por quadro de animação)
+let ultimoMov = null, agendado = false;
+canvas.addEventListener("mousemove", e => {
+  ultimoMov = pos(e);
+  if (!agendado) { agendado = true; requestAnimationFrame(() => { agendado = false; enviar({ type: "move", ...ultimoMov }); }); }
+});
+canvas.addEventListener("mousedown", e => { e.preventDefault(); canvas.focus(); enviar({ type: "down", button: e.button, ...pos(e) }); });
+canvas.addEventListener("mouseup",   e => { e.preventDefault(); enviar({ type: "up", button: e.button, ...pos(e) }); });
+canvas.addEventListener("contextmenu", e => e.preventDefault());
+canvas.addEventListener("wheel", e => { e.preventDefault(); enviar({ type: "wheel", dy: Math.sign(e.deltaY), dx: Math.sign(e.deltaX) }); }, { passive: false });
+
+// teclado
+canvas.addEventListener("keydown", e => { e.preventDefault(); enviar({ type: "keydown", key: e.key, code: e.code }); });
+canvas.addEventListener("keyup",   e => { e.preventDefault(); enviar({ type: "keyup", key: e.key, code: e.code }); });
+
+$("btnConectar").onclick = conectar;
+$("rpw").addEventListener("keydown", e => { if (e.key === "Enter") conectar(); });
+$("btnSair").onclick = () => { enviar({ type: "end" }); conectado = false; ws && ws.close(); voltarLogin("Desconectado."); };
+$("btnTela").onclick = () => { document.fullscreenElement ? document.exitFullscreen() : $("sessao").requestFullscreen(); canvas.focus(); };
+</script>
+</body>
+</html>
