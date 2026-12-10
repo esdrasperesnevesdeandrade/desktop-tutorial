@@ -9,10 +9,14 @@ import os from 'node:os';
 import fs from 'node:fs';
 import path from 'node:path';
 
-// Chave PÚBLICA do desenvolvedor (a privada NUNCA é distribuída).
-const PUBLIC_KEY_PEM = `-----BEGIN PUBLIC KEY-----
+// Chaves PÚBLICAS do desenvolvedor aceitas (a privada NUNCA é distribuída).
+// A 1ª é a original; a 2ª foi criada em 10/12/2026. Licenças de qualquer uma valem.
+const PUBLIC_KEYS_PEM = [`-----BEGIN PUBLIC KEY-----
 MCowBQYDK2VwAyEAqId+3sqhBxuJvAfQKvGiYsMCjItsaapTq6HgJSekLd0=
------END PUBLIC KEY-----`;
+-----END PUBLIC KEY-----`,
+`-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAeiGLTUGofKnzsX+lSEZqz7z2OYqILcJnRVqr7iaswQQ=
+-----END PUBLIC KEY-----`];
 
 const LICENSE_FILE = path.resolve(process.env.LICENSE_FILE || './data/licenca.lic');
 
@@ -56,7 +60,7 @@ export function verifyLicense(licenseText) {
     if (!payloadB64 || !sigB64) return { valid: false, reason: 'Formato de licença inválido' };
     const payloadBuf = Buffer.from(payloadB64, 'base64');
     const sig = Buffer.from(sigB64, 'base64');
-    const ok = edVerify(null, payloadBuf, createPublicKey(PUBLIC_KEY_PEM), sig);
+    const ok = PUBLIC_KEYS_PEM.some(pem => { try { return edVerify(null, payloadBuf, createPublicKey(pem), sig); } catch { return false; } });
     if (!ok) return { valid: false, reason: 'Assinatura inválida (licença não é autêntica)' };
     const data = JSON.parse(payloadBuf.toString('utf-8'));
     if (data.machineId !== machineId()) {
