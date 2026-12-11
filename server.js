@@ -395,31 +395,74 @@ function instalarRaizAqui() {
   });
 }
 
+// Instalador .bat feito na hora, com o certificado dentro (não precisa digitar IP nem baixar nada).
+function instaladorBat(destino) {
+  const pem = fs.readFileSync(tls.caminhoRaiz, 'utf8').trim().split(/\r?\n/);
+  const L = [
+    '@echo off', 'title Guarda-volumes - instalar o cadeado', 'setlocal',
+    'set "ARQ=%TEMP%\\guarda-volumes-certificado.crt"',
+    'if exist "%ARQ%" del "%ARQ%"',
+    ...pem.map(l => `>>"%ARQ%" echo ${l}`),
+    'echo.', 'echo Instalando o cadeado do Guarda-volumes neste computador...',
+    'echo Se o Windows perguntar se confia no certificado "Guarda-volumes - certificado local", clique em SIM.',
+    'echo.',
+    'certutil -user -addstore Root "%ARQ%"',
+    'if errorlevel 1 (',
+    '  echo.', '  echo NAO FOI INSTALADO. Rode de novo e clique em SIM na pergunta do Windows.', '  pause', '  exit /b 1', ')',
+    'del "%ARQ%" >nul 2>nul',
+    'echo.', 'echo ==========================================================',
+    'echo  PRONTO! Cadeado instalado.',
+    'echo  Se o navegador ainda mostrar aviso, feche TODAS as janelas',
+    'echo  do Chrome/Edge e abra de novo.',
+    'echo ==========================================================',
+    `start "" "${destino}"`, 'pause',
+  ];
+  return L.join('\r\n') + '\r\n';
+}
+
 function paginaCertificado(req, res) {
   const url = new URL(req.url, 'http://local');
   const host = (req.headers.host || '').replace(/:\d+$/, '').replace(/[^\w.\-\[\]:]/g, '');
+  const destino = `https://${host || 'localhost'}:${PORT}/`;
   if (url.pathname === '/certificado.crt')
     return enviar(res, 200, fs.readFileSync(tls.caminhoRaiz), 'application/x-x509-ca-cert', { 'Content-Disposition': 'attachment; filename="guarda-volumes-certificado.crt"', 'Cache-Control': 'no-cache' });
   if (url.pathname === '/instalar-certificado.bat')
-    return enviar(res, 200, fs.readFileSync(path.join(__dirname, 'instalar-certificado.bat')), 'application/octet-stream', { 'Content-Disposition': 'attachment; filename="instalar-certificado.bat"' });
-  const destino = `https://${host || 'localhost'}:${PORT}/`;
+    return enviar(res, 200, instaladorBat(destino), 'application/octet-stream', { 'Content-Disposition': 'attachment; filename="instalar-cadeado-guarda-volumes.bat"' });
   if (host === 'localhost' || host === '127.0.0.1') { res.writeHead(302, { Location: destino }); return res.end(); }
+  let digital = '';
+  try { digital = new crypto.X509Certificate(fs.readFileSync(tls.caminhoRaiz)).fingerprint; } catch (e) {}
   const html = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Guarda-volumes — instalar o cadeado</title>
 <style>body{font:16px/1.5 system-ui,Segoe UI,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;display:grid;place-items:center;min-height:100vh}
-main{max-width:640px;background:#1e293b;border-radius:16px;padding:32px;margin:16px;box-shadow:0 10px 40px #0008}
-h1{margin:0 0 8px;font-size:24px}ol{padding-left:20px}li{margin:10px 0}a.b{display:inline-block;background:#22c55e;color:#052e16;font-weight:700;padding:10px 16px;border-radius:10px;text-decoration:none;margin:4px 0}
-a.s{background:#334155;color:#e2e8f0}code{background:#0f172a;padding:2px 6px;border-radius:6px}small{color:#94a3b8}</style>
+main{max-width:680px;background:#1e293b;border-radius:16px;padding:32px;margin:16px;box-shadow:0 10px 40px #0008}
+h1{margin:0 0 8px;font-size:24px}ol{padding-left:20px}li{margin:12px 0}a.b{display:inline-block;background:#22c55e;color:#052e16;font-weight:700;padding:10px 16px;border-radius:10px;text-decoration:none;margin:6px 0}
+a{color:#93c5fd}small{color:#94a3b8}.st{border-radius:10px;padding:12px 14px;margin:16px 0;font-weight:600}
+.st.nao{background:#7c2d12;color:#fff7ed}.st.sim{background:#14532d;color:#dcfce7}ul{margin:6px 0;padding-left:20px}li li{margin:4px 0}code{font-size:12px;word-break:break-all}</style>
 <main><h1>🔒 Falta instalar o cadeado neste computador</h1>
 <p>O guarda-volumes usa conexão segura (HTTPS) para a webcam funcionar. Cada computador precisa instalar o certificado do sistema <b>uma única vez</b>.</p>
+<div class="st nao" id="st">⏳ Verificando se este computador já confia no cadeado…</div>
 <ol>
-<li><b>Jeito fácil (Windows):</b> baixe e dê dois cliques no instalador. Quando o Windows perguntar se confia no certificado <i>${certificado.RAIZ_CN}</i>, clique em <b>Sim</b>.<br>
-<a class="b" href="/instalar-certificado.bat">Baixar instalador do cadeado</a></li>
-<li><b>Ou manualmente:</b> <a href="/certificado.crt">baixe o certificado</a>, abra o arquivo → <i>Instalar Certificado</i> → <i>Usuário Atual</i> → <i>Colocar todos os certificados no repositório a seguir</i> → <b>Autoridades de Certificação Raiz Confiáveis</b> → Concluir.</li>
-<li>Feche <b>todas</b> as janelas do navegador e abra de novo. Depois clique abaixo:<br>
-<a class="b s" href="${destino}">Já instalei — abrir ${destino}</a></li>
+<li><b>Baixe e abra o instalador:</b><br><a class="b" href="/instalar-certificado.bat">Baixar instalador do cadeado</a>
+<ul><li>Se o Chrome/Edge disser que o arquivo pode ser perigoso: clique em <b>Manter</b> (no Edge: <b>…</b> → <b>Manter</b>).</li>
+<li>Se aparecer <i>“O Windows protegeu o computador”</i>: clique em <b>Mais informações</b> → <b>Executar assim mesmo</b>.</li>
+<li>Quando o Windows perguntar se confia em <i>${certificado.RAIZ_CN}</i>: clique em <b>Sim</b>.</li></ul></li>
+<li>Esta página percebe sozinha quando o cadeado estiver instalado e abre o sistema. Se não abrir em alguns segundos, <b>feche todas as janelas do navegador</b> e abra de novo este endereço.</li>
 </ol>
-<p><small>Use Google Chrome ou Microsoft Edge. (O Firefox tem lista própria de certificados.)</small></p></main></html>`;
+<details><summary>Instalar manualmente (se o instalador não funcionar)</summary>
+<p><a href="/certificado.crt">Baixe o certificado</a> e abra o arquivo → <b>Instalar Certificado…</b> → <b>Usuário Atual</b> → marque <b>“Colocar todos os certificados no repositório a seguir”</b> → <b>Procurar…</b> → <b>Autoridades de Certificação Raiz Confiáveis</b> → Avançar → Concluir → <b>Sim</b>.<br>
+<small>Atenção: não use “Selecionar automaticamente o repositório”, senão o cadeado não funciona.</small></p></details>
+<p><small>Use Google Chrome ou Microsoft Edge (o Firefox tem lista própria de certificados).<br>
+Impressão digital do certificado: <code>${digital}</code></small></p></main>
+<script>
+const destino=${JSON.stringify(destino)},st=document.getElementById('st');
+async function testar(){
+  try{await fetch(destino+'?teste='+Date.now(),{mode:'no-cors',cache:'no-store'});
+    st.className='st sim';st.textContent='✅ Cadeado instalado! Abrindo o sistema…';setTimeout(()=>location.href=destino,800);return}
+  catch(e){st.className='st nao';st.textContent='❌ Este computador ainda NÃO confia no cadeado. Siga os passos abaixo.'}
+  setTimeout(testar,3000);
+}
+testar();
+</script></html>`;
   enviar(res, 200, html, 'text/html; charset=utf-8');
 }
 
