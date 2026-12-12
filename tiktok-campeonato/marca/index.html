@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Logos para o canal de futebol</title>
+<meta name="claude:search" content="Três propostas de logo para um canal de TikTok de lives interativas de futebol: Arena do Bento, Bento FC e Plantão FC. Cada logo aparece grande e também recortado em círculo, como na foto de perfil do TikTok. Estilo de escudo de futebol em verde, amarelo e vermelho.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef2ec,#0b130d);--ink:light-dark(#0f1f10,#e8f2e4);--card:light-dark(#fff,#152018);--line:light-dark(#d5ded1,#26352a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Barlow Condensed",system-ui,sans-serif}
+header{background:#0d4a22;color:#fff;padding:28px 16px;border-bottom:6px solid #f5c518}
+header div,main{max-width:1240px;margin:0 auto}
+h1{margin:0;font:400 clamp(32px,6vw,52px)/1.05 Anton,sans-serif}
+header p{margin:8px 0 0;font-size:18px;max-width:70ch;color:#d9efdc}
+main{padding:24px 16px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font:400 30px/1.05 Anton,sans-serif}
+.card p{margin:0}
+.logo{width:100%;aspect-ratio:1;display:block}
+.row{display:flex;align-items:center;gap:14px}
+.av{width:84px;height:84px;border-radius:50%;overflow:hidden;flex:none;box-shadow:0 0 0 3px var(--line)}
+.av svg{width:100%;height:100%;display:block}
+.tag{display:inline-block;background:#f5c518;color:#111;font-weight:700;border-radius:8px;padding:2px 10px;font-size:15px}
+</style>
+</head>
+<body>
+<header><div>
+ <h1>Logos para o canal de futebol</h1>
+ <p>Três propostas. Ao lado de cada uma, como ela fica recortada em círculo na foto de perfil do TikTok.</p>
+</div></header>
+<main id="m"></main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <defs>
+  <!-- bola de futebol reaproveitada nos três logos -->
+  <symbol id="bola" viewBox="-50 -50 100 100">
+   <clipPath id="bc"><circle r="48"/></clipPath>
+   <circle r="48" fill="#fff"/>
+   <g clip-path="url(#bc)" fill="#111">
+    <polygon points="0,-15 14.3,-4.6 8.8,12.1 -8.8,12.1 -14.3,-4.6"/>
+    <g stroke="#111" stroke-width="3">
+     <line x1="0" y1="-15" x2="0" y2="-34"/><line x1="14.3" y1="-4.6" x2="32" y2="-10.5"/>
+     <line x1="8.8" y1="12.1" x2="20" y2="27.5"/><line x1="-8.8" y1="12.1" x2="-20" y2="27.5"/><line x1="-14.3" y1="-4.6" x2="-32" y2="-10.5"/>
+    </g>
+    <polygon points="-11,-34 11,-34 6,-52 -6,-52"/>
+    <polygon points="30,-20 40,-2 56,-8 50,-26"/>
+    <polygon points="28,24 14,36 24,52 40,40"/>
+    <polygon points="-28,24 -14,36 -24,52 -40,40"/>
+    <polygon points="-30,-20 -40,-2 -56,-8 -50,-26"/>
+   </g>
+   <circle r="48" fill="none" stroke="#111" stroke-width="2.5"/>
+  </symbol>
+ </defs>
+</svg>
+
+<script>
+{
+const LOGOS = [
+ {id:'arena', nome:'Arena do Bento', tag:'Minha favorita',
+  txt:'Mantém o "Bento", que o seu público já conhece, e "Arena" diz na hora que ali tem jogo e disputa.',
+  svg:`<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Arena do Bento">
+   <rect width="512" height="512" fill="#0d4a22"/>
+   <g opacity=".22" fill="#fff"><rect x="0" y="0" width="64" height="512"/><rect x="128" y="0" width="64" height="512"/><rect x="256" y="0" width="64" height="512"/><rect x="384" y="0" width="64" height="512"/></g>
+   <circle cx="256" cy="256" r="236" fill="none" stroke="#f5c518" stroke-width="16"/>
+   <path d="M96 238 Q256 120 416 238" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round"/>
+   <path d="M126 210 Q256 108 386 210" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+   <use href="#bola" x="196" y="126" width="120" height="120"/>
+   <text x="256" y="312" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="58" fill="#f5c518" letter-spacing="6">ARENA DO</text>
+   <text x="256" y="404" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="104" fill="#fff">BENTO</text>
+  </svg>`},
+ {id:'bentofc', nome:'Bento FC', tag:'Cara de clube',
+  txt:'Parece o escudo de um time de verdade. Curto, fácil de lembrar e bom para camisa e figurinha.',
+  svg:`<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Bento FC">
+   <rect width="512" height="512" fill="#f5c518"/>
+   <path d="M256 52 L420 104 L420 250 Q420 382 256 468 Q92 382 92 250 L92 104 Z" fill="#0d1f3c" stroke="#fff" stroke-width="14"/>
+   <path d="M256 84 L392 126 L392 250 Q392 360 256 434 Q120 360 120 250 L120 126 Z" fill="none" stroke="#f5c518" stroke-width="6"/>
+   <polygon points="256,98 265,124 292,124 270,140 278,166 256,150 234,166 242,140 220,124 247,124" fill="#f5c518"/>
+   <text x="256" y="320" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="170" fill="#fff">B</text>
+   <rect x="118" y="330" width="276" height="62" rx="10" fill="#d63a2b"/>
+   <text x="256" y="378" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="48" fill="#fff" letter-spacing="4">BENTO FC</text>
+  </svg>`},
+ {id:'plantaofc', nome:'Plantão FC', tag:'Mantém o nome antigo',
+  txt:'Aproveita o "Plantão" do canal atual: quem já te segue reconhece, e a sirene vira o "plantão do futebol".',
+  svg:`<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Plantão FC">
+   <rect width="512" height="512" fill="#111"/>
+   <circle cx="256" cy="256" r="236" fill="#c8102e"/>
+   <circle cx="256" cy="256" r="236" fill="none" stroke="#fff" stroke-width="12"/>
+   <g fill="#ffd54a" opacity=".9"><path d="M256 60 L276 128 L236 128 Z"/><path d="M128 110 L190 150 L162 176 Z"/><path d="M384 110 L350 176 L322 150 Z"/></g>
+   <path d="M196 236 Q196 150 256 150 Q316 150 316 236 Z" fill="#ffd54a" stroke="#111" stroke-width="8"/>
+   <rect x="176" y="232" width="160" height="26" rx="6" fill="#111"/>
+   <use href="#bola" x="216" y="160" width="80" height="80" opacity=".95"/>
+   <text x="256" y="350" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="92" fill="#fff">PLANTÃO</text>
+   <text x="256" y="424" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="64" fill="#ffd54a" letter-spacing="10">FC</text>
+  </svg>`}
+];
+document.getElementById('m').innerHTML = LOGOS.map(l => `<article class="card" id="${l.id}">
+  <span><span class="tag">${l.tag}</span></span>
+  <h2>${l.nome}</h2>
+  <div class="logo">${l.svg}</div>
+  <div class="row"><div class="av">${l.svg}</div><p>${l.txt}</p></div>
+</article>`).join('');
+}
+</script>
+</body>
+</html>
