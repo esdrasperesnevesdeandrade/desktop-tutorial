@@ -1,4 +1,4 @@
-// Campeonato da Live: liga a sua live do TikTok ao jogo.
+// Campeonato da Torcida: liga a sua live do TikTok ao jogo.
 // Uso: node servidor.mjs SEU_USUARIO      (ou: node servidor.mjs --teste)
 import http from 'node:http';
 import { spawn } from 'node:child_process';

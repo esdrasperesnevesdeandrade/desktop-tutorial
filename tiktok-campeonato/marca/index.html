@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Logos para o canal de futebol</title>
-<meta name="claude:search" content="Três propostas de logo para um canal de TikTok de lives interativas de futebol: Arena do Bento, Bento FC e Plantão FC. Cada logo aparece grande e também recortado em círculo, como na foto de perfil do TikTok. Estilo de escudo de futebol em verde, amarelo e vermelho.">
+<meta name="claude:search" content="Propostas de logo para um canal de TikTok de lives interativas de futebol: Campeonato da Torcida, Arena do Bento, Bento FC e Plantão FC. Cada logo aparece grande e também recortado em círculo, como na foto de perfil do TikTok. Estilo de escudo de futebol em verde, amarelo e vermelho.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -30,7 +30,7 @@ main{padding:24px 16px 48px;display:grid;grid-template-columns:repeat(auto-fit,m
 <body>
 <header><div>
  <h1>Logos para o canal de futebol</h1>
- <p>Três propostas. Ao lado de cada uma, como ela fica recortada em círculo na foto de perfil do TikTok.</p>
+ <p>O logo do nome escolhido e as outras propostas. Ao lado de cada uma, como ela fica recortada em círculo na foto de perfil do TikTok.</p>
 </div></header>
 <main id="m"></main>
 
@@ -60,7 +60,25 @@ main{padding:24px 16px 48px;display:grid;grid-template-columns:repeat(auto-fit,m
 <script>
 {
 const LOGOS = [
- {id:'arena', nome:'Arena do Bento', tag:'Minha favorita',
+ {id:'torcida', nome:'Campeonato da Torcida', tag:'Nome escolhido',
+  txt:'A taça com a bola mostra o campeonato, e as cores são as mesmas do jogo, então canal e live ficam com a mesma cara.',
+  svg:`<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Campeonato da Torcida">
+   <rect width="512" height="512" fill="#0d4a22"/>
+   <g opacity=".18" fill="#fff"><rect x="0" y="0" width="64" height="512"/><rect x="128" y="0" width="64" height="512"/><rect x="256" y="0" width="64" height="512"/><rect x="384" y="0" width="64" height="512"/></g>
+   <circle cx="256" cy="256" r="236" fill="none" stroke="#f5c518" stroke-width="16"/>
+   <g transform="translate(0,-6)">
+    <path d="M186 74 H326 V132 Q326 206 256 222 Q186 206 186 132 Z" fill="#f5c518" stroke="#7a5a00" stroke-width="6"/>
+    <path d="M186 92 Q138 92 142 132 Q146 170 194 176" fill="none" stroke="#f5c518" stroke-width="14" stroke-linecap="round"/>
+    <path d="M326 92 Q374 92 370 132 Q366 170 318 176" fill="none" stroke="#f5c518" stroke-width="14" stroke-linecap="round"/>
+    <rect x="242" y="220" width="28" height="26" fill="#f5c518"/>
+    <path d="M212 246 H300 L310 268 H202 Z" fill="#f5c518" stroke="#7a5a00" stroke-width="4"/>
+    <use href="#bola" x="222" y="104" width="68" height="68"/>
+   </g>
+   <text x="256" y="338" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="76" fill="#fff">CAMPEONATO</text>
+   <rect x="96" y="356" width="320" height="70" rx="12" fill="#f5c518"/>
+   <text x="256" y="410" text-anchor="middle" font-family="Anton,Impact,sans-serif" font-size="54" fill="#0d4a22" letter-spacing="3">DA TORCIDA</text>
+  </svg>`},
+ {id:'arena', nome:'Arena do Bento', tag:'Outra opção',
   txt:'Mantém o "Bento", que o seu público já conhece, e "Arena" diz na hora que ali tem jogo e disputa.',
   svg:`<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Logo Arena do Bento">
    <rect width="512" height="512" fill="#0d4a22"/>

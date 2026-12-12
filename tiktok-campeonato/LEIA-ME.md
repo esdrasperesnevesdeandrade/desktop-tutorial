@@ -1,4 +1,4 @@
-# Campeonato da Live: como colocar na sua live (Windows + TikTok LIVE Studio)
+# Campeonato da Torcida: como colocar na sua live (Windows + TikTok LIVE Studio)
 
 ## 1. Instalar uma vez
 
@@ -20,7 +20,7 @@
 ## 3. Mostrar o jogo na live (TikTok LIVE Studio)
 
 1. No LIVE Studio, deixe a cena no modo **vertical (retrato)**.
-2. Adicione uma fonte do tipo **Captura de janela** e escolha a janela do Edge chamada **"Campeonato da Live"**.
+2. Adicione uma fonte do tipo **Captura de janela** e escolha a janela do Edge chamada **"Campeonato da Torcida"**.
 3. Arraste os cantos da captura para ela ocupar a tela toda.
 4. Não minimize a janela do Edge. Ela pode ficar atrás de outras janelas, mas minimizada a captura pode ficar preta.
 
