@@ -29,15 +29,15 @@ body.limpo #stage{max-width:none}
 .rod b{display:block;font:400 5.6cqw/1 Anton,sans-serif;color:#fff}
 
 /* pista */
-#track{position:absolute;top:11cqh;left:2.5cqw;right:2.5cqw;height:46cqh;border-radius:1.2cqh;overflow:hidden;
+#track{position:absolute;top:11cqh;left:2.5cqw;right:2.5cqw;height:40.5cqh;border-radius:1.2cqh;overflow:hidden;
  background:repeating-linear-gradient(90deg,#1f8a3d 0 8%,#1a7c36 8% 16%);border:.35cqh solid #ffffffb0}
 #track::after{content:"";position:absolute;top:0;bottom:0;right:7%;width:2.4%;
  background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/100% 1.6cqh}
 .lane{position:absolute;left:0;right:0;height:12.5%;border-bottom:.2cqh solid #ffffff38;display:flex;align-items:center}
 .lane .tag{position:absolute;right:11%;text-align:right;opacity:.85;font-weight:700;font-size:3.4cqw;color:#ffffffd0;text-shadow:0 1px 2px #0008;white-space:nowrap;pointer-events:none}
 .lane .tag i{font-style:normal;color:#f5c518;margin-left:1cqw}
-.run{position:absolute;left:0;width:10cqw;height:10cqw;transition:none;will-change:transform;z-index:2}
-.badge{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font:400 3.6cqw/1 Anton,sans-serif;color:var(--c2);
+.run{position:absolute;left:0;width:8.6cqw;height:8.6cqw;transition:none;will-change:transform;z-index:2}
+.badge{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font:400 3.1cqw/1 Anton,sans-serif;color:var(--c2);
  background:radial-gradient(circle,var(--c1) 0 62%,var(--c2) 62% 70%,var(--c1) 70%);border:.5cqw solid var(--c2);box-shadow:0 .4cqh .8cqh #0007}
 .badge.sm{width:7cqw;height:7cqw;font-size:2.6cqw;border-width:.35cqw;flex:none}
 .num{position:absolute;left:-1cqw;top:-1cqw;width:4.6cqw;height:4.6cqw;border-radius:50%;background:#f5c518;color:#111;font:400 3.2cqw/4.6cqw Anton,sans-serif;text-align:center;box-shadow:0 1px 3px #0008}
@@ -46,6 +46,24 @@ body.limpo #stage{max-width:none}
 @keyframes fl{to{transform:scaleX(1.25);opacity:.75}}
 .run.done .badge{outline:.6cqw solid #f5c518}
 .place{position:absolute;right:1.5cqw;font:400 4.4cqw/1 Anton,sans-serif;color:#f5c518;text-shadow:0 2px 3px #000a;z-index:3}
+
+/* craque */
+#craque{position:absolute;top:52.3cqh;left:2.5cqw;right:2.5cqw;height:5.2cqh;border-radius:1.2cqh;display:flex;align-items:center;gap:2.4cqw;padding:0 3cqw;
+ background:linear-gradient(90deg,#f5c518,#ffde59);color:#111;box-shadow:0 .4cqh 1cqh #0006}
+#craque .cr{font-size:6cqw;line-height:1}
+#craque .tx{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#craque small{font-weight:700;font-size:2.8cqw;letter-spacing:.03em}
+#craque b{font:400 4.6cqw/1 Anton,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#craque .call{background:#d63a2b;color:#fff;border-radius:.8cqh;padding:.6cqh 2cqw;font:400 3.8cqw/1 Anton,sans-serif;animation:pulse .8s infinite alternate}
+#craque.empty .call{display:none}
+#craque.empty b{font:700 3.6cqw/1.1 "Barlow Condensed",sans-serif;white-space:normal}
+#toast{position:absolute;top:22cqh;left:6cqw;right:6cqw;z-index:12;background:#071d10f5;border:.6cqw solid #f5c518;border-radius:2cqh;padding:2.2cqh 4cqw;text-align:center;display:none}
+#toast.on{display:block;animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+#toast small{display:block;font:400 5cqw/1 Anton,sans-serif;color:#f5c518}
+#toast b{display:block;font:400 9cqw/1.1 Anton,sans-serif;margin:1cqh 0;overflow-wrap:anywhere}
+#toast span{font-size:4.4cqw;font-weight:700}
+.foot .alt{display:none}.foot.sw .alt{display:inline}.foot.sw .main{display:none}
 
 /* feed */
 #feed{position:absolute;top:58cqh;left:2.5cqw;right:2.5cqw;height:8.6cqh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:.5cqh}
@@ -126,12 +144,14 @@ body.limpo #stage{max-width:none}
   </div>
   <div class="banner" id="banner">ÚLTIMA RODADA — VALE O TÍTULO!</div>
   <div id="track"></div>
+  <div id="craque" class="empty"><span class="cr">♛</span><div class="tx"><small>CRAQUE DA TORCIDA</small><b id="cqName">Torça, curta e mande presentes pra aparecer aqui!</b></div><span class="call">SIGAM!</span></div>
+  <div id="toast"><small>NOVO CRAQUE DA TORCIDA ♛</small><b id="toastName"></b><span id="toastTx"></span></div>
   <div id="feed"></div>
   <div id="table">
    <div class="thead"><span>#</span><span>Time</span><span>J</span><span>V</span><span>Pód</span><span>Pts</span></div>
    <div class="rows" id="rows"></div>
   </div>
-  <div class="foot"><span>Comente o <b>NÚMERO</b> do time</span><span>Curtida empurra</span><span>Presente = <b>TURBO</b></span></div>
+  <div class="foot" id="foot"><span class="main">Comente o <b>NÚMERO</b> do time</span><span class="main">Curtida empurra</span><span class="main">Presente = <b>TURBO</b></span><span class="alt">Vire o <b>CRAQUE DA TORCIDA</b> e apareça pra galera te seguir!</span></div>
 
   <div class="ov" id="ovPick">
    <h3 id="pickT">RODADA 1</h3>
@@ -152,6 +172,7 @@ body.limpo #stage{max-width:none}
    <h3 id="champName"></h3>
    <p id="champPts"></p>
    <div class="fans" id="champFans"></div>
+   <div class="fans" id="champHall"></div>
    <p id="champNext"></p>
   </div>
  </div>
@@ -228,10 +249,11 @@ addEventListener('hashchange', () => document.body.classList.toggle('limpo', loc
 
 /* ---------- estado salvo ---------- */
 const KEY = 'campeonato-live-v1';
-const fresh = () => ({season:1, round:1, tab:T.map(()=>({pts:0,v:0,pod:0,j:0})), fans:{}, lastRank:null});
+const fresh = () => ({season:1, round:1, tab:T.map(()=>({pts:0,v:0,pod:0,j:0})), fans:{}, lastRank:null, hall:[]});
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); }
 if (!S.tab || S.tab.length !== N) S = fresh();
+S.hall = S.hall || [];
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 
 /* ---------- corrida ---------- */
@@ -299,9 +321,10 @@ function fanCount(){
   for (const u in S.fans) c[S.fans[u].t]++;
   T.forEach((_,i) => $('cnt'+i).textContent = c[i] ? c[i]+' torcedores' : '');
 }
-function push(user, amt){
+function push(user, amt, score=amt){
   const f = S.fans[user]; if (!f) return;
-  f.p = (f.p||0) + amt;
+  f.p = (f.p||0) + score;
+  updCraque();
   if (phase === 'race') { queue[f.t] += amt; raceFans[user] = (raceFans[user]||0) + amt; }
   else pending[f.t] += amt*0.5;   // fora da corrida vira bônus de largada
 }
@@ -325,7 +348,7 @@ function liveEvent(e){
     if (!S.fans[u]) { const t = lastPlace(); S.fans[u] = {t, p:0}; fanCount(); }
     const d = (e.diamonds||1) * (e.count||1);
     const amt = Math.min(35, 2 + d*1.2);
-    push(u, amt);
+    push(u, amt, 2 + d*1.2);
     feed(`<b>${esc(u)}</b> mandou ${esc(e.gift||'presente')}${(e.count||1)>1?' ×'+e.count:''}: TURBO pro ${esc(T[S.fans[u].t].n)}!`, 'g');
   } else if (e.type === 'follow' || e.type === 'share'){
     push(u, e.type==='follow' ? 3 : 2);
@@ -370,6 +393,33 @@ function goResult(){
   $('resNext').textContent = S.round > CFG.rodadas ? 'Fim do campeonato… e o campeão é…' : `Próxima: rodada ${S.round} de ${CFG.rodadas}`;
   save(); ov('ovRes'); drawTable(true); header();
 }
+/* ---------- craque da torcida ---------- */
+let craque = null, toastUntil = 0, lastToast = 0;
+function bestFan(){
+  let b = null, bp = 0;
+  for (const u in S.fans){ const p = S.fans[u].p||0; if (p > bp){ b = u; bp = p; } }
+  return bp >= 3 ? b : null;
+}
+function updCraque(){
+  const b = bestFan(), el = $('craque');
+  if (!b){ craque = null; el.classList.add('empty'); $('cqName').textContent = 'Torça, curta e mande presentes pra aparecer aqui!'; return; }
+  el.classList.remove('empty');
+  $('cqName').textContent = '@' + b + ' · ' + T[S.fans[b].t].n;
+  if (b !== craque){
+    const now = performance.now();
+    if (craque !== null && now - lastToast > 7000){
+      $('toastName').textContent = '@' + b;
+      $('toastTx').textContent = `Tomou a coroa de @${craque}! Passa no perfil e segue!`;
+      $('toast').classList.add('on'); lastToast = now; toastUntil = now + 4500;
+    }
+    craque = b;
+  }
+}
+setInterval(() => {
+  if (toastUntil && performance.now() > toastUntil){ $('toast').classList.remove('on'); toastUntil = 0; }
+}, 300);
+setInterval(() => $('foot').classList.toggle('sw'), 7000);
+
 function goChamp(){
   phase = 'champ'; phaseT = CFG.tempoCampeao;
   const r = ranking(), c = r[0];
@@ -378,7 +428,11 @@ function goChamp(){
   $('champPts').textContent = `Campeão da temporada ${S.season} com ${S.tab[c].pts} pontos e ${S.tab[c].v} vitórias`;
   const src = {}; for (const u in S.fans) src[u] = S.fans[u].p||0;
   const tf = topFans(u => S.fans[u].t===c, 3, src);
-  $('champFans').innerHTML = tf.length ? 'Craques da torcida: ' + tf.map(([u])=>`<b>${esc(u)}</b>`).join(', ') : '';
+  $('champFans').innerHTML = tf.length ? 'Torcida campeã: ' + tf.map(([u])=>`<b>@${esc(u)}</b>`).join(', ') : '';
+  const cq = bestFan();
+  if (cq){ S.hall = [{s:S.season, u:cq}, ...(S.hall||[])].slice(0,4); save(); }
+  $('champHall').innerHTML = cq ? `♛ Craque da temporada: <b>@${esc(cq)}</b> — sigam!` +
+    (S.hall.length > 1 ? `<br><small>Hall da fama: ${S.hall.slice(1).map(h=>`T${h.s} @${esc(h.u)}`).join(' · ')}</small>` : '') : '';
   $('champNext').textContent = 'Nova temporada começa já já. Escolha seu time!';
   const o = $('ovChamp'); o.querySelectorAll('.conf').forEach(x=>x.remove());
   const cols = [T[c].c1, T[c].c2, '#f5c518', '#ffffff'];
@@ -389,7 +443,7 @@ function goChamp(){
 function newSeason(){
   S.season++; S.round = 1; S.tab = T.map(()=>({pts:0,v:0,pod:0,j:0})); S.lastRank = null;
   for (const u in S.fans) S.fans[u].p = 0;
-  save(); drawTable(); goPick();
+  save(); updCraque(); drawTable(); goPick();
 }
 function nextPhase(){
   if (phase === 'pick') goRace();
@@ -454,10 +508,10 @@ $('skip').onclick = nextPhase;
 let armed = false;
 $('reset').onclick = e => {
   if (!armed){ armed = true; e.target.textContent = 'Clique de novo p/ confirmar'; setTimeout(()=>{armed=false;e.target.textContent='Zerar campeonato';},3000); return; }
-  S = fresh(); save(); armed = false; e.target.textContent = 'Zerar campeonato'; fanCount(); drawTable(); goPick();
+  S = fresh(); save(); armed = false; updCraque(); e.target.textContent = 'Zerar campeonato'; fanCount(); drawTable(); goPick();
 };
 
-fanCount(); drawTable(); goPick(); requestAnimationFrame(tick);
+fanCount(); drawTable(); updCraque(); goPick(); requestAnimationFrame(tick);
 }
 </script>
 </body>
