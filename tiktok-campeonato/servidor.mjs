@@ -2,7 +2,7 @@
 // Uso: node servidor.mjs SEU_USUARIO      (ou: node servidor.mjs --teste)
 import http from 'node:http';
 import { spawn } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile, appendFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 
@@ -28,6 +28,29 @@ function status(texto, ok = false) {
 }
 
 http.createServer(async (req, res) => {
+  if (req.method === 'POST' && req.url === '/campeao') {
+    let corpo = '';
+    req.on('data', c => { corpo += c; if (corpo.length > 20e6) req.destroy(); });
+    req.on('end', async () => {
+      try {
+        const r = JSON.parse(corpo);
+        const pasta = join(PASTA, 'campeoes');
+        await mkdir(pasta, { recursive: true });
+        const quando = new Date().toISOString().slice(0, 16).replace(/[-:]/g, '').replace('T', '_');
+        const base = `T${Number(r.temporada) || 0}_${String(r.sigla || 'TIME').replace(/[^A-Z0-9]/gi, '')}_${quando}`;
+        await writeFile(join(pasta, base + '.txt'), String(r.texto || ''), 'utf8');
+        const png = String(r.imagem || '').match(/^data:image\/png;base64,(.+)$/);
+        if (png) await writeFile(join(pasta, base + '.png'), Buffer.from(png[1], 'base64'));
+        await appendFile(join(pasta, 'HISTORICO.md'), `## Temporada ${r.temporada}: ${r.time} (${r.data})\n\n${r.texto}\n\n---\n\n`, 'utf8');
+        console.log(`\n🏆 Campeão salvo: campeoes\\${base}.png e .txt (texto pronto pra postar)\n`);
+        res.writeHead(200); res.end('ok');
+      } catch (e) {
+        console.log('  aviso: não consegui salvar o campeão:', e.message);
+        res.writeHead(400); res.end();
+      }
+    });
+    return;
+  }
   if (req.url.startsWith('/eventos')) {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
     res.write(`data: ${JSON.stringify({ type: 'status', text: ultimoStatus, ok: conectado })}\n\n`);

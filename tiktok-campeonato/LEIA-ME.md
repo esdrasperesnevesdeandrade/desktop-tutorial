@@ -35,6 +35,24 @@ Dica: coloque uma música de fundo no LIVE Studio e apareça de vez em quando. L
 - Se aparecer o botão vermelho "Clique aqui para ativar o som" na janela do jogo, clique uma vez.
 - Volume da torcida e liga/desliga de cada som: no painel em http://localhost:8787.
 
+## Como funciona a temporada
+
+1. **10 rodadas** de pontos corridos: os 20 times correm e somam pontos na tabela.
+2. **Semifinal:** os **10 primeiros** da tabela correm. Só os **2 primeiros** a encher a barra passam.
+3. **Grande final mano a mano:** os 2 finalistas se enfrentam, e **presente vale em dobro**. Quem vencer é o **campeão**.
+4. Depois da festa do campeão, começa uma nova temporada sozinha.
+
+Dá para mudar quantos times vão para a semifinal e para a final no bloco **CONFIGURAÇÃO** do `index.html`.
+
+## Postagem do campeão (para o feed)
+
+A cada campeão, o jogo salva sozinho na pasta **`campeoes`**:
+- **`T1_FLA_....png`**: imagem vertical (1080×1920) pronta para postar, com escudo, campanha, craque e torcida campeã.
+- **`T1_FLA_....txt`**: o texto da postagem, com hashtags.
+- **`HISTORICO.md`**: a lista de todos os campeões.
+
+O texto também aparece no painel (http://localhost:8787), com o botão **"Copiar texto da postagem"**.
+
 ## Como o público joga
 
 - Comenta o **número (1 a 20)** ou o **nome/apelido** do time (mengão, galo, timão, verdão…) para entrar na torcida.
