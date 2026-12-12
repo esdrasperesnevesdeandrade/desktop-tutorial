@@ -222,6 +222,9 @@ body.limpo #stage{width:min(100vw,calc(100vh*9/16));max-width:none;border-radius
    <h3>Som</h3>
    <label class="chk"><input type="checkbox" id="optNarr" checked> Narrador fala o time a cada presente</label>
    <label class="chk"><input type="checkbox" id="optSons" checked> Tocar o som do time (pasta <code>sons</code>)</label>
+   <label class="chk"><input type="checkbox" id="optTorc" checked> Som de torcida ao fundo</label>
+   <label for="volTorc">Volume da torcida</label>
+   <input type="range" id="volTorc" min="0" max="100" value="45" style="width:100%;padding:0">
    <button id="testSom" style="width:100%;margin-top:6px">Testar som</button>
   </div>
   <p id="liveSt" class="note"><b>Live:</b> não conectada. Abrindo pelo programa <code>INICIAR.bat</code>, o jogo recebe os comentários e presentes de verdade.</p>
@@ -247,6 +250,8 @@ const CFG = {
   sonsDosTimes: true,                // toca sons/SIGLA.mp3 (ex.: sons/FLA.mp3) quando o time recebe presente
   duracaoSom: 8,                     // segundos máximos de cada som de time
   intervaloSomTime: 10,              // segundos mínimos entre dois sons do mesmo time
+  torcidaAoFundo: true,              // burburinho de estádio gerado pelo jogo (sem arquivo)
+  volumeTorcida: 45,                 // 0 a 100
   // n: nome · s: sigla · c1/c2: cores · k: apelidos aceitos no chat (sem acento)
   times: [
     {n:'Athletico-PR',  s:'CAP', c1:'#111111', c2:'#d0101e', k:['athletico','athletico pr','atletico pr','cap','furacao']},
@@ -387,7 +392,7 @@ function liveEvent(e){
     const d = (e.diamonds||1) * (e.count||1);
     push(u, Math.min(35, 2 + d*1.2), 2 + d*1.2);
     const gt = S.fans[u].t;
-    somTime(gt); buzina(d >= 100);
+    somTime(gt); if (d >= 100) buzina(true); torcidaUh(Math.min(1, 0.35 + d/300));
     falar((d >= 100 ? 'Presentão! ' : '') + `Turbo pro ${T[gt].n}!` + (CFG.falarNomeDoUsuario ? ` Valeu, ${nomeFalado(u)}!` : ''));
     feed(`<b>${esc(u)}</b> mandou ${esc(e.gift||'presente')}${(e.count||1)>1?' ×'+e.count:''}: TURBO pro ${esc(T[S.fans[u].t].n)}!`, 'g');
   } else if (e.type === 'follow' || e.type === 'share'){
@@ -433,12 +438,13 @@ function header(){
 const topFans = (filter, n, src) => Object.entries(src).filter(([u]) => filter(u)).sort((a,b)=>b[1]-a[1]).slice(0,n);
 
 function goPick(){
+  torcidaNivel(0.6);
   phase = 'pick'; phaseT = CFG.tempoEscolha; newRace();
   BR.forEach(b => b.classList.remove('done','turbo'));
   $('pickT').textContent = S.round === CFG.rodadas ? 'ÚLTIMA RODADA — VALE O TÍTULO!' : 'RODADA ' + S.round + ' — ESCOLHA SUA TORCIDA';
   ov('ovPick'); header(); sortBars(); draw();
 }
-function goRace(){ phase = 'race'; ov(null); header(); feed('<b>VALENDO!</b> Comente o número ou o nome do seu time'); }
+function goRace(){ phase = 'race'; ov(null); header(); apito(1); torcidaNivel(1); feed('<b>VALENDO!</b> Comente o número ou o nome do seu time'); }
 function goResult(){
   phase = 'res'; phaseT = CFG.tempoResultado;
   order.push(...T.map((_,i)=>i).filter(i=>!order.includes(i)).sort((a,b)=>pos[b]-pos[a]));
@@ -449,7 +455,7 @@ function goResult(){
     <div class="blk" style="height:${h[k]}cqh">${lb[k]}</div></div>`).join('');
   const tf = topFans(u => S.fans[u] && S.fans[u].t===w, 3, raceFans);
   $('resT').textContent = `${T[w].n.toUpperCase()} VENCEU A RODADA ${S.round}!`;
-  falar(`${T[w].n} venceu a rodada ${S.round}!`, true); somTime(w, true);
+  falar(`${T[w].n} venceu a rodada ${S.round}!`, true); somTime(w, true); apito(3); torcidaGrito(3, 1); torcidaNivel(0.6);
   $('resFans').innerHTML = tf.length ? 'Quem mais ajudou: ' + tf.map(([u])=>`<b>@${esc(u)}</b>`).join(', ') : 'Entre na torcida e ajude seu time na próxima!';
   S.round++;
   $('resNext').textContent = S.round > CFG.rodadas ? 'Fim do campeonato… e o campeão é…' : `Próxima: rodada ${S.round} de ${CFG.rodadas}`;
@@ -460,7 +466,7 @@ function goChamp(){
   const c = ranking()[0];
   $('champBadge').innerHTML = badge(c);
   $('champName').textContent = T[c].n.toUpperCase();
-  falar(`É campeão! ${T[c].n}, campeão da temporada ${S.season}!`, true); somTime(c, true, 20);
+  falar(`É campeão! ${T[c].n}, campeão da temporada ${S.season}!`, true); somTime(c, true, 20); torcidaGrito(7, 1.3); torcidaNivel(1);
   $('champPts').textContent = `Campeão da temporada ${S.season} com ${S.tab[c].pts} pontos e ${S.tab[c].v} vitórias`;
   const src = {}; for (const u in S.fans) src[u] = S.fans[u].p||0;
   const tf = topFans(u => S.fans[u].t===c, 3, src);
@@ -506,6 +512,7 @@ function tick(now){
       queue[i] -= take;
       pos[i] += base[i]*(0.75+Math.random()*0.5)*dt + take;
       if (pos[i] >= 100){ pos[i] = 100; order.push(i); BR[i].classList.add('done'); $('bt'+i).textContent = order.length+'º';
+        if (order.length === 1) torcidaGrito(2.5, 0.8);
         if (order.length === 1) feed(`<b>${esc(T[i].n)}</b> encheu a barra em 1º!`, 'g'); }
     }
     if (order.length >= 3 && endTimer === null) endTimer = 2.5;
@@ -539,7 +546,8 @@ function falar(txt, prio=false){
   if (falando >= (prio ? 6 : 2)) return;          // não acumula fila quando chove presente
   const m = new SpeechSynthesisUtterance(txt);
   m.lang = 'pt-BR'; if (voz) m.voice = voz; m.rate = 1.08;
-  falando++; m.onend = m.onerror = () => { falando = Math.max(0, falando-1); };
+  falando++; m.onstart = () => abaixarTorcida(true);
+  m.onend = m.onerror = () => { falando = Math.max(0, falando-1); if (!falando) abaixarTorcida(false); };
   speechSynthesis.speak(m);
 }
 function somTime(i, forcar=false, dur=CFG.duracaoSom){
@@ -563,15 +571,89 @@ function buzina(grande){
     [233, 294, 349].forEach(f => { const o = actx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = grande ? f*1.5 : f; o.connect(g); o.start(t0); o.stop(t0 + (grande ? 0.9 : 0.35)); });
   } catch {}
 }
+/* torcida ao fundo: ruído filtrado em faixas de voz, com ondas de volume e "uhhh" */
+let TC = null, nivel = 0.6, abaixado = false;
+OPT.torc = OPT.torc ?? CFG.torcidaAoFundo; OPT.vol = OPT.vol ?? CFG.volumeTorcida;
+$('optTorc').checked = OPT.torc; $('volTorc').value = OPT.vol;
+$('optTorc').onchange = e => { OPT.torc = e.target.checked; saveOpt(); if (OPT.torc) iniciarTorcida(); aplicarTorcida(); };
+$('volTorc').oninput = e => { OPT.vol = +e.target.value; saveOpt(); aplicarTorcida(); };
+const alvoTorcida = () => !TC || !OPT.torc ? 0 : (OPT.vol/100) * 0.5 * nivel * (abaixado ? 0.55 : 1);
+function aplicarTorcida(t=0.8){ if (TC) TC.mst.gain.setTargetAtTime(alvoTorcida(), actx.currentTime, t/3); }
+function torcidaNivel(v){ nivel = v; aplicarTorcida(1.5); }
+function abaixarTorcida(sim){ abaixado = sim; aplicarTorcida(0.3); }
+function iniciarTorcida(){
+  if (TC || !OPT.torc || !actx || actx.state !== 'running') return;
+  const sr = actx.sampleRate, len = sr*4, buf = actx.createBuffer(2, len, sr);
+  for (let ch=0; ch<2; ch++){                      // ruído rosa
+    const d = buf.getChannelData(ch); let b0=0,b1=0,b2=0;
+    for (let i=0;i<len;i++){ const w=Math.random()*2-1; b0=.99765*b0+w*.099046; b1=.963*b1+w*.2965164; b2=.57*b2+w*1.0526913; d[i]=(b0+b1+b2+w*.1848)*.11; }
+  }
+  const src = actx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const mst = actx.createGain(); mst.gain.value = 0; mst.connect(actx.destination);
+  const bandas = [380, 750, 1300, 2300].map((f,k) => {
+    const bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = 0.9;
+    const g = actx.createGain(); g.gain.value = [1, .9, .6, .3][k];
+    const lfo = actx.createOscillator(), dep = actx.createGain();   // "sílabas" do burburinho
+    lfo.frequency.value = 3 + Math.random()*4; dep.gain.value = g.gain.value*0.35; lfo.connect(dep).connect(g.gain); lfo.start();
+    src.connect(bp).connect(g).connect(mst); return g;
+  });
+  src.start();
+  TC = {mst, bandas};
+  aplicarTorcida(2);
+  (function onda(){                                 // a torcida sobe e desce sozinha
+    if (!TC) return;
+    const t = actx.currentTime;
+    TC.bandas.forEach((g,k) => g.gain.setTargetAtTime([1,.9,.6,.3][k]*(0.7+Math.random()*0.6), t, 0.6));
+    setTimeout(onda, 1200 + Math.random()*1800);
+  })();
+}
+function torcidaGrito(dur, forca){                  // explosão de comemoração
+  if (!TC || !OPT.torc) return;
+  const t = actx.currentTime, g = actx.createGain(), hp = actx.createBiquadFilter();
+  hp.type = 'bandpass'; hp.frequency.value = 1100; hp.Q.value = 0.5;
+  const n = actx.createBufferSource(); n.buffer = TC.mst.context.createBuffer(1, actx.sampleRate*dur, actx.sampleRate);
+  const d = n.buffer.getChannelData(0); for (let i=0;i<d.length;i++) d[i] = Math.random()*2-1;
+  const v = (OPT.vol/100) * 0.35 * forca;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(v,0.0002), t+0.25);
+  g.gain.setTargetAtTime(0.0001, t + dur*0.55, dur*0.18);
+  n.connect(hp).connect(g).connect(actx.destination); n.start(t); n.stop(t+dur+0.5);
+  torcidaUh(Math.min(1, forca));
+}
+function torcidaUh(forca){                          // "uhhhh" da arquibancada
+  if (!TC || !OPT.torc) return;
+  const t = actx.currentTime, g = actx.createGain(), lp = actx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.frequency.value = 650; lp.Q.value = 3;
+  const v = (OPT.vol/100) * 0.06 * forca, dur = 1.2 + forca;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(v,0.0002), t+0.35);
+  g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+  lp.connect(g).connect(actx.destination);
+  for (let k=0;k<14;k++){ const o = actx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(120 + Math.random()*140, t); o.frequency.linearRampToValueAtTime(o.frequency.value*(0.92+Math.random()*0.06), t+dur);
+    o.connect(lp); o.start(t); o.stop(t+dur+0.1); }
+}
+function apito(vezes){                               // apito do juiz
+  if (!actx || actx.state !== 'running' || !(OPT.torc || OPT.narr)) return;
+  for (let k=0;k<vezes;k++){
+    const t = actx.currentTime + k*0.45, long = vezes === 1 || k === vezes-1 ? 0.7 : 0.25;
+    const o = actx.createOscillator(), v = actx.createOscillator(), vd = actx.createGain(), g = actx.createGain();
+    o.type = 'square'; o.frequency.value = 2650; v.frequency.value = 28; vd.gain.value = 90;
+    v.connect(vd).connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t+0.02); g.gain.setValueAtTime(0.05, t+long-0.05); g.gain.exponentialRampToValueAtTime(0.0001, t+long);
+    o.connect(g).connect(actx.destination); o.start(t); v.start(t); o.stop(t+long+0.05); v.stop(t+long+0.05);
+  }
+}
+
 function liberarSom(){
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {}
   $('somBtn').classList.remove('on');
+  iniciarTorcida();
 }
 $('somBtn').onclick = () => { liberarSom(); falar('Som ativado!', true); };
 $('testSom').onclick = () => { liberarSom(); buzina(true); falar(`Turbo pro ${T[6].n}! Valeu, torcedor!`, true); somTime(6, true); };
 setTimeout(() => {   // o navegador pode bloquear som até alguém clicar uma vez na página
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
-  if ((OPT.narr || OPT.sons) && (!actx || actx.state !== 'running')) $('somBtn').classList.add('on');
+  if ((OPT.narr || OPT.sons || OPT.torc) && (!actx || actx.state !== 'running')) $('somBtn').classList.add('on');
+  else iniciarTorcida();
 }, 1200);
 document.addEventListener('pointerdown', liberarSom, {once:true});
 

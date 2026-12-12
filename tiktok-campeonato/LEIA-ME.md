@@ -26,6 +26,15 @@
 
 Dica: coloque uma música de fundo no LIVE Studio e apareça de vez em quando. Lives 100% paradas podem perder alcance.
 
+## Som
+
+- **Narrador:** fala o time e agradece a cada presente, anuncia o vencedor da rodada e o campeão.
+- **Torcida ao fundo:** burburinho de estádio gerado pelo próprio jogo (sem arquivo e sem direitos autorais). Cresce a cada presente, explode quando um time vence, e tem apito na largada e no fim da rodada.
+- **Som de cada time (opcional):** veja `sons\LEIA-ME.txt`.
+- No LIVE Studio, deixe ligado o **áudio do computador** para o som ir para a live.
+- Se aparecer o botão vermelho "Clique aqui para ativar o som" na janela do jogo, clique uma vez.
+- Volume da torcida e liga/desliga de cada som: no painel em http://localhost:8787.
+
 ## Como o público joga
 
 - Comenta o **número (1 a 20)** ou o **nome/apelido** do time (mengão, galo, timão, verdão…) para entrar na torcida.
