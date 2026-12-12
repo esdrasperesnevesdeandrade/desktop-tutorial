@@ -35,6 +35,15 @@ http.createServer(async (req, res) => {
     req.on('close', () => clientes.delete(res));
     return;
   }
+  const som = decodeURIComponent(req.url.split('?')[0]).match(/^\/sons\/([A-Za-z0-9_-]+\.(mp3|wav|ogg))$/);
+  if (som) {
+    try {
+      const dados = await readFile(join(PASTA, 'sons', som[1]));
+      res.writeHead(200, { 'Content-Type': { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg' }[som[2]] });
+      res.end(dados);
+    } catch { res.writeHead(404); res.end(); }
+    return;
+  }
   try {
     const html = await readFile(join(PASTA, 'index.html'));
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -47,7 +56,7 @@ http.createServer(async (req, res) => {
   console.log('Deixe esta janela aberta durante a live. Para parar: feche a janela ou aperte Ctrl+C.\n');
   if (process.platform === 'win32' && !process.argv.includes('--sem-janela')) {
     // abre o jogo numa janela própria do Edge, no tamanho vertical, para capturar no LIVE Studio
-    spawn('cmd', ['/c', 'start', '""', 'msedge', `--app=http://localhost:${PORTA}/#limpo`, '--window-size=540,990'], { detached: true, stdio: 'ignore' }).unref();
+    spawn('cmd', ['/c', 'start', '""', 'msedge', `--app=http://localhost:${PORTA}/#limpo`, '--window-size=540,990', '--autoplay-policy=no-user-gesture-required'], { detached: true, stdio: 'ignore' }).unref();
   }
 });
 

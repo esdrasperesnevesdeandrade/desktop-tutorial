@@ -1,0 +1,34 @@
+SONS DOS TIMES
+
+Coloque aqui um arquivo .mp3 para cada time, com o nome igual à SIGLA:
+
+  CAP.mp3   ->  Athletico-PR
+  CAM.mp3   ->  Atlético-MG
+  BAH.mp3   ->  Bahia
+  COR.mp3   ->  Corinthians
+  CFC.mp3   ->  Coritiba
+  CRU.mp3   ->  Cruzeiro
+  FLA.mp3   ->  Flamengo
+  FLU.mp3   ->  Fluminense
+  FOR.mp3   ->  Fortaleza
+  GRE.mp3   ->  Grêmio
+  JUV.mp3   ->  Juventude
+  MIR.mp3   ->  Mirassol
+  NOV.mp3   ->  Novorizontino
+  PAL.mp3   ->  Palmeiras
+  RBB.mp3   ->  RB Bragantino
+  SAN.mp3   ->  Santos
+  SAO.mp3   ->  São Paulo
+  VAS.mp3   ->  Vasco da Gama
+  VIL.mp3   ->  Vila Nova
+  VIT.mp3   ->  Vitória
+
+Exemplo: sons/FLA.mp3 toca quando a torcida do Flamengo manda presente.
+Time sem arquivo: não tem problema, fica só o narrador falando o nome.
+Cada som toca no máximo 8 segundos (dá para mudar em duracaoSom no index.html).
+
+ATENÇÃO COM DIREITOS AUTORAIS:
+Hinos oficiais e músicas gravadas têm direitos autorais. Na live do TikTok isso pode
+fazer o áudio ser silenciado, a live ser encerrada ou a conta levar aviso.
+Prefira sons próprios: um grito de torcida gravado por você ou por amigos
+(ex.: "Mengoooo!", "Vai, Galo!"), uma vinheta sua ou efeitos sem direitos autorais.

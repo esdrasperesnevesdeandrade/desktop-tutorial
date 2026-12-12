@@ -134,6 +134,10 @@ body.limpo #stage{width:min(100vw,calc(100vh*9/16));max-width:none;border-radius
 .r{display:flex;gap:8px;flex-wrap:wrap}.r>*{flex:1 1 auto}
 .gifts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #ctl code{background:var(--bg);padding:1px 6px;border-radius:6px}
+.chk{display:flex!important;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0!important;accent-color:#0d4a22}
+#somBtn{position:absolute;top:10cqh;right:2cqw;z-index:20;font:700 3.4cqw/1 "Barlow Condensed",sans-serif;background:#d63a2b;color:#fff;border:0;border-radius:1cqh;padding:1.2cqh 3cqw;cursor:pointer;display:none}
+#somBtn.on{display:block}
 .note{font-size:14px!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
@@ -145,6 +149,7 @@ body.limpo #stage{width:min(100vw,calc(100vh*9/16));max-width:none;border-radius
    <h1>CAMPEONATO <span>DA LIVE</span></h1>
    <div class="rod"><span id="season">Temporada 1</span><b id="round">Rodada 1/10</b></div>
   </div>
+  <button id="somBtn" type="button">Clique aqui para ativar o som</button>
   <div id="rank">
    <div class="rh"><span>RANKING DAS TORCIDAS</span><span>quem encher a barra primeiro vence</span></div>
    <div id="bars"></div>
@@ -213,6 +218,12 @@ body.limpo #stage{width:min(100vw,calc(100vh*9/16));max-width:none;border-radius
     <button id="fol">Seguir</button>
    </div>
   </div>
+  <div>
+   <h3>Som</h3>
+   <label class="chk"><input type="checkbox" id="optNarr" checked> Narrador fala o time a cada presente</label>
+   <label class="chk"><input type="checkbox" id="optSons" checked> Tocar o som do time (pasta <code>sons</code>)</label>
+   <button id="testSom" style="width:100%;margin-top:6px">Testar som</button>
+  </div>
   <p id="liveSt" class="note"><b>Live:</b> não conectada. Abrindo pelo programa <code>INICIAR.bat</code>, o jogo recebe os comentários e presentes de verdade.</p>
   <div class="r">
    <button id="skip">Pular fase</button>
@@ -231,6 +242,11 @@ const CFG = {
   tempoEscolha: 12,                  // segundos antes da largada
   tempoResultado: 12,                // segundos mostrando o resultado
   tempoCampeao: 20,                  // segundos de festa do campeão
+  narrador: true,                    // voz falando o time a cada presente
+  falarNomeDoUsuario: true,          // o narrador agradece quem mandou o presente
+  sonsDosTimes: true,                // toca sons/SIGLA.mp3 (ex.: sons/FLA.mp3) quando o time recebe presente
+  duracaoSom: 8,                     // segundos máximos de cada som de time
+  intervaloSomTime: 10,              // segundos mínimos entre dois sons do mesmo time
   // n: nome · s: sigla · c1/c2: cores · k: apelidos aceitos no chat (sem acento)
   times: [
     {n:'Athletico-PR',  s:'CAP', c1:'#111111', c2:'#d0101e', k:['athletico','athletico pr','atletico pr','cap','furacao']},
@@ -370,6 +386,9 @@ function liveEvent(e){
     if (!S.fans[u]) { const t = lastPlace(); S.fans[u] = {t, p:0}; fanCount(); }
     const d = (e.diamonds||1) * (e.count||1);
     push(u, Math.min(35, 2 + d*1.2), 2 + d*1.2);
+    const gt = S.fans[u].t;
+    somTime(gt); buzina(d >= 100);
+    falar((d >= 100 ? 'Presentão! ' : '') + `Turbo pro ${T[gt].n}!` + (CFG.falarNomeDoUsuario ? ` Valeu, ${nomeFalado(u)}!` : ''));
     feed(`<b>${esc(u)}</b> mandou ${esc(e.gift||'presente')}${(e.count||1)>1?' ×'+e.count:''}: TURBO pro ${esc(T[S.fans[u].t].n)}!`, 'g');
   } else if (e.type === 'follow' || e.type === 'share'){
     push(u, e.type==='follow' ? 3 : 2);
@@ -396,6 +415,7 @@ function updCraque(){
       $('toastName').textContent = '@' + b;
       $('toastTx').textContent = `Tomou a coroa de @${craque}! Passa no perfil e segue!`;
       $('toast').classList.add('on'); lastToast = now; toastUntil = now + 4500;
+      falar(`Novo craque da torcida: ${nomeFalado(b)}!`);
     }
     craque = b;
   }
@@ -429,6 +449,7 @@ function goResult(){
     <div class="blk" style="height:${h[k]}cqh">${lb[k]}</div></div>`).join('');
   const tf = topFans(u => S.fans[u] && S.fans[u].t===w, 3, raceFans);
   $('resT').textContent = `${T[w].n.toUpperCase()} VENCEU A RODADA ${S.round}!`;
+  falar(`${T[w].n} venceu a rodada ${S.round}!`, true); somTime(w, true);
   $('resFans').innerHTML = tf.length ? 'Quem mais ajudou: ' + tf.map(([u])=>`<b>@${esc(u)}</b>`).join(', ') : 'Entre na torcida e ajude seu time na próxima!';
   S.round++;
   $('resNext').textContent = S.round > CFG.rodadas ? 'Fim do campeonato… e o campeão é…' : `Próxima: rodada ${S.round} de ${CFG.rodadas}`;
@@ -439,6 +460,7 @@ function goChamp(){
   const c = ranking()[0];
   $('champBadge').innerHTML = badge(c);
   $('champName').textContent = T[c].n.toUpperCase();
+  falar(`É campeão! ${T[c].n}, campeão da temporada ${S.season}!`, true); somTime(c, true, 20);
   $('champPts').textContent = `Campeão da temporada ${S.season} com ${S.tab[c].pts} pontos e ${S.tab[c].v} vitórias`;
   const src = {}; for (const u in S.fans) src[u] = S.fans[u].p||0;
   const tf = topFans(u => S.fans[u].t===c, 3, src);
@@ -493,6 +515,65 @@ function tick(now){
   draw();
   requestAnimationFrame(tick);
 }
+
+/* ---------- som: narrador, sons dos times e buzina ---------- */
+let actx = null, voz = null, falando = 0, somAtual = null;
+const ultimoSom = new Array(N).fill(-1e9);
+const OPT_KEY = 'campeonato-live-som';
+let OPT = {narr: CFG.narrador, sons: CFG.sonsDosTimes};
+try { Object.assign(OPT, JSON.parse(localStorage.getItem(OPT_KEY)) || {}); } catch {}
+$('optNarr').checked = OPT.narr; $('optSons').checked = OPT.sons;
+const saveOpt = () => { try { localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); } catch {} };
+$('optNarr').onchange = e => { OPT.narr = e.target.checked; saveOpt(); if (!OPT.narr && 'speechSynthesis' in window) speechSynthesis.cancel(); };
+$('optSons').onchange = e => { OPT.sons = e.target.checked; saveOpt(); };
+
+function escolherVoz(){
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices().filter(v => /pt[-_]BR/i.test(v.lang));
+  voz = vs.find(v => /natural|online/i.test(v.name)) || vs[0] || null;
+}
+if ('speechSynthesis' in window){ escolherVoz(); speechSynthesis.onvoiceschanged = escolherVoz; }
+const nomeFalado = u => (String(u).replace(/[._\-]+/g,' ').replace(/\d+/g,'').trim().slice(0,20)) || 'torcedor';
+function falar(txt, prio=false){
+  if (!OPT.narr || !('speechSynthesis' in window)) return;
+  if (falando >= (prio ? 6 : 2)) return;          // não acumula fila quando chove presente
+  const m = new SpeechSynthesisUtterance(txt);
+  m.lang = 'pt-BR'; if (voz) m.voice = voz; m.rate = 1.08;
+  falando++; m.onend = m.onerror = () => { falando = Math.max(0, falando-1); };
+  speechSynthesis.speak(m);
+}
+function somTime(i, forcar=false, dur=CFG.duracaoSom){
+  if (!OPT.sons) return;
+  const agora = performance.now();
+  if (!forcar && agora - ultimoSom[i] < CFG.intervaloSomTime*1000) return;
+  ultimoSom[i] = agora;
+  if (somAtual) somAtual.pause();
+  const a = new Audio(`sons/${T[i].s}.mp3`);
+  a.volume = 0.8; somAtual = a;
+  a.play().catch(() => {});                        // sem arquivo para o time: fica só o narrador
+  setTimeout(() => { if (somAtual === a){ a.pause(); somAtual = null; } }, dur*1000);
+}
+function buzina(grande){
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state !== 'running') return;
+    const t0 = actx.currentTime, g = actx.createGain();
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.18, t0+0.03);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + (grande ? 0.9 : 0.35)); g.connect(actx.destination);
+    [233, 294, 349].forEach(f => { const o = actx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = grande ? f*1.5 : f; o.connect(g); o.start(t0); o.stop(t0 + (grande ? 0.9 : 0.35)); });
+  } catch {}
+}
+function liberarSom(){
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch {}
+  $('somBtn').classList.remove('on');
+}
+$('somBtn').onclick = () => { liberarSom(); falar('Som ativado!', true); };
+$('testSom').onclick = () => { liberarSom(); buzina(true); falar(`Turbo pro ${T[6].n}! Valeu, torcedor!`, true); somTime(6, true); };
+setTimeout(() => {   // o navegador pode bloquear som até alguém clicar uma vez na página
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
+  if ((OPT.narr || OPT.sons) && (!actx || actx.state !== 'running')) $('somBtn').classList.add('on');
+}, 1200);
+document.addEventListener('pointerdown', liberarSom, {once:true});
 
 /* ---------- simulador ---------- */
 const NAMES = ['ana_clara','joaozinho10','mari.souza','pedrinho_fc','lu_gamer','rafa.br','bia_oficial','gui_mito','carlos.rj','duda_sp','leo_torcedor','nanda22','vini.games','tati.bh','zeca_pe','juju.rs','theo_ce','malu_ba','caio.pr','lari_go','davi.am','isa_sc','beto_df','kaka.pa','nina.mg','otavio_rs','sofia.ce','pietro_sp','helo.rj','enzo.ba'];
