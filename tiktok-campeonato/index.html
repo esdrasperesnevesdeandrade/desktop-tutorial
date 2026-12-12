@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campeonato da Live</title>
+<meta name="claude:search" content="Jogo interativo para live do TikTok em formato de campeonato de futebol: oito times apostam corrida a cada rodada e sobem na tabela de pontos até o campeão da temporada. Espectadores entram num time comentando o número, curtidas empurram e presentes dão turbo. Tela vertical 9:16 com gramado, placar e tabela de classificação, e painel de simulação para testar sem live.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9efe6,#0c140e);--ink:light-dark(#10200f,#e8f2e4);--panel:light-dark(#ffffff,#16211a);--line:light-dark(#cfdac9,#2a3a2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Barlow Condensed",system-ui,sans-serif;overflow-x:clip}
+#app{display:flex;gap:20px;justify-content:center;align-items:flex-start;padding:16px;flex-wrap:wrap}
+body.limpo #app{padding:0;gap:0}
+body.limpo #ctl{display:none}
+body.limpo #stage{width:min(100vw,calc(100vh*9/16));border-radius:0}
+
+/* ---------- palco 9:16 ---------- */
+#stage{position:relative;width:min(100%,calc((100vh - 32px)*9/16),520px);aspect-ratio:9/16;container-type:size;overflow:hidden;border-radius:14px;color:#fff;
+ background:#0d4a22;font-family:"Barlow Condensed",sans-serif;box-shadow:0 10px 40px #0005}
+body.limpo #stage{max-width:none}
+#stage *{line-height:1.1}
+.top{position:absolute;inset:0 0 auto 0;height:10cqh;background:#071d10;display:flex;align-items:center;justify-content:space-between;padding:0 4cqw;border-bottom:.5cqh solid #f5c518}
+.top h1{margin:0;font:400 6.6cqw/1 Anton,sans-serif;letter-spacing:.02em;white-space:nowrap}
+.top h1 span{color:#f5c518}
+.rod{text-align:right;font-weight:700;font-size:3.6cqw;color:#cfe8d2;white-space:nowrap}
+.rod b{display:block;font:400 5.6cqw/1 Anton,sans-serif;color:#fff}
+
+/* pista */
+#track{position:absolute;top:11cqh;left:2.5cqw;right:2.5cqw;height:46cqh;border-radius:1.2cqh;overflow:hidden;
+ background:repeating-linear-gradient(90deg,#1f8a3d 0 8%,#1a7c36 8% 16%);border:.35cqh solid #ffffffb0}
+#track::after{content:"";position:absolute;top:0;bottom:0;right:7%;width:2.4%;
+ background:conic-gradient(#fff 25%,#111 0 50%,#fff 0 75%,#111 0) 0 0/100% 1.6cqh}
+.lane{position:absolute;left:0;right:0;height:12.5%;border-bottom:.2cqh solid #ffffff38;display:flex;align-items:center}
+.lane .tag{position:absolute;right:11%;text-align:right;opacity:.85;font-weight:700;font-size:3.4cqw;color:#ffffffd0;text-shadow:0 1px 2px #0008;white-space:nowrap;pointer-events:none}
+.lane .tag i{font-style:normal;color:#f5c518;margin-left:1cqw}
+.run{position:absolute;left:0;width:10cqw;height:10cqw;transition:none;will-change:transform;z-index:2}
+.badge{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font:400 3.6cqw/1 Anton,sans-serif;color:var(--c2);
+ background:radial-gradient(circle,var(--c1) 0 62%,var(--c2) 62% 70%,var(--c1) 70%);border:.5cqw solid var(--c2);box-shadow:0 .4cqh .8cqh #0007}
+.badge.sm{width:7cqw;height:7cqw;font-size:2.6cqw;border-width:.35cqw;flex:none}
+.num{position:absolute;left:-1cqw;top:-1cqw;width:4.6cqw;height:4.6cqw;border-radius:50%;background:#f5c518;color:#111;font:400 3.2cqw/4.6cqw Anton,sans-serif;text-align:center;box-shadow:0 1px 3px #0008}
+.run.turbo::before{content:"";position:absolute;right:80%;top:20%;width:9cqw;height:60%;border-radius:50%;
+ background:radial-gradient(ellipse at right,#fff 0 15%,#ffd54a 30%,#ff7a1a 55%,transparent 72%);animation:fl .18s infinite alternate}
+@keyframes fl{to{transform:scaleX(1.25);opacity:.75}}
+.run.done .badge{outline:.6cqw solid #f5c518}
+.place{position:absolute;right:1.5cqw;font:400 4.4cqw/1 Anton,sans-serif;color:#f5c518;text-shadow:0 2px 3px #000a;z-index:3}
+
+/* feed */
+#feed{position:absolute;top:58cqh;left:2.5cqw;right:2.5cqw;height:8.6cqh;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:.5cqh}
+#feed div{background:#00000059;border-radius:1cqh;padding:.45cqh 2.4cqw;font-size:3.4cqw;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;animation:in .35s ease-out}
+#feed b{color:#f5c518}
+#feed .g{background:#ff7a1acc}
+@keyframes in{from{transform:translateY(80%);opacity:0}}
+
+/* tabela */
+#table{position:absolute;top:67.5cqh;left:2.5cqw;right:2.5cqw;height:26cqh;background:#071d10e8;border-radius:1.2cqh;padding:0 2cqw}
+.thead,.row{display:grid;grid-template-columns:7cqw 1fr 7cqw 7cqw 8cqw 9cqw;align-items:center;gap:1cqw}
+.thead{height:3cqh;font-size:3cqw;color:#9fc9a6;font-weight:700;border-bottom:.2cqh solid #ffffff22}
+.thead span:nth-child(n+3),.row span:nth-child(n+3){text-align:center}
+.rows{position:relative;height:calc(100% - 3cqh)}
+.row{position:absolute;left:0;right:0;height:12.5%;font-size:3.7cqw;font-weight:600;transition:top .9s cubic-bezier(.2,.8,.2,1);border-bottom:.15cqh solid #ffffff14}
+.row .pos{font:400 3.8cqw/1 Anton,sans-serif;text-align:center;border-radius:.6cqh;padding:.3cqh 0}
+.row .nm{display:flex;align-items:center;gap:1.6cqw;white-space:nowrap;overflow:hidden}
+.row .nm s{text-decoration:none;overflow:hidden;text-overflow:ellipsis}
+.row .pts{font:400 4.2cqw/1 Anton,sans-serif;color:#f5c518}
+.row.z1 .pos{background:#f5c518;color:#111}
+.row.z2 .pos{background:#2b7bd6}
+.row.zr .pos{background:#d63a2b}
+.row.up{animation:up 1.6s}
+@keyframes up{0%,60%{background:#f5c51840}}
+.mv{font-size:2.8cqw}.mv.u{color:#6fe38a}.mv.d{color:#ff7d6e}
+
+.foot{position:absolute;bottom:0;left:0;right:0;height:5.4cqh;background:#f5c518;color:#111;display:flex;align-items:center;justify-content:center;gap:3cqw;font-weight:700;font-size:3.5cqw;white-space:nowrap;padding:0 2cqw}
+.foot b{font:400 3.8cqw/1 Anton,sans-serif}
+
+/* overlays */
+.ov{position:absolute;inset:10.5cqh 0 5.4cqh 0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#071d10f0;z-index:10;padding:4cqw;gap:2cqh;overflow:hidden}
+.ov.on{display:flex;animation:fade .4s}
+@keyframes fade{from{opacity:0}}
+.ov h2{margin:0;font:400 10cqw/1 Anton,sans-serif;color:#f5c518}
+.ov h3{margin:0;font:400 6cqw/1.05 Anton,sans-serif}
+.ov p{margin:0;font-size:4.6cqw;font-weight:600;color:#d7ecd9}
+.cd{font:400 22cqw/1 Anton,sans-serif;color:#fff}
+.pick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.4cqh 3cqw;width:100%}
+.pick div{display:flex;align-items:center;gap:2cqw;background:#ffffff14;border-radius:1cqh;padding:.8cqh 2cqw;font-size:4cqw;font-weight:700;text-align:left}
+.pick em{font:400 5cqw/1 Anton,sans-serif;color:#f5c518;font-style:normal;width:5cqw}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:3cqw;width:100%}
+.podium>div{display:flex;flex-direction:column;align-items:center;gap:1cqh;width:26cqw}
+.podium .blk{width:100%;background:#f5c518;color:#111;font:400 7cqw/1 Anton,sans-serif;display:grid;place-items:center;border-radius:1cqh 1cqh 0 0}
+.podium .badge{width:15cqw;height:15cqw;font-size:5cqw}
+.podium small{font-size:3.6cqw;font-weight:700}
+.fans{font-size:4cqw;font-weight:600;color:#fff}
+.fans b{color:#f5c518}
+.big .badge{width:34cqw;height:34cqw;font-size:11cqw;animation:pulse 1.2s infinite alternate}
+@keyframes pulse{to{transform:scale(1.07)}}
+.conf{position:absolute;top:-3cqh;width:2cqw;height:3cqh;animation:fall linear infinite}
+@keyframes fall{to{transform:translateY(100cqh) rotate(720deg)}}
+.banner{position:absolute;top:11cqh;left:0;right:0;z-index:9;text-align:center;font:400 5cqw/1 Anton,sans-serif;background:#d63a2b;padding:.8cqh 0;display:none}
+.banner.on{display:block;animation:fade .4s}
+
+/* ---------- painel de controle ---------- */
+#ctl{width:min(100%,380px);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px;font-size:17px}
+#ctl h2{margin:0;font-size:24px;font-weight:700}
+#ctl h3{margin:0 0 6px;font-size:18px;font-weight:700}
+#ctl p{margin:0;font-size:16px;opacity:.85}
+#ctl label{display:block;font-weight:600}
+#ctl select,#ctl input,#ctl button{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+#ctl button{cursor:pointer;font-weight:700}
+#ctl button.pri{background:#0d4a22;color:#fff;border-color:#0d4a22}
+#ctl button:focus-visible,#ctl input:focus-visible,#ctl select:focus-visible{outline:3px solid #f5c518;outline-offset:2px}
+.r{display:flex;gap:8px;flex-wrap:wrap}.r>*{flex:1 1 auto}
+.gifts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#ctl code{background:var(--bg);padding:1px 6px;border-radius:6px}
+.note{font-size:14px!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+ <div id="stage">
+  <div class="top">
+   <h1>CAMPEONATO <span>DA LIVE</span></h1>
+   <div class="rod"><span id="season">Temporada 1</span><b id="round">Rodada 1/10</b></div>
+  </div>
+  <div class="banner" id="banner">ÚLTIMA RODADA — VALE O TÍTULO!</div>
+  <div id="track"></div>
+  <div id="feed"></div>
+  <div id="table">
+   <div class="thead"><span>#</span><span>Time</span><span>J</span><span>V</span><span>Pód</span><span>Pts</span></div>
+   <div class="rows" id="rows"></div>
+  </div>
+  <div class="foot"><span>Comente o <b>NÚMERO</b> do time</span><span>Curtida empurra</span><span>Presente = <b>TURBO</b></span></div>
+
+  <div class="ov" id="ovPick">
+   <h3 id="pickT">RODADA 1</h3>
+   <p>Comente o número do seu time pra entrar na torcida!</p>
+   <div class="pick" id="pickList"></div>
+   <p>A corrida começa em</p>
+   <div class="cd" id="cd">10</div>
+  </div>
+  <div class="ov" id="ovRes">
+   <h3 id="resT">FIM DA RODADA</h3>
+   <div class="podium" id="podium"></div>
+   <div class="fans" id="resFans"></div>
+   <p id="resNext"></p>
+  </div>
+  <div class="ov big" id="ovChamp">
+   <h2>É CAMPEÃO!</h2>
+   <div id="champBadge"></div>
+   <h3 id="champName"></h3>
+   <p id="champPts"></p>
+   <div class="fans" id="champFans"></div>
+   <p id="champNext"></p>
+  </div>
+ </div>
+
+ <aside id="ctl">
+  <div>
+   <h2>Painel de teste</h2>
+   <p>Esta parte não aparece na live. Simula espectadores para você ver o jogo rodando sozinho.</p>
+  </div>
+  <div>
+   <label for="lvl">Movimento da live simulada</label>
+   <select id="lvl">
+    <option value="0">Desligado (sem espectadores falsos)</option>
+    <option value="1">Calmo (poucos espectadores)</option>
+    <option value="2" selected>Médio</option>
+    <option value="3">Agitado (muitos presentes)</option>
+   </select>
+  </div>
+  <div>
+   <h3>Você como espectador</h3>
+   <div class="r">
+    <input id="me" value="voce_teste" aria-label="Seu nome de usuário">
+   </div>
+   <div class="r" style="margin-top:8px">
+    <input id="msg" placeholder="Comentário, ex.: 3" aria-label="Comentário">
+    <button id="send" class="pri">Comentar</button>
+   </div>
+   <div class="gifts" style="margin-top:8px">
+    <button data-g="Rosa" data-d="1">Rosa (1)</button>
+    <button data-g="Donut" data-d="30">Donut (30)</button>
+    <button data-g="Perfume" data-d="20">Perfume (20)</button>
+    <button data-g="Leão" data-d="29999">Leão (29999)</button>
+    <button id="like">Curtir ×15</button>
+    <button id="fol">Seguir</button>
+   </div>
+  </div>
+  <div class="r">
+   <button id="skip">Pular fase</button>
+   <button id="reset">Zerar campeonato</button>
+  </div>
+  <p class="note">Para a transmissão, abra esta página com <code>#limpo</code> no fim do endereço: o painel some e fica só a tela 9:16. Os pontos ficam salvos neste navegador, então recarregar a página não perde o campeonato.</p>
+ </aside>
+</div>
+
+<script>
+{
+/* ============ CONFIGURAÇÃO (pode editar) ============ */
+const CFG = {
+  rodadas: 10,                 // rodadas por temporada
+  pontos: [3,2,1,0,0,0,0,0],   // pontos por posição na corrida
+  tempoEscolha: 12,            // segundos antes da largada
+  tempoResultado: 9,           // segundos mostrando o pódio
+  tempoCampeao: 20,            // segundos de festa do campeão
+  times: [
+    {n:'Tubarões FC',      s:'TUB', c1:'#1565c0', c2:'#ffffff', k:['tubarao','tubaroes']},
+    {n:'Leões do Norte',   s:'LEO', c1:'#f9b200', c2:'#111111', k:['leao','leoes']},
+    {n:'Furacão Vermelho', s:'FUR', c1:'#c62828', c2:'#111111', k:['furacao']},
+    {n:'Águias da Serra',  s:'AGU', c1:'#1b1b1b', c2:'#ffffff', k:['aguia','aguias']},
+    {n:'Tigres do Sul',    s:'TIG', c1:'#ef6c00', c2:'#111111', k:['tigre','tigres']},
+    {n:'Estrela Verde',    s:'EST', c1:'#2e7d32', c2:'#ffffff', k:['estrela','verde']},
+    {n:'Cometa Roxo',      s:'COM', c1:'#6a1b9a', c2:'#ffffff', k:['cometa','roxo']},
+    {n:'Maré Azul',        s:'MAR', c1:'#00838f', c2:'#ffffff', k:['mare']},
+  ]
+};
+/* =================================================== */
+
+const T = CFG.times, N = T.length, $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const badge = (i, cls='') => `<div class="badge ${cls}" style="--c1:${T[i].c1};--c2:${T[i].c2}">${T[i].s}</div>`;
+
+if (location.hash === '#limpo') document.body.classList.add('limpo');
+addEventListener('hashchange', () => document.body.classList.toggle('limpo', location.hash === '#limpo'));
+
+/* ---------- estado salvo ---------- */
+const KEY = 'campeonato-live-v1';
+const fresh = () => ({season:1, round:1, tab:T.map(()=>({pts:0,v:0,pod:0,j:0})), fans:{}, lastRank:null});
+let S;
+try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); }
+if (!S.tab || S.tab.length !== N) S = fresh();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+
+/* ---------- corrida ---------- */
+let phase = 'pick', phaseT = CFG.tempoEscolha;
+let pos, queue, base, order, raceFans, pending = new Array(N).fill(0), endTimer = null;
+
+function newRace(){
+  pos = new Array(N).fill(0);
+  queue = pending.slice(); pending.fill(0);
+  base = T.map(() => 1.15 + Math.random()*0.45);   // %/s: corrida de ~60-80s sem ajuda
+  order = []; raceFans = {}; endTimer = null;
+}
+newRace();
+
+/* pista */
+$('track').innerHTML = T.map((t,i) => `<div class="lane" style="top:${i*12.5}%">
+  <span class="tag" id="tag${i}">${esc(t.n)}<i id="cnt${i}"></i></span>
+  <div class="run" id="run${i}"><div class="num">${i+1}</div>${badge(i)}</div>
+  <span class="place" id="pl${i}"></span></div>`).join('');
+$('pickList').innerHTML = T.map((t,i) => `<div><em>${i+1}</em>${badge(i,'sm')}<span>${esc(t.n)}</span></div>`).join('');
+const runs = T.map((_,i) => $('run'+i)), places = T.map((_,i) => $('pl'+i));
+
+/* ---------- tabela ---------- */
+$('rows').innerHTML = T.map((t,i) => `<div class="row" id="row${i}"><span class="pos"></span>
+  <span class="nm">${badge(i,'sm')}<s>${esc(t.n)}</s><span class="mv"></span></span>
+  <span class="j"></span><span class="v"></span><span class="pd"></span><span class="pts"></span></div>`).join('');
+function ranking(){
+  return T.map((_,i)=>i).sort((a,b)=>{const A=S.tab[a],B=S.tab[b];return B.pts-A.pts||B.v-A.v||B.pod-A.pod||a-b;});
+}
+function drawTable(flash){
+  const r = ranking(), prev = S.lastRank;
+  r.forEach((ti,idx) => {
+    const el = $('row'+ti), d = S.tab[ti];
+    el.style.top = (idx*12.5)+'%';
+    el.className = 'row' + (idx===0?' z1':idx<3?' z2':idx>=N-2?' zr':'');
+    el.querySelector('.pos').textContent = idx+1;
+    el.querySelector('.j').textContent = d.j;
+    el.querySelector('.v').textContent = d.v;
+    el.querySelector('.pd').textContent = d.pod;
+    el.querySelector('.pts').textContent = d.pts;
+    const mv = el.querySelector('.mv'), p = prev ? prev.indexOf(ti) : idx;
+    mv.className = 'mv' + (p>idx?' u':p<idx?' d':'');
+    mv.textContent = p>idx ? '▲'+(p-idx) : p<idx ? '▼'+(idx-p) : '';
+    if (flash && p>idx) { el.classList.add('up'); }
+  });
+}
+
+/* ---------- feed ---------- */
+function feed(html, cls=''){
+  const f = $('feed'), d = document.createElement('div');
+  d.className = cls; d.innerHTML = html; f.appendChild(d);
+  while (f.children.length > 3) f.firstChild.remove();
+}
+
+/* ---------- eventos da live ---------- */
+function parseTeam(text){
+  const t = norm(text).trim();
+  const m = t.match(/^#?([1-9])\b/);
+  if (m && +m[1] <= N) return +m[1]-1;
+  for (let i=0;i<N;i++) if (T[i].k.some(k => t.includes(k))) return i;
+  return null;
+}
+function fanCount(){
+  const c = new Array(N).fill(0);
+  for (const u in S.fans) c[S.fans[u].t]++;
+  T.forEach((_,i) => $('cnt'+i).textContent = c[i] ? c[i]+' torcedores' : '');
+}
+function push(user, amt){
+  const f = S.fans[user]; if (!f) return;
+  f.p = (f.p||0) + amt;
+  if (phase === 'race') { queue[f.t] += amt; raceFans[user] = (raceFans[user]||0) + amt; }
+  else pending[f.t] += amt*0.5;   // fora da corrida vira bônus de largada
+}
+function lastPlace(){ let w=0; for(let i=1;i<N;i++) if(pos[i]<pos[w]) w=i; return w; }
+
+function liveEvent(e){
+  const u = String(e.user || 'anonimo').slice(0,24);
+  if (e.type === 'comment'){
+    const t = parseTeam(e.text||'');
+    if (t !== null){
+      if (!S.fans[u] || S.fans[u].t !== t){
+        S.fans[u] = {t, p: 0};
+        feed(`<b>${esc(u)}</b> entrou no time ${esc(T[t].n)}`);
+        fanCount();
+      }
+      push(u, 0.8);
+    } else push(u, 0.3);
+  } else if (e.type === 'like'){
+    push(u, 0.05 * (e.count||1));
+  } else if (e.type === 'gift'){
+    if (!S.fans[u]) { const t = lastPlace(); S.fans[u] = {t, p:0}; fanCount(); }
+    const d = (e.diamonds||1) * (e.count||1);
+    const amt = Math.min(35, 2 + d*1.2);
+    push(u, amt);
+    feed(`<b>${esc(u)}</b> mandou ${esc(e.gift||'presente')}${(e.count||1)>1?' ×'+e.count:''}: TURBO pro ${esc(T[S.fans[u].t].n)}!`, 'g');
+  } else if (e.type === 'follow' || e.type === 'share'){
+    push(u, e.type==='follow' ? 3 : 2);
+    if (S.fans[u]) feed(`<b>${esc(u)}</b> ${e.type==='follow'?'seguiu':'compartilhou'} e deu força pro ${esc(T[S.fans[u].t].n)}`);
+  }
+}
+window.liveEvent = liveEvent;   // ponto de entrada para a conexão real com a live
+
+/* ---------- fases ---------- */
+const ov = id => ['ovPick','ovRes','ovChamp'].forEach(o => $(o).classList.toggle('on', o===id));
+function header(){
+  $('season').textContent = 'Temporada ' + S.season;
+  $('round').textContent = `Rodada ${Math.min(S.round,CFG.rodadas)}/${CFG.rodadas}`;
+  $('banner').classList.toggle('on', S.round === CFG.rodadas && phase === 'race');
+}
+function topFans(filter, n, src){
+  return Object.entries(src).filter(([u]) => filter(u)).sort((a,b)=>b[1]-a[1]).slice(0,n);
+}
+
+function goPick(){
+  phase = 'pick'; phaseT = CFG.tempoEscolha; newRace();
+  places.forEach(p => p.textContent = '');
+  runs.forEach(r => r.classList.remove('done','turbo'));
+  $('pickT').textContent = S.round === CFG.rodadas ? 'ÚLTIMA RODADA!' : 'RODADA ' + S.round;
+  ov('ovPick'); header(); draw();
+}
+function goRace(){ phase = 'race'; ov(null); header(); feed('<b>VALENDO!</b> Comente o número do seu time'); }
+function goResult(){
+  phase = 'res'; phaseT = CFG.tempoResultado;
+  const rest = T.map((_,i)=>i).filter(i=>!order.includes(i)).sort((a,b)=>pos[b]-pos[a]);
+  order.push(...rest);   // quem não chegou: pela distância
+  S.lastRank = ranking();
+  order.forEach((t,idx) => { const d=S.tab[t]; d.j++; d.pts += CFG.pontos[idx]||0; if(idx===0)d.v++; if(idx<3)d.pod++; });
+  const w = order[0];
+  const pod = [order[1],order[0],order[2]], h = [14,20,10], lb = ['2º','1º','3º'];
+  $('podium').innerHTML = pod.map((t,k) => `<div>${badge(t)}<small>${esc(T[t].n)}</small>
+    <div class="blk" style="height:${h[k]}cqh">${lb[k]}</div></div>`).join('');
+  const tf = topFans(u => S.fans[u] && S.fans[u].t===w, 3, raceFans);
+  $('resT').textContent = `${T[w].n.toUpperCase()} VENCEU A RODADA ${S.round}!`;
+  $('resFans').innerHTML = tf.length ? 'Quem mais ajudou: ' + tf.map(([u])=>`<b>${esc(u)}</b>`).join(', ') : 'Entre na torcida e ajude seu time na próxima!';
+  S.round++;
+  $('resNext').textContent = S.round > CFG.rodadas ? 'Fim do campeonato… e o campeão é…' : `Próxima: rodada ${S.round} de ${CFG.rodadas}`;
+  save(); ov('ovRes'); drawTable(true); header();
+}
+function goChamp(){
+  phase = 'champ'; phaseT = CFG.tempoCampeao;
+  const r = ranking(), c = r[0];
+  $('champBadge').innerHTML = badge(c);
+  $('champName').textContent = T[c].n.toUpperCase();
+  $('champPts').textContent = `Campeão da temporada ${S.season} com ${S.tab[c].pts} pontos e ${S.tab[c].v} vitórias`;
+  const src = {}; for (const u in S.fans) src[u] = S.fans[u].p||0;
+  const tf = topFans(u => S.fans[u].t===c, 3, src);
+  $('champFans').innerHTML = tf.length ? 'Craques da torcida: ' + tf.map(([u])=>`<b>${esc(u)}</b>`).join(', ') : '';
+  $('champNext').textContent = 'Nova temporada começa já já. Escolha seu time!';
+  const o = $('ovChamp'); o.querySelectorAll('.conf').forEach(x=>x.remove());
+  const cols = [T[c].c1, T[c].c2, '#f5c518', '#ffffff'];
+  for (let k=0;k<40;k++){ const s=document.createElement('i'); s.className='conf';
+    s.style.cssText = `left:${Math.random()*100}%;background:${cols[k%4]};animation-duration:${2+Math.random()*3}s;animation-delay:${-Math.random()*4}s`; o.appendChild(s); }
+  ov('ovChamp');
+}
+function newSeason(){
+  S.season++; S.round = 1; S.tab = T.map(()=>({pts:0,v:0,pod:0,j:0})); S.lastRank = null;
+  for (const u in S.fans) S.fans[u].p = 0;
+  save(); drawTable(); goPick();
+}
+function nextPhase(){
+  if (phase === 'pick') goRace();
+  else if (phase === 'race') goResult();
+  else if (phase === 'res') S.round > CFG.rodadas ? goChamp() : goPick();
+  else newSeason();
+}
+
+/* ---------- loop ---------- */
+function draw(){
+  for (let i=0;i<N;i++){
+    runs[i].style.transform = `translateX(${pos[i]/100 * $('track').clientWidth * 0.83}px)`;
+    runs[i].classList.toggle('turbo', phase==='race' && queue[i] > 1.5);
+  }
+  if (phase === 'pick') $('cd').textContent = Math.ceil(phaseT);
+}
+let last = performance.now();
+function tick(now){
+  const dt = Math.min(0.1, (now-last)/1000); last = now;
+  if (phase === 'race'){
+    for (let i=0;i<N;i++){
+      if (order.includes(i)) continue;
+      const take = Math.min(queue[i], Math.max(6, queue[i]*2.2)*dt);
+      queue[i] -= take;
+      pos[i] += base[i]*(0.75+Math.random()*0.5)*dt + take;
+      if (pos[i] >= 100){ pos[i] = 100; order.push(i); places[i].textContent = order.length+'º'; runs[i].classList.add('done');
+        if (order.length === 1) feed(`<b>${esc(T[i].n)}</b> cruzou a linha em 1º!`, 'g'); }
+    }
+    if (order.length >= 3 && endTimer === null) endTimer = 2.5;
+    if (endTimer !== null && (endTimer -= dt) <= 0) goResult();
+  } else if ((phaseT -= dt) <= 0) nextPhase();
+  draw();
+  requestAnimationFrame(tick);
+}
+
+/* ---------- simulador ---------- */
+const NAMES = ['ana_clara','joaozinho10','mari.souza','pedrinho_fc','lu_gamer','rafa.br','bia_oficial','gui_mito','carlos.rj','duda_sp','leo_torcedor','nanda22','vini.games','tati.bh','zeca_pe','juju.rs','theo_ce','malu_ba','caio.pr','lari_go','davi.am','isa_sc','beto_df','kaka.pa'];
+const pref = NAMES.map(() => Math.floor(Math.random()*N));
+let lvl = 2;
+setInterval(() => {
+  if (!lvl) return;
+  const r = Math.random(), k = Math.floor(Math.random()*NAMES.length), u = NAMES[k];
+  const busy = [0, .25, .55, .9][lvl];
+  if (r > busy) return;
+  const x = Math.random();
+  if (!S.fans[u] || x < .3) liveEvent({type:'comment', user:u, text: Math.random()<.85 ? String(pref[k]+1) : 'vai time!!'});
+  else if (x < .8) liveEvent({type:'like', user:u, count: 5+Math.floor(Math.random()*15)});
+  else if (x < .8 + [0,.04,.08,.16][lvl]) {
+    const g = Math.random(); liveEvent({type:'gift', user:u, gift: g<.7?'Rosa':g<.95?'Donut':'Universo', diamonds: g<.7?1:g<.95?30:3000, count: g<.7?1+Math.floor(Math.random()*5):1});
+  } else if (x < .9) liveEvent({type: Math.random()<.5?'follow':'share', user:u});
+}, 250);
+
+$('lvl').onchange = e => lvl = +e.target.value;
+const me = () => $('me').value.trim() || 'voce_teste';
+const send = () => { const v = $('msg').value.trim(); if (v){ liveEvent({type:'comment', user:me(), text:v}); $('msg').value=''; } };
+$('send').onclick = send;
+$('msg').onkeydown = e => { if (e.key === 'Enter') send(); };
+document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => liveEvent({type:'gift', user:me(), gift:b.dataset.g, diamonds:+b.dataset.d, count:1}));
+$('like').onclick = () => liveEvent({type:'like', user:me(), count:15});
+$('fol').onclick = () => liveEvent({type:'follow', user:me()});
+$('skip').onclick = nextPhase;
+let armed = false;
+$('reset').onclick = e => {
+  if (!armed){ armed = true; e.target.textContent = 'Clique de novo p/ confirmar'; setTimeout(()=>{armed=false;e.target.textContent='Zerar campeonato';},3000); return; }
+  S = fresh(); save(); armed = false; e.target.textContent = 'Zerar campeonato'; fanCount(); drawTable(); goPick();
+};
+
+fanCount(); drawTable(); goPick(); requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
