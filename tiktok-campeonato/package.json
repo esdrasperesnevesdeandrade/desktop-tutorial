@@ -1,0 +1,15 @@
+{
+  "name": "campeonato-da-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Jogo interativo para live do TikTok: liga os comentários e presentes da live ao jogo.",
+  "scripts": {
+    "start": "node servidor.mjs",
+    "teste": "node servidor.mjs --teste"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "tiktok-live-connector": "2.5.0"
+  }
+}

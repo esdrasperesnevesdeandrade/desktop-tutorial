@@ -213,6 +213,7 @@ body.limpo #stage{width:min(100vw,calc(100vh*9/16));max-width:none;border-radius
     <button id="fol">Seguir</button>
    </div>
   </div>
+  <p id="liveSt" class="note"><b>Live:</b> não conectada. Abrindo pelo programa <code>INICIAR.bat</code>, o jogo recebe os comentários e presentes de verdade.</p>
   <div class="r">
    <button id="skip">Pular fase</button>
    <button id="reset">Zerar campeonato</button>
@@ -524,6 +525,21 @@ $('reset').onclick = e => {
 };
 
 fanCount(); drawTable(); updCraque(); goPick(); requestAnimationFrame(tick);
+
+/* ---------- conexão com a live real (quando aberto pelo servidor.mjs) ---------- */
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && 'EventSource' in window){
+  const es = new EventSource('/eventos');
+  es.onmessage = m => {
+    let e; try { e = JSON.parse(m.data); } catch { return; }
+    if (e.type === 'status'){
+      $('liveSt').innerHTML = '<b>Live:</b> ' + esc(e.text);
+      if (e.ok && lvl){ lvl = 0; $('lvl').value = '0'; }   // live real: desliga os espectadores falsos
+      return;
+    }
+    liveEvent(e);
+  };
+  es.onerror = () => { $('liveSt').innerHTML = '<b>Live:</b> programa fechado ou reiniciando…'; };
+}
 }
 </script>
 </body>
