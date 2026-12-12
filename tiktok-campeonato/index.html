@@ -30,6 +30,9 @@ body.limpo #stage{width:min(100vw,calc(100vh*9/16));max-width:none;border-radius
 /* escudos genéricos: só cores e sigla */
 .badge{border-radius:50%;display:grid;place-items:center;font:400 3.4cqw/1 Anton,sans-serif;color:var(--c2);flex:none;
  background:radial-gradient(circle,var(--c1) 0 62%,var(--c2) 62% 70%,var(--c1) 70%);border:.5cqw solid var(--c2);box-shadow:0 .3cqh .7cqh #0007}
+.badge.has,.dot.has{background:none;border:0;box-shadow:none}
+.crest{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 .2cqh .4cqh #000a);display:block}
+.dot.has{width:4.4cqw;height:4.4cqw;margin:-.5cqw 0}
 .dot{width:3.4cqw;height:3.4cqw;border-radius:50%;flex:none;background:var(--c1);border:.7cqw solid var(--c2);box-shadow:0 0 0 .2cqw #0006}
 
 /* ranking das torcidas (corrida) */
@@ -252,27 +255,28 @@ const CFG = {
   intervaloSomTime: 10,              // segundos mínimos entre dois sons do mesmo time
   torcidaAoFundo: true,              // burburinho de estádio gerado pelo jogo (sem arquivo)
   volumeTorcida: 45,                 // 0 a 100
+  // escudos: arquivo escudos/SIGLA.png (sem o arquivo, aparece um círculo com as cores)
   // n: nome · s: sigla · c1/c2: cores · k: apelidos aceitos no chat (sem acento)
   times: [
     {n:'Athletico-PR',  s:'CAP', c1:'#111111', c2:'#d0101e', k:['athletico','athletico pr','atletico pr','cap','furacao']},
     {n:'Atlético-MG',   s:'CAM', c1:'#ffffff', c2:'#111111', k:['atletico mg','galo','galao','cam']},
     {n:'Bahia',         s:'BAH', c1:'#0a4ea2', c2:'#e30613', k:['bahia','bahea','esquadrao']},
+    {n:'Botafogo',      s:'BOT', c1:'#111111', c2:'#ffffff', k:['botafogo','fogao','glorioso','bfr']},
+    {n:'Chapecoense',   s:'CHA', c1:'#00843d', c2:'#ffffff', k:['chapecoense','chape','verdao do oeste']},
     {n:'Corinthians',   s:'COR', c1:'#111111', c2:'#ffffff', k:['corinthians','timao','coringao','sccp','curintia']},
     {n:'Coritiba',      s:'CFC', c1:'#ffffff', c2:'#00543d', k:['coritiba','coxa']},
     {n:'Cruzeiro',      s:'CRU', c1:'#0b3aa4', c2:'#ffffff', k:['cruzeiro','raposa','cabuloso']},
     {n:'Flamengo',      s:'FLA', c1:'#d0101e', c2:'#111111', k:['flamengo','mengao','mengo','fla','crf']},
     {n:'Fluminense',    s:'FLU', c1:'#7a1e3a', c2:'#00a651', k:['fluminense','flu','fluzao','nense']},
-    {n:'Fortaleza',     s:'FOR', c1:'#e30613', c2:'#0a3d91', k:['fortaleza','leao do pici','fortal']},
     {n:'Grêmio',        s:'GRE', c1:'#0d80bf', c2:'#111111', k:['gremio','imortal','tricolor gaucho']},
-    {n:'Juventude',     s:'JUV', c1:'#009b3a', c2:'#ffffff', k:['juventude','juve','ju']},
+    {n:'Internacional', s:'INT', c1:'#e30613', c2:'#ffffff', k:['internacional','inter','colorado','sci']},
     {n:'Mirassol',      s:'MIR', c1:'#ffd200', c2:'#00843d', k:['mirassol','leao caipira']},
-    {n:'Novorizontino', s:'NOV', c1:'#f7d117', c2:'#111111', k:['novorizontino','novori','tigre do vale']},
     {n:'Palmeiras',     s:'PAL', c1:'#006437', c2:'#ffffff', k:['palmeiras','verdao','porco','sep','palestra']},
     {n:'RB Bragantino', s:'RBB', c1:'#ffffff', c2:'#d0021b', k:['bragantino','red bull','massa bruta','rbb','braga']},
+    {n:'Remo',          s:'REM', c1:'#0a1f44', c2:'#ffffff', k:['remo','leao azul','clube do remo']},
     {n:'Santos',        s:'SAN', c1:'#f2f2f2', c2:'#111111', k:['santos','peixe','santastico']},
     {n:'São Paulo',     s:'SAO', c1:'#e30613', c2:'#ffffff', k:['sao paulo','spfc','soberano','tricolor paulista']},
     {n:'Vasco da Gama', s:'VAS', c1:'#111111', c2:'#e8e8e8', k:['vasco','vascao','gigante da colina','vasco da gama']},
-    {n:'Vila Nova',     s:'VIL', c1:'#c8102e', c2:'#ffffff', k:['vila nova','vila','tigrao']},
     {n:'Vitória',       s:'VIT', c1:'#c8102e', c2:'#111111', k:['vitoria','leao da barra','ecv']},
   ]
 };
@@ -282,14 +286,20 @@ const T = CFG.times, N = T.length, $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => ' ' + String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim() + ' ';
 const cv = i => `--c1:${T[i].c1};--c2:${T[i].c2}`;
-const badge = (i, cls='') => `<div class="badge ${cls}" style="${cv(i)}">${T[i].s}</div>`;
-const dot = i => `<span class="dot" style="${cv(i)}"></span>`;
+const crest = i => `<img class="crest" data-s="${T[i].s}" src="escudos/${T[i].s}.png" alt="">`;
+const badge = (i, cls='') => `<div class="badge has ${cls}" style="${cv(i)}">${crest(i)}</div>`;
+const dot = i => `<span class="dot has" style="${cv(i)}">${crest(i)}</span>`;
+document.addEventListener('error', e => {      // escudo faltando: volta para o círculo com as cores
+  const im = e.target; if (!im.classList || !im.classList.contains('crest')) return;
+  const box = im.parentElement; im.remove();
+  if (box){ box.classList.remove('has'); if (box.classList.contains('badge')) box.textContent = im.dataset.s; }
+}, true);
 
 if (location.hash === '#limpo') document.body.classList.add('limpo');
 addEventListener('hashchange', () => document.body.classList.toggle('limpo', location.hash === '#limpo'));
 
 /* ---------- estado salvo ---------- */
-const KEY = 'campeonato-live-v2';
+const KEY = 'campeonato-live-v3';
 const fresh = () => ({season:1, round:1, tab:T.map(()=>({pts:0,v:0,pod:0})), fans:{}, lastRank:null, hall:[]});
 let S;
 try { S = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { S = fresh(); }
@@ -649,7 +659,7 @@ function liberarSom(){
   iniciarTorcida();
 }
 $('somBtn').onclick = () => { liberarSom(); falar('Som ativado!', true); };
-$('testSom').onclick = () => { liberarSom(); buzina(true); falar(`Turbo pro ${T[6].n}! Valeu, torcedor!`, true); somTime(6, true); };
+$('testSom').onclick = () => { const f = Math.max(0, T.findIndex(t => t.s === 'FLA')); liberarSom(); buzina(true); torcidaUh(1); falar(`Turbo pro ${T[f].n}! Valeu, torcedor!`, true); somTime(f, true); };
 setTimeout(() => {   // o navegador pode bloquear som até alguém clicar uma vez na página
   try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); } catch {}
   if ((OPT.narr || OPT.sons || OPT.torc) && (!actx || actx.state !== 'running')) $('somBtn').classList.add('on');

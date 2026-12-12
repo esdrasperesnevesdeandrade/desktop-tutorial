@@ -5,22 +5,22 @@ Coloque aqui um arquivo .mp3 para cada time, com o nome igual à SIGLA:
   CAP.mp3   ->  Athletico-PR
   CAM.mp3   ->  Atlético-MG
   BAH.mp3   ->  Bahia
+  BOT.mp3   ->  Botafogo
+  CHA.mp3   ->  Chapecoense
   COR.mp3   ->  Corinthians
   CFC.mp3   ->  Coritiba
   CRU.mp3   ->  Cruzeiro
   FLA.mp3   ->  Flamengo
   FLU.mp3   ->  Fluminense
-  FOR.mp3   ->  Fortaleza
   GRE.mp3   ->  Grêmio
-  JUV.mp3   ->  Juventude
+  INT.mp3   ->  Internacional
   MIR.mp3   ->  Mirassol
-  NOV.mp3   ->  Novorizontino
   PAL.mp3   ->  Palmeiras
   RBB.mp3   ->  RB Bragantino
+  REM.mp3   ->  Remo
   SAN.mp3   ->  Santos
   SAO.mp3   ->  São Paulo
   VAS.mp3   ->  Vasco da Gama
-  VIL.mp3   ->  Vila Nova
   VIT.mp3   ->  Vitória
 
 Exemplo: sons/FLA.mp3 toca quando a torcida do Flamengo manda presente.

@@ -35,11 +35,11 @@ http.createServer(async (req, res) => {
     req.on('close', () => clientes.delete(res));
     return;
   }
-  const som = decodeURIComponent(req.url.split('?')[0]).match(/^\/sons\/([A-Za-z0-9_-]+\.(mp3|wav|ogg))$/);
+  const som = decodeURIComponent(req.url.split('?')[0]).match(/^\/(sons|escudos)\/([A-Za-z0-9_-]+\.(mp3|wav|ogg|png|webp))$/);
   if (som) {
     try {
-      const dados = await readFile(join(PASTA, 'sons', som[1]));
-      res.writeHead(200, { 'Content-Type': { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg' }[som[2]] });
+      const dados = await readFile(join(PASTA, som[1], som[2]));
+      res.writeHead(200, { 'Content-Type': { mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', png: 'image/png', webp: 'image/webp' }[som[3]], 'Cache-Control': 'max-age=3600' });
       res.end(dados);
     } catch { res.writeHead(404); res.end(); }
     return;
