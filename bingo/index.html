@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bingo Estrela — Bingo Online</title>
+<style>
+  :root{
+    --bg:#140a2e; --bg2:#1f1147; --card:#2a1760; --line:#3d2585;
+    --pink:#ff3fa4; --yellow:#ffd23f; --green:#2ee59d; --cyan:#3fd8ff; --txt:#f3ecff; --muted:#a99bd6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",Roboto,Arial,sans-serif;background:radial-gradient(circle at 50% -20%,#3a1c8a,var(--bg) 60%);color:var(--txt);min-height:100vh}
+  button{font-family:inherit;cursor:pointer;border:none}
+  header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:rgba(0,0,0,.35);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:5;backdrop-filter:blur(6px)}
+  .logo{font-weight:900;font-size:26px;letter-spacing:1px;background:linear-gradient(90deg,var(--yellow),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .logo span{font-size:13px;color:var(--muted);-webkit-text-fill-color:var(--muted);margin-left:6px;font-weight:600}
+  .wallet{display:flex;gap:10px;align-items:center}
+  .pill{background:var(--card);border:1px solid var(--line);border-radius:30px;padding:8px 16px;font-weight:700}
+  .pill b{color:var(--yellow)}
+  .btn{background:linear-gradient(180deg,#ff5cb3,#e0178a);color:#fff;font-weight:800;padding:10px 18px;border-radius:30px;box-shadow:0 4px 0 #8f0c58;transition:.1s}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #8f0c58}
+  .btn.green{background:linear-gradient(180deg,#4ff5b4,#14b878);box-shadow:0 4px 0 #0b6e48;color:#06301f}
+  .btn.gray{background:#3b2a73;box-shadow:0 4px 0 #221650}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  main{display:grid;grid-template-columns:300px 1fr 280px;gap:16px;padding:16px;max-width:1400px;margin:auto}
+  .panel{background:linear-gradient(180deg,var(--bg2),#170c38);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .panel h3{font-size:14px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:10px}
+  /* Globo */
+  .globe{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .ball{width:150px;height:150px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:64px;font-weight:900;color:#2a1760;
+        background:radial-gradient(circle at 35% 30%,#fff,var(--yellow) 45%,#d99a00);box-shadow:0 0 40px rgba(255,210,63,.55), inset -10px -14px 20px rgba(0,0,0,.25)}
+  .ball.pop{animation:pop .5s}
+  @keyframes pop{0%{transform:scale(.3) rotate(-180deg)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
+  .last{display:flex;gap:6px}
+  .mini{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;background:var(--cyan);color:#082a3a}
+  .counter{font-size:13px;color:var(--muted)}
+  .board{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin-top:12px}
+  .board div{aspect-ratio:1;border-radius:6px;background:#1a0f40;display:flex;align-items:center;justify-content:center;font-size:11px;color:#6d5ca8;font-weight:700}
+  .board div.on{background:var(--pink);color:#fff}
+  /* Status / prêmios */
+  .status{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;gap:10px;flex-wrap:wrap}
+  .timer{font-size:22px;font-weight:900;color:var(--yellow)}
+  .prizes{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .prize{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;position:relative}
+  .prize small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:1px}
+  .prize strong{font-size:20px;color:var(--yellow)}
+  .prize .who{font-size:11px;color:var(--green);margin-top:3px;min-height:14px}
+  .prize.done{opacity:.55}
+  .prize.done::after{content:"SAIU";position:absolute;top:-8px;right:8px;font-size:10px;background:var(--green);color:#06301f;padding:2px 6px;border-radius:8px;font-weight:800}
+  /* Cartelas */
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+  .bcard{background:#fff;border-radius:12px;padding:8px;color:#2a1760;box-shadow:0 6px 0 #0c0624}
+  .bcard .top{display:flex;justify-content:space-between;font-size:11px;font-weight:800;padding:2px 4px 6px;color:#7a5fd0}
+  .bcard .top .faltam{color:var(--pink)}
+  .grid{display:grid;grid-template-columns:repeat(9,1fr);gap:3px}
+  .cell{aspect-ratio:1;border-radius:5px;background:#efe9ff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;transition:.2s}
+  .cell.empty{background:#d9cff7}
+  .cell.hit{background:var(--pink);color:#fff;transform:scale(.92);border-radius:50%}
+  .cell.near{box-shadow:0 0 0 2px var(--yellow) inset}
+  .bcard.winner{outline:4px solid var(--green)}
+  .buy{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+  .qty{display:flex;align-items:center;background:var(--card);border-radius:30px;border:1px solid var(--line)}
+  .qty button{background:none;color:#fff;font-size:20px;width:36px;height:36px}
+  .qty span{min-width:28px;text-align:center;font-weight:800}
+  .empty-msg{text-align:center;color:var(--muted);padding:40px 10px;border:2px dashed var(--line);border-radius:14px}
+  /* Lateral direita */
+  .rank li{list-style:none;display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid var(--line);font-size:13px}
+  .rank li b{color:var(--pink)}
+  .chat{height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:13px;padding-right:4px}
+  .chat p{background:#1a0f40;border-radius:10px;padding:6px 9px}
+  .chat p .n{color:var(--cyan);font-weight:700}
+  .chat p.sys{background:rgba(46,229,157,.15);color:var(--green)}
+  .chatin{display:flex;gap:6px;margin-top:8px}
+  .chatin input{flex:1;background:#1a0f40;border:1px solid var(--line);color:#fff;border-radius:20px;padding:8px 12px}
+  .toggles{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .toggles label{font-size:12px;color:var(--muted);display:flex;gap:4px;align-items:center}
+  /* Modal */
+  .modal{position:fixed;inset:0;background:rgba(5,2,15,.8);display:none;align-items:center;justify-content:center;z-index:20}
+  .modal.show{display:flex}
+  .modal .box{background:linear-gradient(180deg,#3a1c8a,#1f1147);border:2px solid var(--yellow);border-radius:20px;padding:30px 40px;text-align:center;animation:pop .5s;max-width:90vw}
+  .modal h2{font-size:44px;color:var(--yellow);text-shadow:0 0 20px rgba(255,210,63,.7)}
+  .modal p{margin:10px 0 20px;font-size:18px}
+  .note{font-size:11px;color:var(--muted);text-align:center;padding:14px}
+  @media (max-width:1100px){main{grid-template-columns:1fr}.prizes{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">★ BINGO ESTRELA<span>90 bolas</span></div>
+  <div class="wallet">
+    <div class="pill">Saldo: <b id="saldo">0</b> fichas</div>
+    <button class="btn green" id="bonus">+ Fichas grátis</button>
+  </div>
+</header>
+
+<main>
+  <!-- Globo -->
+  <section class="panel">
+    <h3>Globo</h3>
+    <div class="globe">
+      <div class="ball" id="ball">--</div>
+      <div class="counter" id="counter">Bolas sorteadas: 0/90</div>
+      <div class="last" id="last"></div>
+    </div>
+    <div class="board" id="board"></div>
+    <div class="toggles">
+      <label><input type="checkbox" id="voz" checked> Narrar bolas</label>
+      <label><input type="checkbox" id="som" checked> Som</label>
+      <label>Velocidade
+        <select id="vel"><option value="3000">Lenta</option><option value="1800" selected>Normal</option><option value="900">Rápida</option></select>
+      </label>
+    </div>
+  </section>
+
+  <!-- Centro -->
+  <section class="panel">
+    <div class="status">
+      <div><h3 style="margin:0">Sala <span id="sala">#1</span></h3><div class="counter" id="fase">Aguardando compras…</div></div>
+      <div class="timer" id="timer">00:15</div>
+    </div>
+    <div class="prizes">
+      <div class="prize" id="p-quadra"><small>Quadra</small><strong id="v-quadra">0</strong><div class="who"></div></div>
+      <div class="prize" id="p-quina"><small>Quina (linha)</small><strong id="v-quina">0</strong><div class="who"></div></div>
+      <div class="prize" id="p-bingo"><small>Bingo (cheia)</small><strong id="v-bingo">0</strong><div class="who"></div></div>
+      <div class="prize" id="p-acum"><small>Acumulado</small><strong id="v-acum">5000</strong><div class="who">Bingo até a bola 38</div></div>
+    </div>
+    <div class="buy">
+      <span>Cartela: <b style="color:var(--yellow)">10 fichas</b></span>
+      <div class="qty"><button id="menos">−</button><span id="qtd">2</span><button id="mais">+</button></div>
+      <button class="btn" id="comprar">Comprar cartelas</button>
+      <span class="counter" id="info-cart"></span>
+    </div>
+    <div class="cards" id="cards"><div class="empty-msg">Compre cartelas antes do início da rodada para participar.</div></div>
+  </section>
+
+  <!-- Direita -->
+  <aside style="display:flex;flex-direction:column;gap:16px">
+    <section class="panel">
+      <h3>Jogadores na sala: <span id="njog">0</span></h3>
+      <ul class="rank" id="rank"></ul>
+    </section>
+    <section class="panel">
+      <h3>Chat</h3>
+      <div class="chat" id="chat"></div>
+      <form class="chatin" id="chatform"><input id="msg" placeholder="Digite uma mensagem…" maxlength="80"><button class="btn gray" style="padding:8px 12px">➤</button></form>
+    </section>
+  </aside>
+</main>
+<p class="note">Jogo de entretenimento com fichas virtuais sem valor monetário. Não é possível depositar nem sacar dinheiro.</p>
+
+<div class="modal" id="modal"><div class="box"><h2 id="m-title">BINGO!</h2><p id="m-text"></p><button class="btn green" onclick="closeModal()">Continuar</button></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const PRECO = 10, ESPERA = 15, ACUM_LIMITE = 38;
+const NOMES = ["Ana","Carlos","Joana","Pedro","Bia","Lucas","Marta","Rafa","Duda","Zé","Lia","Tiago","Nina","Caio","Vera","Gabi","Léo","Rosa","Igor","Malu"];
+const FRASES = ["Boa sorte a todos!","Falta uma pra quadra 🙏","Hoje vai!","Essa bola não sai…","Quase!!","Bora bingo 🎉","Alguém tá perto?","Vamos lá!"];
+
+let saldo = +(localStorage.getItem("bingo_saldo") ?? 500);
+let acumulado = +(localStorage.getItem("bingo_acum") ?? 5000);
+let qtd = 2, sala = 1;
+let state = "espera", countdown = ESPERA, drawTimer = null;
+let drawn = [], pool = [], minhas = [], bots = [], prizes = {};
+
+/* ---------- utilidades ---------- */
+function save(){ localStorage.setItem("bingo_saldo", saldo); localStorage.setItem("bingo_acum", acumulado); }
+function fmt(n){ return Math.floor(n).toLocaleString("pt-BR"); }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
+
+/* Cartela 90 bolas: 3 linhas x 9 colunas, 5 números por linha, coluna c = dezena c */
+function gerarCartela(){
+  for(;;){
+    const layout = [0,1,2].map(()=>shuffle([...Array(9).keys()]).slice(0,5).sort((a,b)=>a-b));
+    const colCount = Array(9).fill(0); layout.flat().forEach(c=>colCount[c]++);
+    if(colCount.some(c=>c===0)) continue;
+    const grid = [[],[],[]].map(()=>Array(9).fill(null));
+    for(let c=0;c<9;c++){
+      const lo = c===0?1:c*10, hi = c===8?90:c*10+9;
+      const nums = shuffle([...Array(hi-lo+1)].map((_,i)=>lo+i)).slice(0,colCount[c]).sort((a,b)=>a-b);
+      let k=0; for(let r=0;r<3;r++) if(layout[r].includes(c)) grid[r][c]=nums[k++];
+    }
+    return grid;
+  }
+}
+const linhas = g => g.map(r=>r.filter(n=>n!==null));
+
+/* ---------- áudio ---------- */
+let actx;
+function beep(f=660,d=.12){
+  if(!$("som").checked) return;
+  actx ??= new (window.AudioContext||window.webkitAudioContext)();
+  const o=actx.createOscillator(), g=actx.createGain();
+  o.frequency.value=f; o.type="triangle"; g.gain.value=.15;
+  g.gain.exponentialRampToValueAtTime(.001, actx.currentTime+d);
+  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime+d);
+}
+function falar(t){
+  if(!$("voz").checked || !("speechSynthesis" in window)) return;
+  const u=new SpeechSynthesisUtterance(t); u.lang="pt-BR"; u.rate=1.1;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+/* ---------- UI ---------- */
+function renderSaldo(){ $("saldo").textContent=fmt(saldo); $("v-acum").textContent=fmt(acumulado); save(); }
+function renderBoard(){
+  $("board").innerHTML = [...Array(90)].map((_,i)=>`<div class="${drawn.includes(i+1)?'on':''}">${i+1}</div>`).join("");
+}
+function renderPrizes(){
+  for(const k of ["quadra","quina","bingo"]){
+    $("v-"+k).textContent = fmt(prizes[k].valor);
+    $("p-"+k).classList.toggle("done", !!prizes[k].ganhador);
+    $("p-"+k).querySelector(".who").textContent = prizes[k].ganhador || "";
+  }
+}
+function faltam(g){
+  const ls = linhas(g).map(l=>l.filter(n=>!drawn.includes(n)).length);
+  if(!prizes.quadra.ganhador) return Math.max(0, Math.min(...ls)-1)+" p/ quadra";
+  if(!prizes.quina.ganhador) return Math.min(...ls)+" p/ quina";
+  return ls.reduce((a,b)=>a+b,0)+" p/ bingo";
+}
+function renderCards(){
+  if(!minhas.length){ $("cards").innerHTML='<div class="empty-msg">Compre cartelas antes do início da rodada para participar.</div>'; return; }
+  $("cards").innerHTML = minhas.map((c,i)=>{
+    const restantes = c.grid.flat().filter(n=>n!==null&&!drawn.includes(n)).length;
+    return `<div class="bcard ${c.win?'winner':''}">
+      <div class="top"><span>CARTELA Nº ${c.id}</span><span class="faltam">${state==="jogo"?"Faltam "+faltam(c.grid):""}</span></div>
+      <div class="grid">${c.grid.flat().map(n=>n===null?'<div class="cell empty"></div>':
+        `<div class="cell ${drawn.includes(n)?'hit':''} ${restantes<=2&&!drawn.includes(n)?'near':''}">${n}</div>`).join("")}</div></div>`;
+  }).join("");
+  $("info-cart").textContent = `${minhas.length} cartela(s) nesta rodada`;
+}
+function renderRank(){
+  const todos = [...bots.map(b=>({nome:b.nome,cards:b.cards})), ...(minhas.length?[{nome:"Você",cards:minhas}]:[])];
+  $("njog").textContent = todos.length;
+  const pontos = todos.map(j=>({nome:j.nome, min:Math.min(...j.cards.map(c=>c.grid.flat().filter(n=>n!==null&&!drawn.includes(n)).length))}))
+    .sort((a,b)=>a.min-b.min).slice(0,8);
+  $("rank").innerHTML = pontos.map(p=>`<li><span>${p.nome==="Você"?"⭐ Você":p.nome}</span><span>falta <b>${p.min}</b></span></li>`).join("");
+}
+function chat(nome,txt,sys){
+  const p=document.createElement("p"); if(sys) p.className="sys";
+  p.innerHTML = sys? txt : `<span class="n">${nome}:</span> `;
+  if(!sys) p.append(document.createTextNode(txt));
+  $("chat").append(p); $("chat").scrollTop=1e9;
+  while($("chat").children.length>60) $("chat").firstChild.remove();
+}
+function modal(t,txt){ $("m-title").textContent=t; $("m-text").textContent=txt; $("modal").classList.add("show"); }
+function closeModal(){ $("modal").classList.remove("show"); }
+
+/* ---------- rodada ---------- */
+function novaRodada(){
+  state="espera"; countdown=ESPERA; drawn=[]; minhas=[];
+  pool = shuffle([...Array(90)].map((_,i)=>i+1));
+  bots = shuffle([...NOMES]).slice(0, 6+Math.random()*10|0).map(nome=>({nome, cards:[...Array(1+Math.random()*4|0)].map(()=>({grid:gerarCartela()}))}));
+  prizes = {quadra:{valor:0},quina:{valor:0},bingo:{valor:0}};
+  $("sala").textContent="#"+sala; $("ball").textContent="--"; $("last").innerHTML=""; $("counter").textContent="Bolas sorteadas: 0/90";
+  $("comprar").disabled=false;
+  atualizaPremios(); renderBoard(); renderCards(); renderRank(); renderPrizes();
+  chat("","🎱 Nova rodada aberta! Compre suas cartelas.",true);
+}
+function atualizaPremios(){
+  const total = (bots.reduce((a,b)=>a+b.cards.length,0) + minhas.length) * PRECO;
+  prizes.quadra.valor = Math.max(30, total*.15);
+  prizes.quina.valor  = Math.max(60, total*.25);
+  prizes.bingo.valor  = Math.max(150, total*.50);
+}
+function tick(){
+  if(state!=="espera") return;
+  countdown--;
+  $("timer").textContent = "00:"+String(Math.max(0,countdown)).padStart(2,"0");
+  $("fase").textContent = "Início em "+countdown+"s — compre suas cartelas!";
+  if(Math.random()<.15){ const b=bots[Math.random()*bots.length|0]; chat(b.nome, FRASES[Math.random()*FRASES.length|0]); }
+  if(countdown<=0) iniciar();
+}
+function iniciar(){
+  state="jogo"; $("comprar").disabled=true; $("timer").textContent="AO VIVO";
+  $("fase").textContent="Sorteio em andamento"; chat("","▶ Sorteio iniciado! Boa sorte.",true);
+  sortear();
+}
+function sortear(){
+  if(state!=="jogo") return;
+  const n = pool.pop(); drawn.push(n);
+  const b=$("ball"); b.textContent=n; b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+  $("last").innerHTML = drawn.slice(-6,-1).reverse().map(x=>`<div class="mini">${x}</div>`).join("");
+  $("counter").textContent=`Bolas sorteadas: ${drawn.length}/90`;
+  beep(500+n*5); falar(String(n));
+  renderBoard(); renderCards(); renderRank();
+  if(verificar()) return;
+  drawTimer = setTimeout(sortear, +$("vel").value);
+}
+function checa(grid, tipo){
+  const ls = linhas(grid).map(l=>l.filter(n=>drawn.includes(n)).length);
+  if(tipo==="quadra") return ls.some(x=>x>=4);
+  if(tipo==="quina")  return ls.some(x=>x===5);
+  return ls.every(x=>x===5);
+}
+function verificar(){
+  for(const tipo of ["quadra","quina","bingo"]){
+    if(prizes[tipo].ganhador) continue;
+    const vencedores = [];
+    minhas.forEach(c=>{ if(checa(c.grid,tipo)){ vencedores.push("Você"); if(tipo==="bingo") c.win=true; }});
+    bots.forEach(b=>b.cards.forEach(c=>{ if(checa(c.grid,tipo)) vencedores.push(b.nome); }));
+    if(!vencedores.length) break; // prêmios saem em ordem
+    const unicos=[...new Set(vencedores)];
+    const parte = prizes[tipo].valor / vencedores.length;
+    prizes[tipo].ganhador = unicos.join(", ");
+    const meus = vencedores.filter(v=>v==="Você").length;
+    let ganho = parte*meus, extra = 0;
+    if(tipo==="bingo" && drawn.length<=ACUM_LIMITE){
+      extra = acumulado / vencedores.length * meus;
+      chat("",`💰 ACUMULADO saiu na bola ${drawn.length}!`,true);
+      acumulado = 5000;
+    }
+    chat("",`🏆 ${tipo.toUpperCase()} para ${prizes[tipo].ganhador} (bola ${drawn.length})`,true);
+    beep(880,.3); setTimeout(()=>beep(1100,.4),200);
+    if(meus){ saldo += ganho+extra; renderSaldo();
+      modal(tipo==="bingo"?"BINGO!":tipo.toUpperCase()+"!", `Você ganhou ${fmt(ganho+extra)} fichas${extra?" (com acumulado!)":""}`); falar(tipo); }
+    renderPrizes();
+    if(tipo==="bingo"){ fimRodada(); return true; }
+    break;
+  }
+  return false;
+}
+function fimRodada(){
+  state="fim"; clearTimeout(drawTimer);
+  if(drawn.length>ACUM_LIMITE){ acumulado += 250; }
+  renderSaldo(); renderCards();
+  $("timer").textContent="FIM"; $("fase").textContent="Rodada encerrada. Próxima em 6s…";
+  sala++; setTimeout(novaRodada, 6000);
+}
+
+/* ---------- eventos ---------- */
+$("mais").onclick=()=>{ qtd=Math.min(6,qtd+1); $("qtd").textContent=qtd; };
+$("menos").onclick=()=>{ qtd=Math.max(1,qtd-1); $("qtd").textContent=qtd; };
+$("comprar").onclick=()=>{
+  if(state!=="espera") return;
+  if(minhas.length+qtd>12) return modal("Limite","Máximo de 12 cartelas por rodada.");
+  if(saldo<qtd*PRECO) return modal("Saldo insuficiente","Pegue fichas grátis no botão verde.");
+  saldo-=qtd*PRECO;
+  for(let i=0;i<qtd;i++) minhas.push({id:String(Math.random()*90000+10000|0), grid:gerarCartela()});
+  beep(700); atualizaPremios(); renderSaldo(); renderCards(); renderRank(); renderPrizes();
+};
+$("bonus").onclick=()=>{
+  const last=+localStorage.getItem("bingo_bonus")||0;
+  if(saldo>=PRECO && Date.now()-last<60000) return modal("Calma!","Fichas grátis disponíveis 1x por minuto (ou quando o saldo zerar).");
+  saldo+=200; localStorage.setItem("bingo_bonus",Date.now()); renderSaldo(); beep(900);
+};
+$("chatform").onsubmit=e=>{ e.preventDefault(); const t=$("msg").value.trim(); if(t){ chat("Você",t); $("msg").value=""; } };
+
+renderSaldo(); novaRodada(); setInterval(tick,1000);
+</script>
+</body>
+</html>
