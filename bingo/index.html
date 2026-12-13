@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bingo Estrela — Bingo Online</title>
+<meta name="claude:search" content="Jogo de bingo online de 90 bolas com fichas virtuais. O jogador compra cartelas, acompanha o sorteio ao vivo com globo animado e disputa quadra, quina, bingo e acumulado contra outros jogadores simulados. Visual escuro roxo com bolas amarelas e cartelas brancas, estilo sala de bingo online.">
 <style>
   :root{
     --bg:#140a2e; --bg2:#1f1147; --card:#2a1760; --line:#3d2585;
@@ -153,18 +154,19 @@
 
 <script>
 const $ = id => document.getElementById(id);
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const PRECO = 10, ESPERA = 15, ACUM_LIMITE = 38;
 const NOMES = ["Ana","Carlos","Joana","Pedro","Bia","Lucas","Marta","Rafa","Duda","Zé","Lia","Tiago","Nina","Caio","Vera","Gabi","Léo","Rosa","Igor","Malu"];
 const FRASES = ["Boa sorte a todos!","Falta uma pra quadra 🙏","Hoje vai!","Essa bola não sai…","Quase!!","Bora bingo 🎉","Alguém tá perto?","Vamos lá!"];
 
-let saldo = +(localStorage.getItem("bingo_saldo") ?? 500);
-let acumulado = +(localStorage.getItem("bingo_acum") ?? 5000);
+let saldo = +(LS.get("bingo_saldo") ?? 500);
+let acumulado = +(LS.get("bingo_acum") ?? 5000);
 let qtd = 2, sala = 1;
 let state = "espera", countdown = ESPERA, drawTimer = null;
 let drawn = [], pool = [], minhas = [], bots = [], prizes = {};
 
 /* ---------- utilidades ---------- */
-function save(){ localStorage.setItem("bingo_saldo", saldo); localStorage.setItem("bingo_acum", acumulado); }
+function save(){ LS.set("bingo_saldo", saldo); LS.set("bingo_acum", acumulado); }
 function fmt(n){ return Math.floor(n).toLocaleString("pt-BR"); }
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];} return a; }
 
@@ -341,9 +343,9 @@ $("comprar").onclick=()=>{
   beep(700); atualizaPremios(); renderSaldo(); renderCards(); renderRank(); renderPrizes();
 };
 $("bonus").onclick=()=>{
-  const last=+localStorage.getItem("bingo_bonus")||0;
+  const last=+LS.get("bingo_bonus")||0;
   if(saldo>=PRECO && Date.now()-last<60000) return modal("Calma!","Fichas grátis disponíveis 1x por minuto (ou quando o saldo zerar).");
-  saldo+=200; localStorage.setItem("bingo_bonus",Date.now()); renderSaldo(); beep(900);
+  saldo+=200; LS.set("bingo_bonus",Date.now()); renderSaldo(); beep(900);
 };
 $("chatform").onsubmit=e=>{ e.preventDefault(); const t=$("msg").value.trim(); if(t){ chat("Você",t); $("msg").value=""; } };
 
