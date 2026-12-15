@@ -1,5 +1,3 @@
-# Welcome to GitHub Desktop!
+# FÓRNIX Jornada
 
-This is your README. READMEs are where you can communicate what your project is and how to use it.
-
-Write your name on line 6, save it, and then head back to GitHub Desktop.
+Sistema de escalas e registro de ponto para a área da saúde. O código está na pasta [`fornix-jornada/`](fornix-jornada/README.md).
